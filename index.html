@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>منصة جان المجانية — Free Gann Platform</title>
+<meta name="description" content="منصة تحليل فلكي وزمني بأدوات وليام جان — مجانية بالكامل ولأغراض تعليمية / Free Gann astro-timing platform, educational only">
+<meta name="theme-color" content="#0a0e18">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <img src="icon-192.png" alt="" class="logo">
+    <div>
+      <h1 data-i18n="appTitle">منصة جان المجانية</h1>
+      <p class="tag" data-i18n="appTag">أدوات جان الفلكية والزمنية — تعليمي فقط</p>
+    </div>
+  </div>
+  <div class="topbtns">
+    <button id="langBtn" class="btn">English</button>
+    <button id="installBtn" class="btn gold" hidden data-i18n="install">📲 تثبيت التطبيق</button>
+  </div>
+</header>
+
+<div class="disclaimer" data-i18n="disclaimer">⚠️ منصة تعليمية لدراسة أساليب وليام جان والتحليل الفلكي التاريخي. ليست نصيحة استثمارية، ولا تتضمن أي وعود بالأرباح. التداول ينطوي على مخاطر.</div>
+
+<nav class="tabs" id="mainTabs">
+  <button data-tab="chart" class="active" data-i18n="tabChart">📈 الشارت والأدوات</button>
+  <button data-tab="signals" data-i18n="tabSignals">🎯 الإشارات التعليمية</button>
+  <button data-tab="calendar" data-i18n="tabCalendar">🗓️ التقويم الفلكي</button>
+  <button data-tab="scanner" data-i18n="tabScanner">🔍 سكانر الدايفرجنس</button>
+  <button data-tab="calc" data-i18n="tabCalc">🧮 الحاسبات</button>
+  <button data-tab="brief" data-i18n="tabBrief">📰 الموجز اليومي</button>
+  <button data-tab="alerts" data-i18n="tabAlerts">🔔 التنبيهات</button>
+</nav>
+
+<!-- ============ CHART TAB ============ -->
+<section id="tab-chart" class="tabpage active">
+  <div class="controls card">
+    <label><span data-i18n="market">السوق</span>
+      <select id="marketSel">
+        <optgroup label="Crypto (Binance)" id="ogCrypto">
+          <option value="binance:BTCUSDT" selected>BTC/USDT</option>
+          <option value="binance:ETHUSDT">ETH/USDT</option>
+          <option value="binance:SOLUSDT">SOL/USDT</option>
+          <option value="binance:XRPUSDT">XRP/USDT</option>
+          <option value="binance:DOGEUSDT">DOGE/USDT</option>
+          <option value="binance:BNBUSDT">BNB/USDT</option>
+          <option value="binance:PAXGUSDT">PAXG (Gold)</option>
+        </optgroup>
+        <optgroup label="Stooq" id="ogStooq">
+          <option value="stooq:xauusd">XAU/USD Gold</option>
+          <option value="stooq:xagusd">XAG/USD Silver</option>
+          <option value="stooq:aapl.us">AAPL</option>
+          <option value="stooq:msft.us">MSFT</option>
+          <option value="stooq:tsla.us">TSLA</option>
+          <option value="stooq:nvda.us">NVDA</option>
+          <option value="stooq:spy.us">SPY (S&amp;P 500)</option>
+        </optgroup>
+        <optgroup label="Demo" id="ogDemo">
+          <option value="demo:TASI">TASI (demo)</option>
+          <option value="demo:GOLD">Gold (demo)</option>
+        </optgroup>
+      </select>
+    </label>
+    <label><span data-i18n="timeframe">الإطار الزمني</span>
+      <select id="tfSel">
+        <option value="1w">1W</option>
+        <option value="1d" selected>1D</option>
+        <option value="4h">4H</option>
+        <option value="1h">1H</option>
+      </select>
+    </label>
+    <button id="loadBtn" class="btn gold" data-i18n="loadChart">تحميل الشارت</button>
+    <span id="dataBadge" class="badge">—</span>
+    <span id="lastPrice" class="price"></span>
+  </div>
+
+  <div class="layout">
+    <aside class="tools card">
+      <h3 data-i18n="toolsTitle">الأدوات (16+)</h3>
+      <label class="chk"><input type="checkbox" id="tGPL"> <span data-i18n="tGPL">خطوط جان الكوكبية GPL</span></label>
+      <div class="sub">
+        <select id="gplPlanet"></select>
+        <select id="gplScale">
+          <option value="auto" data-i18n="scaleAuto">مقياس تلقائي</option>
+          <option value="1">1×</option>
+          <option value="10">10×</option>
+          <option value="100">100×</option>
+          <option value="1000">1000×</option>
+        </select>
+      </div>
+      <label class="chk"><input type="checkbox" id="tSO9"> <span data-i18n="tSO9">مربع التسعة (مستويات)</span></label>
+      <label class="chk"><input type="checkbox" id="tFan"> <span data-i18n="tFan">مروحة جان</span></label>
+      <label class="chk"><input type="checkbox" id="tAstroFan"> <span data-i18n="tAstroFan">مروحة جان الفلكية</span></label>
+      <div class="sub"><select id="fanPlanet"></select></div>
+      <label class="chk"><input type="checkbox" id="tSquare"> <span data-i18n="tSquare">تربيع السعر والزمن</span></label>
+      <label class="chk"><input type="checkbox" id="tSMC"> <span data-i18n="tSMC">الأموال الذكية SMC</span></label>
+      <label class="chk"><input type="checkbox" id="tEvents"> <span data-i18n="tEvents">أحداث فلكية على الشارت</span></label>
+      <label class="chk"><input type="checkbox" id="tMoon"> <span data-i18n="tMoon">أطوار القمر</span></label>
+      <label class="chk"><input type="checkbox" id="tElliott"> <span data-i18n="tElliott">موجات إليوت (ترقيم مساعد)</span></label>
+      <label class="chk"><input type="checkbox" id="tFib"> <span data-i18n="tFib">فيبوناتشي</span></label>
+      <label class="chk"><input type="checkbox" id="tRSI"> <span data-i18n="tRSI">RSI + دايفرجنس</span></label>
+      <label class="chk"><input type="checkbox" id="tNatal"> <span data-i18n="tNatal">عبورات خريطة الميلاد</span></label>
+      <div class="sub"><input type="date" id="natalDate"></div>
+      <hr>
+      <button id="aiBtn" class="btn block" data-i18n="aiBtn">🤖 المحلل الآلي (يقرأ الأدوات النشطة)</button>
+      <div id="aiOut" class="aiout"></div>
+    </aside>
+    <div class="chartwrap card">
+      <canvas id="chart"></canvas>
+      <canvas id="rsiChart" height="90"></canvas>
+      <div class="hint" data-i18n="chartHint">اسحب للتمرير • عجلة الفأرة/إصبعان للتقريب</div>
+      <div id="chartInfo" class="chartinfo"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SIGNALS TAB ============ -->
+<section id="tab-signals" class="tabpage">
+  <div class="card">
+    <h3 data-i18n="sigTitle">🎯 الإشارات التعليمية — محرك التقاء الأدوات</h3>
+    <p class="muted" data-i18n="sigDesc">يجمع ثلاث طبقات: بنية الأموال الذكية (BOS/CHoCH/كتل الأوامر/FVG) + دايفرجنس RSI + لمسات المستويات الكوكبية (خطوط GPL ومربع التسعة). كلما التقت الطبقات عند نفس الشمعة ارتفعت درجة الإشارة.</p>
+    <div class="sigwarn" data-i18n="sigDisclaimer">⚠️ هذه إشارات تعليمية لدراسة التقاء الأدوات تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.</div>
+    <button id="sigBtn" class="btn gold" data-i18n="sigRun">حلّل السوق المحمّل حاليًا</button>
+    <span id="sigMarket" class="badge"></span>
+    <div id="sigOut" class="tbl"></div>
+  </div>
+</section>
+
+<!-- ============ CALENDAR TAB ============ -->
+<section id="tab-calendar" class="tabpage">
+  <div class="card">
+    <h3 data-i18n="posNow">مواقع الكواكب الآن (جيوسنترية)</h3>
+    <div id="positionsNow" class="tbl"></div>
+  </div>
+  <div class="card">
+    <h3 data-i18n="calTitle">التقويم الفلكي — الأحداث القادمة</h3>
+    <label><span data-i18n="orbLabel">الأورب الأقصى للزوايا (درجة)</span> <input type="number" id="orbInput" value="1.5" step="0.1" min="0.1" max="6" style="width:70px"></label>
+    <button id="calBtn" class="btn gold" data-i18n="calBtn">حساب 60 يومًا قادمة</button>
+    <div id="calOut" class="tbl"></div>
+  </div>
+</section>
+
+<!-- ============ SCANNER TAB ============ -->
+<section id="tab-scanner" class="tabpage">
+  <div class="card">
+    <h3 data-i18n="scanTitle">سكانر الدايفرجنس (RSI) + لمسات الخطوط الكوكبية</h3>
+    <p class="muted" data-i18n="scanDesc">يفحص أسواق العملات الرقمية الحقيقية (Binance) ويبحث عن دايفرجنس صاعد/هابط حديث، وعن شموع لامست خط الكوكب المختار.</p>
+    <label><span data-i18n="planet">الكوكب</span> <select id="scanPlanet"></select></label>
+    <button id="scanBtn" class="btn gold" data-i18n="scanBtn">ابدأ الفحص</button>
+    <div id="scanOut" class="tbl"></div>
+  </div>
+</section>
+
+<!-- ============ CALC TAB ============ -->
+<section id="tab-calc" class="tabpage">
+  <div class="grid2">
+    <div class="card">
+      <h3 data-i18n="c1Title">1) حاسبة مربع التسعة</h3>
+      <label><span data-i18n="pivotPrice">السعر المحوري</span> <input type="number" id="so9Price" step="any" placeholder="95000"></label>
+      <button class="btn gold" id="so9Btn" data-i18n="calcBtn">احسب المستويات</button>
+      <div id="so9Out" class="tbl"></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="c2Title">2) محوّل السعر ↔ درجة فلكية</h3>
+      <label><span data-i18n="price">السعر</span> <input type="number" id="p2dPrice" step="any"></label>
+      <label><span data-i18n="scaleLabel">المقياس (سعر لكل 360°)</span> <input type="number" id="p2dScale" step="any" value="360"></label>
+      <button class="btn gold" id="p2dBtn" data-i18n="convertBtn">حوّل</button>
+      <div id="p2dOut"></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="c3Title">3) حاسبة مروحة جان (الميل والزوايا)</h3>
+      <label><span data-i18n="startPrice">سعر البداية</span> <input type="number" id="fanP1" step="any"></label>
+      <label><span data-i18n="fanUnitLabel">وحدات السعر لكل شمعة (1×1)</span> <input type="number" id="fanUnit" step="any"></label>
+      <button class="btn gold" id="fanBtn" data-i18n="fanBtn">احسب خطوط المروحة</button>
+      <div id="fanOut" class="tbl"></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="c4Title">4) حاسبة الدورات الزمنية</h3>
+      <label><span data-i18n="planet">الكوكب</span> <select id="cycPlanet"></select></label>
+      <label><span data-i18n="targetDeg">الدرجة المستهدفة (0–360)</span> <input type="number" id="cycDeg" step="any" min="0" max="360"></label>
+      <button class="btn gold" id="cycBtn" data-i18n="cycBtn">ابحث عن المواعيد القادمة</button>
+      <div id="cycOut" class="tbl"></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="c5Title">5) حاسبة فيبوناتشي</h3>
+      <label><span data-i18n="lowLabel">القاع</span> <input type="number" id="fibLow" step="any"></label>
+      <label><span data-i18n="highLabel">القمة</span> <input type="number" id="fibHigh" step="any"></label>
+      <button class="btn gold" id="fibBtn" data-i18n="calcBtn2">احسب المستويات</button>
+      <div id="fibOut" class="tbl"></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="btTitle">تربيع السعر والزمن — اختبار راجع</h3>
+      <label><span data-i18n="btPivotLabel">اختر قمة/قاعًا من الشارت المحمّل</span>
+        <select id="btPivot"></select></label>
+      <button class="btn gold" id="btBtn" data-i18n="btBtn">شغّل الاختبار الراجع</button>
+      <div id="btOut"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BRIEF TAB ============ -->
+<section id="tab-brief" class="tabpage">
+  <div class="card">
+    <h3 data-i18n="briefTitle">الموجز اليومي الذكي</h3>
+    <p class="muted" data-i18n="briefDesc">يُولَّد محليًا من: مواقع الكواكب اليوم، الزوايا الدقيقة، أطوار القمر، التراجعات، وحالة السوق المحدد في تبويب الشارت. تعليمي فقط.</p>
+    <button id="briefBtn" class="btn gold" data-i18n="briefBtn">ولّد موجز اليوم</button>
+    <button id="briefCopy" class="btn" data-i18n="briefCopy">نسخ الموجز</button>
+    <pre id="briefOut" class="brief"></pre>
+  </div>
+</section>
+
+<!-- ============ ALERTS TAB ============ -->
+<section id="tab-alerts" class="tabpage">
+  <div class="card">
+    <h3 data-i18n="alertsTitle">تنبيهات داخل التطبيق</h3>
+    <p class="muted" data-i18n="alertsDesc">تعمل أثناء بقاء التطبيق مفتوحًا (تنبيهات تيليجرام تحتاج سيرفرًا مدفوعًا — خارج هذه النسخة المجانية). تُفحص الشروط كل دقيقة.</p>
+    <label><span data-i18n="alertType">النوع</span>
+      <select id="alertType">
+        <option value="aspect" data-i18n="atAspect">زاوية فلكية دقيقة اليوم</option>
+        <option value="retro" data-i18n="atRetro">بداية/نهاية تراجع كوكب</option>
+        <option value="moon" data-i18n="atMoon">طور قمري رئيسي (محاق/بدر)</option>
+        <option value="div" data-i18n="atDiv">دايفرجنس جديد على السوق الحالي</option>
+      </select></label>
+    <label><span data-i18n="planet">الكوكب</span> <select id="alertPlanet"></select></label>
+    <button id="alertAdd" class="btn gold" data-i18n="alertAdd">أضف التنبيه</button>
+    <div id="alertList" class="tbl"></div>
+    <div id="alertLog" class="tbl"></div>
+  </div>
+</section>
+
+<footer>
+  <p data-i18n="footer">منصة جان المجانية — مشروع تعليمي. البيانات: Binance العامة وStooq (أو تجريبية مُعلَّمة). الحسابات الفلكية تقريبية بدقة تعليمية.</p>
+</footer>
+
+<script src="astro.js"></script>
+<script src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; document.getElementById('installBtn').hidden = false; });
+document.getElementById('installBtn').onclick = async () => { if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; } };
+</script>
+</body>
+</html>

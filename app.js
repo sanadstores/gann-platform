@@ -1,0 +1,932 @@
+/* app.js — Free Gann Platform: data, indicators, chart, tools, panels. */
+'use strict';
+const $ = id => document.getElementById(id);
+const { BODIES, rev, geoLongitude, geoLonLat, isRetrograde, moonPhase, ASPECTS, aspectBetween } = window.ASTRO;
+
+/* ================= i18n ================= */
+const I18N = {
+  ar: {
+    appTitle: 'منصة جان المجانية', appTag: 'أدوات جان الفلكية والزمنية — تعليمي فقط',
+    install: '📲 تثبيت التطبيق',
+    disclaimer: '⚠️ منصة تعليمية لدراسة أساليب وليام جان والتحليل الفلكي التاريخي. ليست نصيحة استثمارية، ولا تتضمن أي وعود بالأرباح. التداول ينطوي على مخاطر.',
+    tabChart: '📈 الشارت والأدوات', tabSignals: '🎯 الإشارات التعليمية', tabCalendar: '🗓️ التقويم الفلكي',
+    tabScanner: '🔍 سكانر الدايفرجنس', tabCalc: '🧮 الحاسبات', tabBrief: '📰 الموجز اليومي', tabAlerts: '🔔 التنبيهات',
+    market: 'السوق', timeframe: 'الإطار الزمني', loadChart: 'تحميل الشارت',
+    toolsTitle: 'الأدوات (16+)',
+    tGPL: 'خطوط جان الكوكبية GPL', tSO9: 'مربع التسعة (مستويات)', tFan: 'مروحة جان', tAstroFan: 'مروحة جان الفلكية',
+    tSquare: 'تربيع السعر والزمن', tSMC: 'الأموال الذكية SMC', tEvents: 'أحداث فلكية على الشارت',
+    tMoon: 'أطوار القمر', tElliott: 'موجات إليوت (ترقيم مساعد)', tFib: 'فيبوناتشي', tRSI: 'RSI + دايفرجنس',
+    tNatal: 'عبورات خريطة الميلاد', scaleAuto: 'مقياس تلقائي',
+    aiBtn: '🤖 المحلل الآلي (يقرأ الأدوات النشطة)',
+    chartHint: 'اسحب للتمرير • عجلة الفأرة/إصبعان للتقريب',
+    sigTitle: '🎯 الإشارات التعليمية — محرك التقاء الأدوات',
+    sigDesc: 'يجمع ثلاث طبقات: بنية الأموال الذكية (BOS/CHoCH/كتل الأوامر/FVG) + دايفرجنس RSI + لمسات المستويات الكوكبية (خطوط GPL ومربع التسعة). كلما التقت الطبقات عند نفس الشمعة ارتفعت درجة الإشارة.',
+    sigDisclaimer: '⚠️ هذه إشارات تعليمية لدراسة التقاء الأدوات تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.',
+    sigRun: 'حلّل السوق المحمّل حاليًا',
+    posNow: 'مواقع الكواكب الآن (جيوسنترية)', calTitle: 'التقويم الفلكي — الأحداث القادمة',
+    orbLabel: 'الأورب الأقصى للزوايا (درجة)', calBtn: 'حساب 60 يومًا قادمة',
+    scanTitle: 'سكانر الدايفرجنس (RSI) + لمسات الخطوط الكوكبية',
+    scanDesc: 'يفحص أسواق العملات الرقمية الحقيقية (Binance) ويبحث عن دايفرجنس صاعد/هابط حديث، وعن شموع لامست خط الكوكب المختار.',
+    planet: 'الكوكب', scanBtn: 'ابدأ الفحص',
+    c1Title: '1) حاسبة مربع التسعة', pivotPrice: 'السعر المحوري', calcBtn: 'احسب المستويات', calcBtn2: 'احسب المستويات',
+    c2Title: '2) محوّل السعر ↔ درجة فلكية', price: 'السعر', scaleLabel: 'المقياس (سعر لكل 360°)', convertBtn: 'حوّل',
+    c3Title: '3) حاسبة مروحة جان (الميل والزوايا)', startPrice: 'سعر البداية', fanUnitLabel: 'وحدات السعر لكل شمعة (1×1)', fanBtn: 'احسب خطوط المروحة',
+    c4Title: '4) حاسبة الدورات الزمنية', targetDeg: 'الدرجة المستهدفة (0–360)', cycBtn: 'ابحث عن المواعيد القادمة',
+    c5Title: '5) حاسبة فيبوناتشي', lowLabel: 'القاع', highLabel: 'القمة',
+    btTitle: 'تربيع السعر والزمن — اختبار راجع', btPivotLabel: 'اختر قمة/قاعًا من الشارت المحمّل', btBtn: 'شغّل الاختبار الراجع',
+    briefTitle: 'الموجز اليومي الذكي',
+    briefDesc: 'يُولَّد محليًا من: مواقع الكواكب اليوم، الزوايا الدقيقة، أطوار القمر، التراجعات، وحالة السوق المحدد في تبويب الشارت. تعليمي فقط.',
+    briefBtn: 'ولّد موجز اليوم', briefCopy: 'نسخ الموجز',
+    alertsTitle: 'تنبيهات داخل التطبيق',
+    alertsDesc: 'تعمل أثناء بقاء التطبيق مفتوحًا (تنبيهات تيليجرام تحتاج سيرفرًا مدفوعًا — خارج هذه النسخة المجانية). تُفحص الشروط كل دقيقة.',
+    alertType: 'النوع', atAspect: 'زاوية فلكية دقيقة اليوم', atRetro: 'بداية/نهاية تراجع كوكب',
+    atMoon: 'طور قمري رئيسي (محاق/بدر)', atDiv: 'دايفرجنس جديد على السوق الحالي', alertAdd: 'أضف التنبيه',
+    footer: 'منصة جان المجانية — مشروع تعليمي. البيانات: Binance العامة وStooq (أو تجريبية مُعلَّمة). الحسابات الفلكية تقريبية بدقة تعليمية.',
+    realData: 'بيانات حقيقية', demoData: 'بيانات تجريبية', source: 'المصدر',
+    loading: 'جارٍ التحميل…', loadFail: 'فشل الجلب — تم التبديل للوضع التجريبي',
+    noData: 'حمّل شارتًا أولًا من تبويب الشارت.',
+    date: 'التاريخ', event: 'الحدث', body: 'الجرم', sign: 'البرج', degree: 'الدرجة', motion: 'الحركة',
+    direct: 'مباشر', retro: 'متراجع', symbol: 'السوق', result: 'النتيجة', none: 'لا شيء',
+    bullDiv: 'دايفرجنس صاعد', bearDiv: 'دايفرجنس هابط', noDiv: 'لا دايفرجنس حديث',
+    gplTouch: 'لمس خط كوكبي', level: 'المستوى', angle: 'الزاوية', priceCol: 'السعر',
+    buySig: 'شراء تعليمي', sellSig: 'بيع تعليمي', score: 'الدرجة', components: 'المكونات',
+    type: 'النوع', strength: 'القوة', strong: 'قوية', medium: 'متوسطة', weak: 'ضعيفة',
+    copied: 'تم النسخ ✓', scanning: 'جارٍ الفحص…',
+    planets: { Sun: 'الشمس', Moon: 'القمر', Mercury: 'عطارد', Venus: 'الزهرة', Mars: 'المريخ', Jupiter: 'المشتري', Saturn: 'زحل', Uranus: 'أورانوس', Neptune: 'نبتون', Pluto: 'بلوتو', Node: 'العقدة الشمالية' },
+    signs: ['الحمل', 'الثور', 'الجوزاء', 'السرطان', 'الأسد', 'العذراء', 'الميزان', 'العقرب', 'القوس', 'الجدي', 'الدلو', 'الحوت'],
+    aspects: { conjunction: 'اقتران', sextile: 'تسديس', square: 'تربيع', trine: 'تثليث', opposition: 'مقابلة' },
+    moonPhases: { new: 'محاق 🌑', crescent: 'هلال متزايد 🌒', firstq: 'تربيع أول 🌓', gibbous: 'أحدب متزايد 🌔', full: 'بدر 🌕', dissem: 'أحدب متناقص 🌖', lastq: 'تربيع أخير 🌗', balsamic: 'هلال متناقص 🌘' },
+    evStation: 'وقفة/تغيّر حركة', evAspect: 'زاوية دقيقة', evNewMoon: 'محاق', evFullMoon: 'بدر',
+    evQuarter: 'تربيع قمري', evSolarEclipse: 'كسوف شمسي (تقريبي)', evLunarEclipse: 'خسوف قمري (تقريبي)',
+    briefHead: 'الموجز اليومي — منصة جان المجانية', briefEdu: 'موجز تعليمي — ليس نصيحة استثمارية ولا وعدًا بالأرباح.',
+    todayAspects: 'زوايا اليوم الدقيقة', activeRetro: 'الكواكب المتراجعة الآن', upcoming: 'أحداث قادمة (3 أيام)',
+    marketState: 'حالة السوق', trend: 'الاتجاه البنيوي', lastClose: 'آخر إغلاق', rsiNow: 'RSI الحالي',
+    aiHead: 'تحليل آلي بالقواعد (ليس نموذج ذكاء اصطناعيًا مدفوعًا) — يقرأ الأدوات النشطة:',
+    natalInfo: 'عبورات اليوم على خريطة الميلاد', sqInfo: 'تربيع السعر والزمن — عبورات الدرجة المحورية',
+    btResult: 'ردود فعل سعرية (قمم/قيعان محلية) خلال ±2 شمعة من مواعيد العبور',
+    alertFired: 'تنبيه', noAlerts: 'لا تنبيهات مضافة بعد', delete: 'حذف',
+    elliottNote: 'ترقيم إليوت مساعد آلي (تقريبي)', smcTrendUp: 'صاعد', smcTrendDown: 'هابط', smcTrendRange: 'عرضي/غير محدد',
+  },
+  en: {
+    appTitle: 'Free Gann Platform', appTag: 'Gann astro & time tools — educational only',
+    install: '📲 Install app',
+    disclaimer: '⚠️ An educational platform for studying W.D. Gann methods and historical astro-timing. Not financial advice; no profit promises. Trading involves risk.',
+    tabChart: '📈 Chart & Tools', tabSignals: '🎯 Educational Signals', tabCalendar: '🗓️ Astro Calendar',
+    tabScanner: '🔍 Divergence Scanner', tabCalc: '🧮 Calculators', tabBrief: '📰 Daily Brief', tabAlerts: '🔔 Alerts',
+    market: 'Market', timeframe: 'Timeframe', loadChart: 'Load chart',
+    toolsTitle: 'Tools (16+)',
+    tGPL: 'Gann Planetary Lines (GPL)', tSO9: 'Square of 9 (levels)', tFan: 'Gann Fan', tAstroFan: 'Astro Gann Fan',
+    tSquare: 'Price-Time Squaring', tSMC: 'Smart Money (SMC)', tEvents: 'Astro events on chart',
+    tMoon: 'Moon phases', tElliott: 'Elliott waves (auto-label aid)', tFib: 'Fibonacci', tRSI: 'RSI + divergence',
+    tNatal: 'Natal chart transits', scaleAuto: 'Auto scale',
+    aiBtn: '🤖 Rule-based analyst (reads active tools)',
+    chartHint: 'Drag to pan • Mouse wheel / pinch to zoom',
+    sigTitle: '🎯 Educational Signals — Confluence Engine',
+    sigDesc: 'Combines three layers: Smart Money structure (BOS/CHoCH/order blocks/FVG) + RSI divergence + planetary level touches (GPL lines & Square of 9). More layers meeting at one candle = higher score.',
+    sigDisclaimer: '⚠️ These are educational signals for studying tool confluence historically — not financial advice, not a buy/sell recommendation, and no profit promise.',
+    sigRun: 'Analyze the currently loaded market',
+    posNow: 'Planetary positions now (geocentric)', calTitle: 'Astro calendar — upcoming events',
+    orbLabel: 'Max aspect orb (degrees)', calBtn: 'Compute next 60 days',
+    scanTitle: 'RSI Divergence Scanner + Planetary Line Touches',
+    scanDesc: 'Scans real crypto markets (Binance) for recent bullish/bearish divergence and candles that touched the selected planet line.',
+    planet: 'Planet', scanBtn: 'Start scan',
+    c1Title: '1) Square of 9 Calculator', pivotPrice: 'Pivot price', calcBtn: 'Compute levels', calcBtn2: 'Compute levels',
+    c2Title: '2) Price ↔ Degree Converter', price: 'Price', scaleLabel: 'Scale (price per 360°)', convertBtn: 'Convert',
+    c3Title: '3) Gann Fan Calculator (slopes & angles)', startPrice: 'Start price', fanUnitLabel: 'Price units per bar (1×1)', fanBtn: 'Compute fan lines',
+    c4Title: '4) Time Cycle Calculator', targetDeg: 'Target degree (0–360)', cycBtn: 'Find upcoming dates',
+    c5Title: '5) Fibonacci Calculator', lowLabel: 'Low', highLabel: 'High',
+    btTitle: 'Price-Time Squaring — Backtest', btPivotLabel: 'Pick a swing high/low from the loaded chart', btBtn: 'Run backtest',
+    briefTitle: 'Smart Daily Brief',
+    briefDesc: 'Generated locally from: today\'s planetary positions, exact aspects, moon phases, retrogrades, and the market selected in the Chart tab. Educational only.',
+    briefBtn: 'Generate today\'s brief', briefCopy: 'Copy brief',
+    alertsTitle: 'In-App Alerts',
+    alertsDesc: 'Work while the app stays open (Telegram alerts need a paid server — out of this free edition). Conditions checked every minute.',
+    alertType: 'Type', atAspect: 'Exact astro aspect today', atRetro: 'Planet retrograde station',
+    atMoon: 'Major moon phase (new/full)', atDiv: 'New divergence on current market', alertAdd: 'Add alert',
+    footer: 'Free Gann Platform — an educational project. Data: public Binance & Stooq (or clearly-labelled demo). Astronomy is approximate, educational-grade.',
+    realData: 'Real data', demoData: 'Demo data', source: 'Source',
+    loading: 'Loading…', loadFail: 'Fetch failed — switched to demo mode',
+    noData: 'Load a chart first from the Chart tab.',
+    date: 'Date', event: 'Event', body: 'Body', sign: 'Sign', degree: 'Degree', motion: 'Motion',
+    direct: 'Direct', retro: 'Retrograde', symbol: 'Market', result: 'Result', none: 'None',
+    bullDiv: 'Bullish divergence', bearDiv: 'Bearish divergence', noDiv: 'No recent divergence',
+    gplTouch: 'Planetary line touch', level: 'Level', angle: 'Angle', priceCol: 'Price',
+    buySig: 'Educational BUY', sellSig: 'Educational SELL', score: 'Score', components: 'Components',
+    type: 'Type', strength: 'Strength', strong: 'Strong', medium: 'Medium', weak: 'Weak',
+    copied: 'Copied ✓', scanning: 'Scanning…',
+    planets: { Sun: 'Sun', Moon: 'Moon', Mercury: 'Mercury', Venus: 'Venus', Mars: 'Mars', Jupiter: 'Jupiter', Saturn: 'Saturn', Uranus: 'Uranus', Neptune: 'Neptune', Pluto: 'Pluto', Node: 'North Node' },
+    signs: ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'],
+    aspects: { conjunction: 'Conjunction', sextile: 'Sextile', square: 'Square', trine: 'Trine', opposition: 'Opposition' },
+    moonPhases: { new: 'New moon 🌑', crescent: 'Waxing crescent 🌒', firstq: 'First quarter 🌓', gibbous: 'Waxing gibbous 🌔', full: 'Full moon 🌕', dissem: 'Waning gibbous 🌖', lastq: 'Last quarter 🌗', balsamic: 'Waning crescent 🌘' },
+    evStation: 'Station (motion change)', evAspect: 'Exact aspect', evNewMoon: 'New moon', evFullMoon: 'Full moon',
+    evQuarter: 'Moon quarter', evSolarEclipse: 'Solar eclipse (approx.)', evLunarEclipse: 'Lunar eclipse (approx.)',
+    briefHead: 'Daily Brief — Free Gann Platform', briefEdu: 'Educational brief — not financial advice and no profit promise.',
+    todayAspects: 'Exact aspects today', activeRetro: 'Currently retrograde', upcoming: 'Upcoming events (3 days)',
+    marketState: 'Market state', trend: 'Structural trend', lastClose: 'Last close', rsiNow: 'Current RSI',
+    aiHead: 'Rule-based automated analysis (not a paid AI model) — reading the active tools:',
+    natalInfo: 'Today\'s transits to the natal chart', sqInfo: 'Price-Time Squaring — pivot-degree crossings',
+    btResult: 'Price reactions (local swing highs/lows) within ±2 bars of crossing dates',
+    alertFired: 'Alert', noAlerts: 'No alerts added yet', delete: 'Delete',
+    elliottNote: 'Auto Elliott labeling aid (approximate)', smcTrendUp: 'Bullish', smcTrendDown: 'Bearish', smcTrendRange: 'Ranging/undefined',
+  }
+};
+let LANG = localStorage.getItem('gannLang') || 'ar';
+function t(k) { return (I18N[LANG] && I18N[LANG][k]) || I18N.ar[k] || k; }
+function planetName(b) { return t('planets')[b] || b; }
+function signName(lon) { return t('signs')[Math.floor(rev(lon) / 30) % 12]; }
+function degInSign(lon) { return (rev(lon) % 30).toFixed(1) + '°'; }
+function setLang(lang) {
+  LANG = lang; localStorage.setItem('gannLang', lang);
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  $('langBtn').textContent = lang === 'ar' ? 'English' : 'العربية';
+  fillPlanetSelects(); renderPositions(); if (STATE.candles.length) { drawChart(); fillPivotSelect(); }
+}
+$('langBtn').onclick = () => setLang(LANG === 'ar' ? 'en' : 'ar');
+
+/* ================= State ================= */
+const STATE = {
+  candles: [], // {t:ms, o,h,l,c,v}
+  symbol: '', source: '', demo: false, tf: '1d',
+  viewCount: 180, viewEnd: 0, // index of last visible bar +1
+  rsi: [], pivots: [], smc: null, divergences: [], signals: [],
+  alerts: JSON.parse(localStorage.getItem('gannAlerts') || '[]'),
+  lastCrossings: [],
+};
+const PLANET_LIST = [...BODIES, 'Node'];
+function fillPlanetSelects() {
+  for (const id of ['gplPlanet', 'fanPlanet', 'scanPlanet', 'cycPlanet', 'alertPlanet']) {
+    const sel = $(id); if (!sel) continue;
+    const cur = sel.value;
+    sel.innerHTML = PLANET_LIST.filter(b => b !== 'Moon' || id !== 'gplPlanet' ? true : true)
+      .map(b => `<option value="${b}">${planetName(b)}</option>`).join('');
+    if (cur) sel.value = cur;
+  }
+  if ($('gplPlanet') && !$('gplPlanet').value) $('gplPlanet').value = 'Jupiter';
+  if ($('fanPlanet')) $('fanPlanet').value = 'Saturn';
+  if ($('scanPlanet')) $('scanPlanet').value = 'Mars';
+  if ($('cycPlanet')) $('cycPlanet').value = 'Jupiter';
+}
+
+/* ================= Data ================= */
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; }
+function demoCandles(seed, startPrice, n = 500) {
+  const rnd = mulberry32(seed); const out = []; let p = startPrice;
+  const now = Date.now(); const start = now - n * 86400000;
+  for (let i = 0; i < n; i++) {
+    const drift = Math.sin(i / 37) * 0.004, vol = 0.016;
+    const o = p; const chg = (rnd() - 0.485 + drift) * vol * p;
+    const c = Math.max(o + chg, startPrice * 0.05);
+    const h = Math.max(o, c) * (1 + rnd() * 0.008), l = Math.min(o, c) * (1 - rnd() * 0.008);
+    out.push({ t: start + i * 86400000, o, h, l, c, v: 1000 + rnd() * 5000 });
+    p = c;
+  }
+  return out;
+}
+async function fetchBinance(symbol, tf) {
+  const url = `https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=${tf}&limit=500`;
+  const r = await fetch(url); if (!r.ok) throw new Error('binance ' + r.status);
+  const j = await r.json();
+  return j.map(k => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
+}
+async function fetchStooq(sym) {
+  const r = await fetch(`https://stooq.com/q/d/l/?s=${sym}&i=d`);
+  if (!r.ok) throw new Error('stooq ' + r.status);
+  const txt = await r.text();
+  const lines = txt.trim().split('\n').slice(1);
+  const out = lines.map(ln => { const p = ln.split(','); return { t: new Date(p[0] + 'T00:00:00Z').getTime(), o: +p[1], h: +p[2], l: +p[3], c: +p[4], v: +p[5] || 0 }; })
+    .filter(x => isFinite(x.c) && x.c > 0);
+  if (out.length < 30) throw new Error('stooq empty');
+  return out.slice(-500);
+}
+async function loadMarket() {
+  const [kind, sym] = $('marketSel').value.split(':');
+  STATE.tf = $('tfSel').value; STATE.symbol = sym;
+  $('dataBadge').textContent = t('loading'); $('dataBadge').className = 'badge';
+  try {
+    if (kind === 'binance') { STATE.candles = await fetchBinance(sym, STATE.tf); STATE.source = 'Binance'; STATE.demo = false; }
+    else if (kind === 'stooq') { STATE.candles = await fetchStooq(sym); STATE.source = 'Stooq'; STATE.demo = false; if (STATE.tf === '1w') STATE.candles = resampleWeekly(STATE.candles); }
+    else { throw new Error('demo requested'); }
+  } catch (e) {
+    const seed = [...sym].reduce((a, c) => a + c.charCodeAt(0), 7);
+    const base = sym.includes('BTC') ? 60000 : sym.includes('TASI') ? 11000 : 2000;
+    STATE.candles = demoCandles(seed, base); STATE.source = 'Demo'; STATE.demo = true;
+    if (kind !== 'demo') $('chartInfo').textContent = t('loadFail');
+  }
+  STATE.viewEnd = STATE.candles.length;
+  computeIndicators(); fillPivotSelect(); drawChart();
+  const last = STATE.candles[STATE.candles.length - 1];
+  $('lastPrice').textContent = sym + '  ' + fmtPrice(last.c);
+  $('dataBadge').textContent = (STATE.demo ? t('demoData') : t('realData')) + ' • ' + STATE.source;
+  $('dataBadge').className = 'badge ' + (STATE.demo ? 'demo' : 'real');
+  $('sigMarket').textContent = sym + ' • ' + STATE.source;
+}
+function resampleWeekly(cs) {
+  const out = []; let cur = null, wk = -1;
+  for (const c of cs) { const w = Math.floor(c.t / (7 * 86400000)); if (w !== wk) { if (cur) out.push(cur); cur = { ...c }; wk = w; } else { cur.h = Math.max(cur.h, c.h); cur.l = Math.min(cur.l, c.l); cur.c = c.c; cur.v += c.v; } }
+  if (cur) out.push(cur); return out;
+}
+function fmtPrice(p) { return p >= 1000 ? p.toFixed(2) : p >= 10 ? p.toFixed(3) : p.toFixed(5); }
+function fmtDate(ms) { const d = new Date(ms); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); }
+
+/* ================= Indicators ================= */
+function calcRSI(cs, period = 14) {
+  const out = new Array(cs.length).fill(null);
+  let gain = 0, loss = 0;
+  for (let i = 1; i < cs.length; i++) {
+    const ch = cs[i].c - cs[i - 1].c, g = Math.max(ch, 0), l = Math.max(-ch, 0);
+    if (i <= period) { gain += g / period; loss += l / period; if (i === period) out[i] = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss); }
+    else { gain = (gain * (period - 1) + g) / period; loss = (loss * (period - 1) + l) / period; out[i] = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss); }
+  }
+  return out;
+}
+function findPivots(cs, strength = 3) {
+  const piv = [];
+  for (let i = strength; i < cs.length - strength; i++) {
+    let isH = true, isL = true;
+    for (let k = 1; k <= strength; k++) {
+      if (cs[i].h < cs[i - k].h || cs[i].h < cs[i + k].h) isH = false;
+      if (cs[i].l > cs[i - k].l || cs[i].l > cs[i + k].l) isL = false;
+    }
+    if (isH) piv.push({ i, type: 'H', price: cs[i].h });
+    if (isL) piv.push({ i, type: 'L', price: cs[i].l });
+  }
+  return piv;
+}
+function analyzeSMC(cs, pivots) {
+  const events = [], obs = [], fvgs = [];
+  let trend = 0; // 1 up, -1 down
+  let lastH = null, lastL = null;
+  for (let idx = 0; idx < pivots.length; idx++) {
+    const p = pivots[idx];
+    if (p.type === 'H') {
+      // check break after this pivot
+      for (let j = p.i + 1; j < Math.min(cs.length, p.i + 60); j++) {
+        if (cs[j].c > p.price) {
+          const kind = trend === -1 ? 'CHoCH' : 'BOS';
+          events.push({ i: j, kind, dir: 1, price: p.price });
+          // bullish OB: last down candle before break move
+          for (let k = j; k > p.i; k--) if (cs[k].c < cs[k].o) { obs.push({ i: k, dir: 1, top: cs[k].h, bot: cs[k].l }); break; }
+          trend = 1; break;
+        }
+        if (pivots[idx + 1] && j >= pivots[idx + 1].i) break;
+      }
+      lastH = p;
+    } else {
+      for (let j = p.i + 1; j < Math.min(cs.length, p.i + 60); j++) {
+        if (cs[j].c < p.price) {
+          const kind = trend === 1 ? 'CHoCH' : 'BOS';
+          events.push({ i: j, kind, dir: -1, price: p.price });
+          for (let k = j; k > p.i; k--) if (cs[k].c > cs[k].o) { obs.push({ i: k, dir: -1, top: cs[k].h, bot: cs[k].l }); break; }
+          trend = -1; break;
+        }
+        if (pivots[idx + 1] && j >= pivots[idx + 1].i) break;
+      }
+      lastL = p;
+    }
+  }
+  for (let i = 1; i < cs.length - 1; i++) {
+    if (cs[i - 1].h < cs[i + 1].l) fvgs.push({ i, dir: 1, top: cs[i + 1].l, bot: cs[i - 1].h });
+    if (cs[i - 1].l > cs[i + 1].h) fvgs.push({ i, dir: -1, top: cs[i - 1].l, bot: cs[i + 1].h });
+  }
+  return { events, obs, fvgs, trend };
+}
+function findDivergences(cs, rsi, pivots) {
+  const divs = [];
+  const lows = pivots.filter(p => p.type === 'L'), highs = pivots.filter(p => p.type === 'H');
+  for (let k = 1; k < lows.length; k++) {
+    const a = lows[k - 1], b = lows[k];
+    if (rsi[a.i] && rsi[b.i] && b.price < a.price && rsi[b.i] > rsi[a.i]) divs.push({ i: b.i, dir: 1, from: a.i });
+  }
+  for (let k = 1; k < highs.length; k++) {
+    const a = highs[k - 1], b = highs[k];
+    if (rsi[a.i] && rsi[b.i] && b.price > a.price && rsi[b.i] < rsi[a.i]) divs.push({ i: b.i, dir: -1, from: a.i });
+  }
+  return divs;
+}
+/* Price-per-degree (GPL scale) */
+function pricePerDegree(manual) {
+  const last = STATE.candles.length ? STATE.candles[STATE.candles.length - 1].c : 100;
+  if (manual && manual !== 'auto') return +manual; // price units per 1° of longitude
+  let ppd = last / 360;
+  const pow = Math.pow(10, Math.floor(Math.log10(ppd)));
+  ppd = Math.max(1, Math.round(ppd / pow) * pow) || 1;
+  while (last / ppd < 360) ppd /= 2;
+  while (last / ppd > 3600) ppd *= 2;
+  return ppd;
+}
+function gplPriceAt(planet, date, ppd, refPrice, refLon) {
+  const lon = geoLongitude(planet, date);
+  const k = Math.round((refPrice / ppd - refLon) / 360);
+  return (lon + 360 * k) * ppd;
+}
+function so9Levels(pivot) {
+  const out = []; const sq = Math.sqrt(pivot);
+  for (const ang of [45, 90, 135, 180, 225, 270, 315, 360, 540, 720]) {
+    const f = ang / 180;
+    out.push({ ang, up: Math.pow(sq + f, 2), down: Math.pow(Math.max(sq - f, 0.01), 2) });
+  }
+  return out;
+}
+function computeIndicators() {
+  STATE.rsi = calcRSI(STATE.candles);
+  STATE.pivots = findPivots(STATE.candles);
+  STATE.smc = analyzeSMC(STATE.candles, STATE.pivots);
+  STATE.divergences = findDivergences(STATE.candles, STATE.rsi, STATE.pivots);
+}
+
+/* ================= Chart ================= */
+const chart = $('chart'), rsiChart = $('rsiChart');
+function setupCanvas(cv, hCss) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = hCss || cv.clientHeight;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+function atr(cs, period = 14) {
+  if (cs.length < 2) return 0;
+  let s = 0, n = 0;
+  for (let i = Math.max(1, cs.length - period); i < cs.length; i++) {
+    s += Math.max(cs[i].h - cs[i].l, Math.abs(cs[i].h - cs[i - 1].c), Math.abs(cs[i].l - cs[i - 1].c)); n++;
+  }
+  return s / n;
+}
+function daysPerBar() { return STATE.tf === '1w' ? 7 : STATE.tf === '4h' ? 1 / 6 : STATE.tf === '1h' ? 1 / 24 : 1; }
+
+function drawChart() {
+  const cs = STATE.candles;
+  const { ctx, w, h } = setupCanvas(chart, 480);
+  ctx.clearRect(0, 0, w, h);
+  if (!cs.length) { ctx.fillStyle = '#9aa3bd'; ctx.font = '15px Tahoma'; ctx.fillText(t('loading'), 20, 30); drawRSI(); return; }
+  const end = Math.min(STATE.viewEnd, cs.length), count = Math.min(STATE.viewCount, end);
+  const start = end - count;
+  const vis = cs.slice(start, end);
+  let mn = Infinity, mx = -Infinity;
+  for (const c of vis) { mn = Math.min(mn, c.l); mx = Math.max(mx, c.h); }
+  const pad = (mx - mn) * 0.08 || 1; mn -= pad; mx += pad;
+  const axisW = 64, plotW = w - axisW, plotH = h - 22;
+  const X = i => (i - start + 0.5) * (plotW / count);
+  const Y = p => plotH - (p - mn) / (mx - mn) * plotH;
+  const bw = Math.max(1, plotW / count * 0.65);
+  // grid + price axis
+  ctx.strokeStyle = '#1c2742'; ctx.fillStyle = '#8b95b3'; ctx.font = '11px Tahoma'; ctx.lineWidth = 1;
+  for (let g = 0; g <= 6; g++) {
+    const p = mn + (mx - mn) * g / 6, y = Y(p);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(plotW, y); ctx.stroke();
+    ctx.fillText(fmtPrice(p), plotW + 6, y + 4);
+  }
+  // date axis (6 ticks)
+  for (let g = 0; g < 6; g++) {
+    const i = start + Math.floor(count * g / 6); if (i >= end) break;
+    ctx.fillText(fmtDate(cs[i].t), Math.max(0, X(i) - 28), h - 6);
+  }
+  // candles
+  for (let i = start; i < end; i++) {
+    const c = cs[i], up = c.c >= c.o, col = up ? '#2fbf71' : '#e5534b';
+    ctx.strokeStyle = col; ctx.fillStyle = col;
+    ctx.beginPath(); ctx.moveTo(X(i), Y(c.h)); ctx.lineTo(X(i), Y(c.l)); ctx.stroke();
+    const y1 = Y(Math.max(c.o, c.c)), y2 = Y(Math.min(c.o, c.c));
+    ctx.fillRect(X(i) - bw / 2, y1, bw, Math.max(1, y2 - y1));
+  }
+  const info = [];
+  const last = cs[cs.length - 1];
+  const ppd = pricePerDegree($('gplScale').value);
+  /* --- GPL --- */
+  if ($('tGPL').checked) {
+    const planet = $('gplPlanet').value;
+    const refLon = geoLongitude(planet, new Date(last.t));
+    ctx.lineWidth = 1.6;
+    for (const off of [-360, 0, 360]) {
+      ctx.strokeStyle = off === 0 ? '#f0c86e' : 'rgba(240,200,110,.45)';
+      ctx.beginPath(); let started = false;
+      for (let i = start; i < end; i++) {
+        const p = gplPriceAt(planet, new Date(cs[i].t), ppd, last.c, refLon) + off * ppd;
+        if (p < mn - pad * 4 || p > mx + pad * 4) { started = false; continue; }
+        if (!started) { ctx.moveTo(X(i), Y(p)); started = true; } else ctx.lineTo(X(i), Y(p));
+      }
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#f0c86e'; ctx.font = '11px Tahoma';
+    ctx.fillText('GPL ' + planetName(planet), 8, 14);
+  }
+  /* --- Square of 9 --- */
+  const pivots = STATE.pivots;
+  const lastPivot = pivots.length ? pivots[pivots.length - 1] : null;
+  if ($('tSO9').checked && lastPivot) {
+    ctx.font = '10px Tahoma';
+    for (const lv of so9Levels(lastPivot.price)) {
+      for (const [p, col] of [[lv.up, '#4da3ff'], [lv.down, '#b07fe5']]) {
+        if (p > mn && p < mx) {
+          ctx.strokeStyle = col + 'aa'; ctx.setLineDash([5, 4]);
+          ctx.beginPath(); ctx.moveTo(0, Y(p)); ctx.lineTo(plotW, Y(p)); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = col; ctx.fillText('Sq9 ' + lv.ang + '° ' + fmtPrice(p), 6, Y(p) - 3);
+        }
+      }
+    }
+  }
+  /* --- Gann fan + astro fan --- */
+  const atrV = atr(cs) || (mx - mn) / 50;
+  function drawFan(anchor, dir, unit, col, label) {
+    const slopes = [0.125, 0.25, 0.5, 1, 2, 4, 8];
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1;
+    for (const s of slopes) {
+      ctx.beginPath(); ctx.moveTo(X(anchor.i), Y(anchor.price));
+      ctx.lineTo(X(end - 1), Y(anchor.price + dir * unit * s * (end - 1 - anchor.i)));
+      ctx.stroke();
+    }
+    ctx.font = '10px Tahoma'; ctx.fillText(label, X(anchor.i) + 4, Y(anchor.price) + (dir > 0 ? 12 : -6));
+  }
+  const lows = pivots.filter(p => p.type === 'L'), highs = pivots.filter(p => p.type === 'H');
+  if ($('tFan').checked) {
+    if (lows.length) drawFan(lows[lows.length - 1], 1, atrV, 'rgba(77,163,255,.55)', 'Fan 1×1=ATR');
+    if (highs.length) drawFan(highs[highs.length - 1], -1, atrV, 'rgba(229,83,75,.55)', '');
+  }
+  if ($('tAstroFan').checked) {
+    const pl = $('fanPlanet').value;
+    const l1 = geoLongitude(pl, new Date(last.t - 86400000)), l2 = geoLongitude(pl, new Date(last.t));
+    let motion = l2 - l1; if (motion > 180) motion -= 360; if (motion < -180) motion += 360;
+    const slopePerBar = Math.abs(motion) * ppd * daysPerBar();
+    if (lows.length) drawFan(lows[lows.length - 1], motion >= 0 ? 1 : -1, slopePerBar, 'rgba(240,200,110,.6)', 'AstroFan ' + planetName(pl));
+    info.push('AstroFan: ' + planetName(pl) + ' ' + motion.toFixed(3) + '°/day');
+  }
+  /* --- Price-Time Squaring --- */
+  if ($('tSquare').checked && lastPivot) {
+    const deg = rev(lastPivot.price / ppd);
+    ctx.strokeStyle = 'rgba(240,200,110,.8)'; ctx.fillStyle = '#f0c86e';
+    ctx.beginPath(); ctx.moveTo(0, Y(lastPivot.price)); ctx.lineTo(plotW, Y(lastPivot.price)); ctx.stroke();
+    const crossings = findCrossings(deg, new Date(cs[Math.max(0, lastPivot.i)].t), 730);
+    STATE.lastCrossings = crossings;
+    ctx.font = '10px Tahoma';
+    for (const cr of crossings) {
+      const idx = cs.findIndex(c => Math.abs(c.t - cr.date.getTime()) < (daysPerBar() * 86400000 * 0.75));
+      if (idx >= start && idx < end) {
+        ctx.strokeStyle = 'rgba(240,200,110,.35)';
+        ctx.beginPath(); ctx.moveTo(X(idx), 0); ctx.lineTo(X(idx), plotH); ctx.stroke();
+        ctx.fillText(planetName(cr.planet), X(idx) + 2, 26);
+      }
+    }
+    info.push(t('sqInfo') + ': ' + deg.toFixed(1) + '° — ' + crossings.slice(0, 6).map(c => planetName(c.planet) + ' ' + fmtDate(c.date.getTime())).join(' • '));
+  }
+  /* --- SMC --- */
+  if ($('tSMC').checked && STATE.smc) {
+    const { events, obs, fvgs } = STATE.smc;
+    for (const ob of obs.slice(-8)) {
+      if (ob.i < start) continue;
+      ctx.fillStyle = ob.dir > 0 ? 'rgba(47,191,113,.16)' : 'rgba(229,83,75,.16)';
+      ctx.fillRect(X(ob.i) - bw / 2, Y(ob.top), plotW - X(ob.i), Y(ob.bot) - Y(ob.top));
+      ctx.fillStyle = '#d7e3ff'; ctx.font = '10px Tahoma'; ctx.fillText('OB', X(ob.i), Y(ob.top) - 3);
+    }
+    for (const f of fvgs.slice(-8)) {
+      if (f.i < start) continue;
+      ctx.fillStyle = f.dir > 0 ? 'rgba(77,163,255,.15)' : 'rgba(240,200,110,.15)';
+      ctx.fillRect(X(f.i) - bw / 2, Y(f.top), plotW - X(f.i), Math.max(1, Y(f.bot) - Y(f.top)));
+      ctx.fillStyle = '#d7e3ff'; ctx.font = '10px Tahoma'; ctx.fillText('FVG', X(f.i), Y(f.bot) + 10);
+    }
+    ctx.font = 'bold 10px Tahoma';
+    for (const ev of events.slice(-10)) {
+      if (ev.i < start) continue;
+      ctx.fillStyle = ev.dir > 0 ? '#2fbf71' : '#e5534b';
+      ctx.fillText(ev.kind, X(ev.i) - 10, ev.dir > 0 ? Y(ev.price) + 14 : Y(ev.price) - 6);
+      ctx.strokeStyle = ctx.fillStyle; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(X(ev.i), Y(ev.price)); ctx.lineTo(plotW, Y(ev.price)); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+  /* --- Astro events + moon --- */
+  if (($('tEvents').checked || $('tMoon').checked) && vis.length) {
+    const evs = astroEvents(new Date(vis[0].t), new Date(vis[vis.length - 1].t), 1.0);
+    ctx.font = '11px Tahoma';
+    for (const ev of evs) {
+      const idx = vis.findIndex(c => Math.abs(c.t - ev.date.getTime()) < daysPerBar() * 86400000 * 0.75);
+      if (idx < 0) continue;
+      const x = X(start + idx);
+      if (ev.kind === 'moon') {
+        if (!$('tMoon').checked) continue;
+        ctx.fillStyle = '#e8eaf2'; ctx.fillText(ev.phase === 'new' ? '🌑' : '🌕', x - 6, plotH - 4);
+      } else if ($('tEvents').checked) {
+        ctx.strokeStyle = 'rgba(176,127,229,.4)';
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, plotH); ctx.stroke();
+        ctx.fillStyle = '#b07fe5';
+        ctx.fillText(ev.kind === 'station' ? '⟲ ' + planetName(ev.planet) : '∠', x + 2, 40);
+      }
+    }
+  }
+  /* --- Elliott --- */
+  if ($('tElliott').checked && pivots.length > 3) {
+    const zp = pivots.slice(-9);
+    ctx.strokeStyle = 'rgba(232,234,242,.5)'; ctx.beginPath();
+    zp.forEach((p, k) => { const x = X(p.i), y = Y(p.price); if (p.i >= start) { if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); } });
+    ctx.stroke();
+    ctx.fillStyle = '#e8eaf2'; ctx.font = 'bold 11px Tahoma';
+    const labels = ['1', '2', '3', '4', '5', 'A', 'B', 'C', '…'];
+    zp.forEach((p, k) => { if (p.i >= start) ctx.fillText(labels[k] || '', X(p.i) - 3, Y(p.price) + (p.type === 'H' ? -8 : 16)); });
+  }
+  /* --- Fibonacci --- */
+  if ($('tFib').checked && lows.length && highs.length) {
+    const lo = lows[lows.length - 1], hi = [...highs].reverse().find(x => x.i > lo.i) || highs[highs.length - 1];
+    const a = Math.min(lo.price, hi.price), b = Math.max(lo.price, hi.price);
+    ctx.font = '10px Tahoma';
+    for (const f of [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.618]) {
+      const p = a + (b - a) * f; if (p < mn || p > mx) continue;
+      ctx.strokeStyle = 'rgba(232,234,242,.35)'; ctx.setLineDash([2, 4]);
+      ctx.beginPath(); ctx.moveTo(0, Y(p)); ctx.lineTo(plotW, Y(p)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#e8eaf2'; ctx.fillText((f * 100).toFixed(1) + '% ' + fmtPrice(p), plotW - 118, Y(p) - 3);
+    }
+  }
+  /* --- Natal transits --- */
+  if ($('tNatal').checked && $('natalDate').value) {
+    const natal = new Date($('natalDate').value + 'T12:00:00Z');
+    const lines = [];
+    for (const b of BODIES) {
+      const np = geoLongitude(b, natal);
+      for (const tb of BODIES) {
+        const tp = geoLongitude(tb, new Date(last.t));
+        const sep = aspectBetween(np, tp);
+        for (const asp of ASPECTS) if (Math.abs(sep - asp.angle) <= 3) lines.push(planetName(tb) + ' ' + t('aspects')[asp.name] + ' ' + planetName(b) + ' (' + sep.toFixed(1) + '°)');
+      }
+    }
+    info.push(t('natalInfo') + ':\n' + (lines.slice(0, 8).join('\n') || t('none')));
+  }
+  /* --- Signal markers --- */
+  if (STATE.signals.length) {
+    for (const s of STATE.signals) {
+      if (s.i < start || s.i >= end) continue;
+      const x = X(s.i), y = s.dir > 0 ? Y(cs[s.i].l) + 16 : Y(cs[s.i].h) - 16;
+      ctx.fillStyle = s.dir > 0 ? '#2fbf71' : '#e5534b';
+      ctx.beginPath();
+      if (s.dir > 0) { ctx.moveTo(x, y - 10); ctx.lineTo(x - 6, y); ctx.lineTo(x + 6, y); }
+      else { ctx.moveTo(x, y + 10); ctx.lineTo(x - 6, y); ctx.lineTo(x + 6, y); }
+      ctx.fill();
+    }
+  }
+  $('chartInfo').textContent = info.join('\n');
+  drawRSI();
+}
+function drawRSI() {
+  const cs = STATE.candles;
+  const { ctx, w, h } = setupCanvas(rsiChart, 90);
+  ctx.clearRect(0, 0, w, h);
+  if (!cs.length || !$('tRSI').checked) { rsiChart.style.display = $('tRSI').checked ? 'block' : 'none'; return; }
+  rsiChart.style.display = 'block';
+  const end = Math.min(STATE.viewEnd, cs.length), count = Math.min(STATE.viewCount, end), start = end - count;
+  const axisW = 64, plotW = w - axisW;
+  const X = i => (i - start + 0.5) * (plotW / count);
+  const Y = v => h - 8 - (v / 100) * (h - 16);
+  ctx.strokeStyle = '#1c2742'; ctx.fillStyle = '#8b95b3'; ctx.font = '10px Tahoma';
+  for (const lv of [30, 50, 70]) { ctx.beginPath(); ctx.moveTo(0, Y(lv)); ctx.lineTo(plotW, Y(lv)); ctx.stroke(); ctx.fillText('RSI ' + lv, plotW + 6, Y(lv) + 3); }
+  ctx.strokeStyle = '#4da3ff'; ctx.lineWidth = 1.4; ctx.beginPath(); let st = false;
+  for (let i = start; i < end; i++) { const v = STATE.rsi[i]; if (v == null) continue; if (!st) { ctx.moveTo(X(i), Y(v)); st = true; } else ctx.lineTo(X(i), Y(v)); }
+  ctx.stroke();
+  ctx.lineWidth = 1;
+  for (const dv of STATE.divergences) {
+    if (dv.i < start || dv.from < start) continue;
+    ctx.strokeStyle = dv.dir > 0 ? '#2fbf71' : '#e5534b';
+    ctx.beginPath(); ctx.moveTo(X(dv.from), Y(STATE.rsi[dv.from])); ctx.lineTo(X(dv.i), Y(STATE.rsi[dv.i])); ctx.stroke();
+    ctx.fillStyle = ctx.strokeStyle; ctx.fillText(dv.dir > 0 ? 'BullDiv' : 'BearDiv', X(dv.i) - 14, Y(STATE.rsi[dv.i]) - 5);
+  }
+}
+/* pan / zoom */
+(function () {
+  let drag = null;
+  chart.addEventListener('pointerdown', e => { drag = { x: e.clientX, end: STATE.viewEnd }; chart.setPointerCapture(e.pointerId); });
+  chart.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const bars = Math.round((e.clientX - drag.x) / (chart.clientWidth / STATE.viewCount));
+    STATE.viewEnd = Math.max(STATE.viewCount, Math.min(STATE.candles.length, drag.end + (document.dir === 'rtl' ? -bars : bars)));
+    drawChart();
+  });
+  chart.addEventListener('pointerup', () => drag = null);
+  chart.addEventListener('wheel', e => {
+    e.preventDefault();
+    STATE.viewCount = Math.max(30, Math.min(500, STATE.viewCount + (e.deltaY > 0 ? 20 : -20)));
+    drawChart();
+  }, { passive: false });
+})();
+window.addEventListener('resize', () => { if (STATE.candles.length) drawChart(); });
+
+/* ================= Astro events engine ================= */
+function astroEvents(fromDate, toDate, orb) {
+  const events = [];
+  const days = Math.round((toDate - fromDate) / 86400000);
+  let prevRetro = {}, prevElong = null, prevSep = {};
+  for (let k = 0; k <= days; k++) {
+    const d = new Date(fromDate.getTime() + k * 86400000);
+    // retro stations
+    for (const b of BODIES) {
+      if (b === 'Sun' || b === 'Moon') continue;
+      const r = isRetrograde(b, d);
+      if (prevRetro[b] !== undefined && prevRetro[b] !== r) events.push({ date: d, kind: 'station', planet: b, retro: r });
+      prevRetro[b] = r;
+    }
+    // moon quarters
+    const ph = moonPhase(d);
+    if (prevElong !== null) {
+      for (const q of [0, 90, 180, 270]) {
+        if (prevElong < q && ph.elong >= q || (q === 0 && prevElong > 270 && ph.elong < 90)) {
+          events.push({ date: d, kind: 'moon', phase: q === 0 ? 'new' : q === 180 ? 'full' : 'quarter', quarter: q });
+          break;
+        }
+      }
+    }
+    prevElong = ph.elong;
+    // exact aspects (daily granularity, orb crossing)
+    for (let a = 0; a < BODIES.length; a++) for (let b = a + 1; b < BODIES.length; b++) {
+      const key = BODIES[a] + '-' + BODIES[b];
+      const sep = aspectBetween(geoLongitude(BODIES[a], d), geoLongitude(BODIES[b], d));
+      for (const asp of ASPECTS) {
+        const keyA = key + ':' + asp.angle;
+        const cur = Math.abs(sep - asp.angle);
+        if (prevSep[keyA] !== undefined && prevSep[keyA] > cur && cur <= orb && prevSep[keyA] <= orb + 1.2) {
+          // local minimum within orb → record once when it starts increasing again handled by min tracking below
+        }
+        if (prevSep[keyA] !== undefined && cur > prevSep[keyA] && prevSep[keyA] <= orb && !events.some(e => e.kind === 'aspect' && e.key === keyA && Math.abs(e.date - d) < 3 * 86400000)) {
+          events.push({ date: new Date(d.getTime() - 86400000), kind: 'aspect', key: keyA, a: BODIES[a], b: BODIES[b], aspect: asp.name, sep: prevSep[keyA] });
+        }
+        prevSep[keyA] = cur;
+      }
+    }
+    // eclipses (approx): new/full moon near node with small moon latitude
+    if (ph.elong < 4 || ph.elong > 356 || Math.abs(ph.elong - 180) < 4) {
+      const m = geoLonLat('Moon', d), node = geoLongitude('Node', d);
+      const nodeDist = Math.min(aspectBetween(m.lon, node), aspectBetween(m.lon, rev(node + 180)));
+      if (Math.abs(m.lat) < 1.5 && nodeDist < 16) {
+        const isSolar = ph.elong < 4 || ph.elong > 356;
+        if (!events.some(e => e.kind === 'eclipse' && Math.abs(e.date - d) < 12 * 86400000))
+          events.push({ date: d, kind: 'eclipse', solar: isSolar });
+      }
+    }
+  }
+  return events.sort((a, b) => a.date - b.date);
+}
+function findCrossings(targetDeg, fromDate, maxDays) {
+  const out = [];
+  const planets = ['Sun', 'Mars', 'Jupiter', 'Saturn', 'Mercury', 'Venus'];
+  let prev = {};
+  for (const p of planets) prev[p] = geoLongitude(p, fromDate);
+  for (let k = 1; k <= maxDays && out.length < 14; k++) {
+    const d = new Date(fromDate.getTime() + k * 86400000);
+    for (const p of planets) {
+      const lon = geoLongitude(p, d);
+      let a = prev[p] - targetDeg, b = lon - targetDeg;
+      // normalize to [-180,180]
+      a = ((a + 540) % 360) - 180; b = ((b + 540) % 360) - 180;
+      if (a !== 0 && Math.sign(a) !== Math.sign(b) && Math.abs(a) < 12 && Math.abs(b) < 12) out.push({ planet: p, date: d });
+      prev[p] = lon;
+    }
+  }
+  return out;
+}
+
+/* ================= Panels ================= */
+function moonPhaseKey(elong) {
+  if (elong < 10 || elong >= 350) return 'new';
+  if (elong < 80) return 'crescent'; if (elong < 100) return 'firstq';
+  if (elong < 170) return 'gibbous'; if (elong < 190) return 'full';
+  if (elong < 260) return 'dissem'; if (elong < 280) return 'lastq';
+  return 'balsamic';
+}
+function renderPositions() {
+  const now = new Date();
+  let html = `<table><tr><th>${t('body')}</th><th>${t('degree')}</th><th>${t('sign')}</th><th>${t('motion')}</th></tr>`;
+  for (const b of [...BODIES, 'Node']) {
+    const lon = geoLongitude(b, now);
+    html += `<tr><td>${planetName(b)}</td><td>${lon.toFixed(2)}° (${degInSign(lon)})</td><td>${signName(lon)}</td><td>${isRetrograde(b, now) ? '<span class="down">' + t('retro') + ' ℞</span>' : t('direct')}</td></tr>`;
+  }
+  const ph = moonPhase(now);
+  html += `</table><p class="muted">${t('moonPhases')[moonPhaseKey(ph.elong)]} — ${(ph.illum * 100).toFixed(0)}%</p>`;
+  $('positionsNow').innerHTML = html;
+}
+function eventLabel(ev) {
+  if (ev.kind === 'station') return '⟲ ' + planetName(ev.planet) + ' — ' + t('evStation') + ' (' + (ev.retro ? t('retro') : t('direct')) + ')';
+  if (ev.kind === 'aspect') return planetName(ev.a) + ' ' + t('aspects')[ev.aspect] + ' ' + planetName(ev.b);
+  if (ev.kind === 'moon') return ev.phase === 'new' ? t('evNewMoon') + ' 🌑' : ev.phase === 'full' ? t('evFullMoon') + ' 🌕' : t('evQuarter') + ' (' + ev.quarter + '°)';
+  if (ev.kind === 'eclipse') return ev.solar ? t('evSolarEclipse') : t('evLunarEclipse');
+  return ev.kind;
+}
+$('calBtn').onclick = () => {
+  const orb = parseFloat($('orbInput').value) || 1.5;
+  const evs = astroEvents(new Date(), new Date(Date.now() + 60 * 86400000), orb);
+  $('calOut').innerHTML = '<table><tr><th>' + t('date') + '</th><th>' + t('event') + '</th></tr>' +
+    evs.map(e => `<tr><td>${fmtDate(e.date.getTime())}</td><td>${eventLabel(e)}</td></tr>`).join('') + '</table>';
+};
+/* Scanner */
+$('scanBtn').onclick = async () => {
+  $('scanOut').innerHTML = t('scanning');
+  const planet = $('scanPlanet').value;
+  const syms = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT', 'DOGEUSDT', 'BNBUSDT', 'PAXGUSDT'];
+  let rows = '';
+  for (const s of syms) {
+    try {
+      const cs = await fetchBinance(s, '1d');
+      const rsi = calcRSI(cs), piv = findPivots(cs), divs = findDivergences(cs, rsi, piv);
+      const recent = divs.filter(d => d.i >= cs.length - 12).pop();
+      // GPL touch in last 5 bars
+      const last = cs[cs.length - 1];
+      const ppd = (() => { let p = last.c / 360; const pw = Math.pow(10, Math.floor(Math.log10(p))); p = Math.max(1, Math.round(p / pw) * pw); while (last.c / p < 360) p /= 2; while (last.c / p > 3600) p *= 2; return p; })();
+      const refLon = geoLongitude(planet, new Date(last.t));
+      let touch = false;
+      for (let i = cs.length - 5; i < cs.length; i++) {
+        const gp = gplPriceAt(planet, new Date(cs[i].t), ppd, last.c, refLon);
+        if (gp >= cs[i].l * 0.998 && gp <= cs[i].h * 1.002) touch = true;
+      }
+      rows += `<tr><td>${s}</td><td>${recent ? (recent.dir > 0 ? '<span class="up">' + t('bullDiv') + '</span>' : '<span class="down">' + t('bearDiv') + '</span>') + ' — ' + fmtDate(cs[recent.i].t) : t('noDiv')}</td><td>${touch ? '✓ ' + t('gplTouch') + ' (' + planetName(planet) + ')' : '—'}</td></tr>`;
+    } catch (e) { rows += `<tr><td>${s}</td><td colspan="2">⚠</td></tr>`; }
+  }
+  $('scanOut').innerHTML = `<table><tr><th>${t('symbol')}</th><th>${t('result')}</th><th> GPL</th></tr>${rows}</table>`;
+};
+/* Calculators */
+$('so9Btn').onclick = () => {
+  const p = parseFloat($('so9Price').value); if (!p) return;
+  $('so9Out').innerHTML = '<table><tr><th>' + t('angle') + '</th><th>▲</th><th>▼</th></tr>' +
+    so9Levels(p).map(l => `<tr><td>${l.ang}°</td><td class="up">${fmtPrice(l.up)}</td><td class="down">${fmtPrice(l.down)}</td></tr>`).join('') + '</table>';
+};
+$('p2dBtn').onclick = () => {
+  const p = parseFloat($('p2dPrice').value), sc = parseFloat($('p2dScale').value) || 360;
+  if (!p) return;
+  const deg = rev(p / (sc / 360));
+  $('p2dOut').innerHTML = `<p>${fmtPrice(p)} → <b>${deg.toFixed(2)}°</b> — ${signName(deg)} ${degInSign(deg)}</p>`;
+};
+$('fanBtn').onclick = () => {
+  const p = parseFloat($('fanP1').value), u = parseFloat($('fanUnit').value);
+  if (!p || !u) return;
+  const lines = [['8×1', 8], ['4×1', 4], ['2×1', 2], ['1×1', 1], ['1×2', 0.5], ['1×4', 0.25], ['1×8', 0.125]];
+  $('fanOut').innerHTML = '<table><tr><th>' + t('level') + '</th><th>' + t('angle') + '</th><th>@10</th><th>@50</th><th>@100</th></tr>' +
+    lines.map(([n, s]) => `<tr><td>${n}</td><td>${(Math.atan(s) * 180 / Math.PI).toFixed(1)}°</td><td>${fmtPrice(p + u * s * 10)}</td><td>${fmtPrice(p + u * s * 50)}</td><td>${fmtPrice(p + u * s * 100)}</td></tr>`).join('') + '</table>';
+};
+$('cycBtn').onclick = () => {
+  const pl = $('cycPlanet').value, deg = parseFloat($('cycDeg').value);
+  if (isNaN(deg)) return;
+  const hits = findCrossings(deg, new Date(), 900).filter(c => c.planet === pl);
+  const all = hits.length ? hits : findCrossings(deg, new Date(), 900);
+  $('cycOut').innerHTML = '<table><tr><th>' + t('date') + '</th><th>' + t('body') + '</th></tr>' +
+    all.slice(0, 10).map(c => `<tr><td>${fmtDate(c.date.getTime())}</td><td>${planetName(c.planet)}</td></tr>`).join('') + '</table>';
+};
+$('fibBtn').onclick = () => {
+  const lo = parseFloat($('fibLow').value), hi = parseFloat($('fibHigh').value);
+  if (!lo || !hi) return;
+  const a = Math.min(lo, hi), b = Math.max(lo, hi);
+  $('fibOut').innerHTML = '<table><tr><th>' + t('level') + '</th><th>' + t('priceCol') + '</th></tr>' +
+    [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.618].map(f => `<tr><td>${(f * 100).toFixed(1)}%</td><td>${fmtPrice(a + (b - a) * f)}</td></tr>`).join('') + '</table>';
+};
+/* Backtest (price-time squaring) */
+function fillPivotSelect() {
+  const sel = $('btPivot'); if (!sel) return;
+  sel.innerHTML = STATE.pivots.slice(-14).map((p, k, arr) => {
+    const idx = STATE.pivots.length - arr.length + k;
+    return `<option value="${idx}">${fmtDate(STATE.candles[p.i].t)} — ${p.type === 'H' ? '▲' : '▼'} ${fmtPrice(p.price)}</option>`;
+  }).join('');
+}
+$('btBtn').onclick = () => {
+  const p = STATE.pivots[+$('btPivot').value];
+  if (!p) { $('btOut').textContent = t('noData'); return; }
+  const ppd = pricePerDegree('auto');
+  const deg = rev(p.price / ppd);
+  const crossings = findCrossings(deg, new Date(STATE.candles[p.i].t), 730);
+  let hits = 0; const rows = []; const future = [];
+  for (const cr of crossings) {
+    const idx = STATE.candles.findIndex(c => Math.abs(c.t - cr.date.getTime()) < 1.5 * daysPerBar() * 86400000);
+    if (idx < 0) { future.push(cr); continue; }
+    const hit = STATE.pivots.some(pv => Math.abs(pv.i - idx) <= 2);
+    if (hit) hits++;
+    rows.push(`<tr><td>${fmtDate(cr.date.getTime())}</td><td>${planetName(cr.planet)}</td><td>${hit ? '✓' : '—'}</td></tr>`);
+  }
+  const futHtml = future.length ? `<p class="muted">${t('sqInfo')}: ${future.slice(0, 6).map(c => planetName(c.planet) + ' ' + fmtDate(c.date.getTime())).join(' • ')}</p>` : '';
+  $('btOut').innerHTML = `<p>${t('btResult')}: <b>${hits}/${rows.length}</b> — ${deg.toFixed(1)}°</p>` +
+    (rows.length ? `<table><tr><th>${t('date')}</th><th>${t('body')}</th><th>✓</th></tr>${rows.join('')}</table>` : '') + futHtml;
+};
+/* ================= Signals engine (differentiator) ================= */
+function computeSignals() {
+  const cs = STATE.candles; if (!cs.length || !STATE.smc) return [];
+  const ppd = pricePerDegree('auto');
+  const last = cs[cs.length - 1];
+  const planets = ['Mars', 'Jupiter', 'Saturn'];
+  const refLons = {}; for (const pl of planets) refLons[pl] = geoLongitude(pl, new Date(last.t));
+  const pivPrice = STATE.pivots.length ? STATE.pivots[STATE.pivots.length - 1].price : last.c;
+  const so9 = so9Levels(pivPrice);
+  const out = [];
+  const from = Math.max(10, cs.length - 150);
+  for (let i = from; i < cs.length; i++) {
+    let score = 0; const comps = [];
+    for (const ev of STATE.smc.events) if (ev.i === i) { score += 2 * ev.dir; comps.push(ev.kind + (ev.dir > 0 ? ' ↑' : ' ↓')); }
+    for (const ob of STATE.smc.obs) if (ob.i < i && i - ob.i <= 40 && cs[i].l <= ob.top && cs[i].h >= ob.bot) { score += 1 * ob.dir; comps.push('OB'); break; }
+    for (const f of STATE.smc.fvgs) if (f.i < i && i - f.i <= 40 && cs[i].l <= f.top && cs[i].h >= f.bot) { score += 1 * f.dir; comps.push('FVG'); break; }
+    for (const dv of STATE.divergences) if (Math.abs(dv.i - i) <= 2) { score += 2 * dv.dir; comps.push('RSI Div'); }
+    for (const pl of planets) {
+      const gp = gplPriceAt(pl, new Date(cs[i].t), ppd, last.c, refLons[pl]);
+      if (gp >= cs[i].l * 0.997 && gp <= cs[i].h * 1.003) { score += 1.5 * (cs[i].c >= cs[i].o ? 1 : -1); comps.push('GPL ' + planetName(pl)); break; }
+    }
+    for (const lv of so9) {
+      if ((cs[i].l <= lv.up && cs[i].h >= lv.up) || (cs[i].l <= lv.down && cs[i].h >= lv.down)) { score += 1 * (cs[i].c >= cs[i].o ? 1 : -1); comps.push('Sq9'); break; }
+    }
+    if (Math.abs(score) >= 3) out.push({ i, dir: Math.sign(score), score: Math.abs(score), comps });
+  }
+  return out.slice(-20);
+}
+$('sigBtn').onclick = () => {
+  if (!STATE.candles.length) { $('sigOut').textContent = t('noData'); return; }
+  STATE.signals = computeSignals();
+  drawChart();
+  if (!STATE.signals.length) { $('sigOut').innerHTML = '<p class="muted">' + t('none') + '</p>'; return; }
+  $('sigOut').innerHTML = '<table><tr><th>' + t('date') + '</th><th>' + t('type') + '</th><th>' + t('score') + '</th><th>' + t('strength') + '</th><th>' + t('components') + '</th></tr>' +
+    STATE.signals.map(s => `<tr><td>${fmtDate(STATE.candles[s.i].t)}</td><td>${s.dir > 0 ? '<span class="up">▲ ' + t('buySig') + '</span>' : '<span class="down">▼ ' + t('sellSig') + '</span>'}</td><td class="sigscore">${s.score.toFixed(1)}</td><td>${s.score >= 5 ? t('strong') : s.score >= 4 ? t('medium') : t('weak')}</td><td>${s.comps.join(' + ')}</td></tr>`).join('') + '</table>';
+};
+/* ================= AI analyst (rule-based) ================= */
+$('aiBtn').onclick = () => {
+  const cs = STATE.candles; if (!cs.length) { $('aiOut').textContent = t('noData'); return; }
+  const lines = [t('aiHead')];
+  const last = cs[cs.length - 1];
+  const trend = STATE.smc.trend;
+  lines.push('• ' + t('trend') + ': ' + (trend > 0 ? t('smcTrendUp') : trend < 0 ? t('smcTrendDown') : t('smcTrendRange')));
+  const rsiV = STATE.rsi[STATE.rsi.length - 1];
+  if (rsiV) lines.push('• ' + t('rsiNow') + ': ' + rsiV.toFixed(1));
+  const dv = STATE.divergences[STATE.divergences.length - 1];
+  if (dv && dv.i >= cs.length - 15) lines.push('• ' + (dv.dir > 0 ? t('bullDiv') : t('bearDiv')) + ' — ' + fmtDate(cs[dv.i].t));
+  const ph = moonPhase(new Date());
+  lines.push('• ' + t('moonPhases')[moonPhaseKey(ph.elong)] + ' (' + (ph.illum * 100).toFixed(0) + '%)');
+  const rets = BODIES.filter(b => isRetrograde(b, new Date()));
+  if (rets.length) lines.push('• ' + t('activeRetro') + ': ' + rets.map(planetName).join('، '));
+  const ev = STATE.smc.events[STATE.smc.events.length - 1];
+  if (ev) lines.push('• SMC: ' + ev.kind + ' — ' + fmtDate(cs[ev.i].t));
+  $('aiOut').textContent = lines.join('\n');
+};
+/* ================= Daily brief ================= */
+function buildBrief() {
+  const now = new Date();
+  const lines = [t('briefHead') + ' — ' + fmtDate(now.getTime()), ''];
+  const ph = moonPhase(now);
+  lines.push('🌙 ' + t('moonPhases')[moonPhaseKey(ph.elong)] + ' — ' + (ph.illum * 100).toFixed(0) + '%');
+  const rets = BODIES.filter(b => isRetrograde(b, now));
+  lines.push('⟲ ' + t('activeRetro') + ': ' + (rets.length ? rets.map(planetName).join('، ') : t('none')));
+  const evs = astroEvents(new Date(now.getTime() - 86400000), new Date(now.getTime() + 3 * 86400000), 1.0);
+  const todayAspects = evs.filter(e => e.kind === 'aspect' && Math.abs(e.date - now) < 86400000);
+  lines.push('', '∠ ' + t('todayAspects') + ': ' + (todayAspects.length ? todayAspects.map(eventLabel).join('؛ ') : t('none')));
+  lines.push('🗓 ' + t('upcoming') + ':');
+  for (const e of evs.slice(0, 8)) lines.push('  - ' + fmtDate(e.date.getTime()) + ' — ' + eventLabel(e));
+  if (STATE.candles.length) {
+    const last = STATE.candles[STATE.candles.length - 1];
+    const trend = STATE.smc.trend;
+    lines.push('', '📈 ' + t('marketState') + ' (' + STATE.symbol + ' • ' + STATE.source + '):');
+    lines.push('  ' + t('lastClose') + ': ' + fmtPrice(last.c));
+    lines.push('  ' + t('trend') + ': ' + (trend > 0 ? t('smcTrendUp') : trend < 0 ? t('smcTrendDown') : t('smcTrendRange')));
+    const rsiV = STATE.rsi[STATE.rsi.length - 1];
+    if (rsiV) lines.push('  ' + t('rsiNow') + ': ' + rsiV.toFixed(1));
+    const dv = STATE.divergences[STATE.divergences.length - 1];
+    if (dv && dv.i >= STATE.candles.length - 15) lines.push('  ' + (dv.dir > 0 ? t('bullDiv') : t('bearDiv')) + ' — ' + fmtDate(STATE.candles[dv.i].t));
+  }
+  lines.push('', '— ' + t('briefEdu'));
+  return lines.join('\n');
+}
+$('briefBtn').onclick = () => { $('briefOut').textContent = buildBrief(); };
+$('briefCopy').onclick = async () => { await navigator.clipboard.writeText($('briefOut').textContent).catch(() => {}); $('briefCopy').textContent = t('copied'); setTimeout(() => $('briefCopy').textContent = t('briefCopy'), 1500); };
+/* ================= Alerts ================= */
+function saveAlerts() { localStorage.setItem('gannAlerts', JSON.stringify(STATE.alerts)); }
+function renderAlerts() {
+  $('alertList').innerHTML = STATE.alerts.length
+    ? '<table>' + STATE.alerts.map((a, k) => `<tr><td>${t({ aspect: 'atAspect', retro: 'atRetro', moon: 'atMoon', div: 'atDiv' }[a.type])}</td><td>${a.planet ? planetName(a.planet) : ''}</td><td><button class="btn" onclick="delAlert(${k})">${t('delete')}</button></td></tr>`).join('') + '</table>'
+    : '<p class="muted">' + t('noAlerts') + '</p>';
+}
+window.delAlert = k => { STATE.alerts.splice(k, 1); saveAlerts(); renderAlerts(); };
+$('alertAdd').onclick = () => {
+  STATE.alerts.push({ type: $('alertType').value, planet: $('alertPlanet').value, fired: {} });
+  saveAlerts(); renderAlerts();
+};
+function fireAlert(msg) {
+  const row = `<p>🔔 ${new Date().toLocaleString()} — ${msg}</p>`;
+  $('alertLog').innerHTML = row + $('alertLog').innerHTML;
+  if ('Notification' in window && Notification.permission === 'granted') new Notification(t('alertFired'), { body: msg });
+}
+setInterval(() => {
+  const now = new Date(); const dayKey = fmtDate(now.getTime());
+  for (const a of STATE.alerts) {
+    if (a.fired[dayKey]) continue;
+    let hit = null;
+    if (a.type === 'moon') { const ph = moonPhase(now); if (ph.elong < 6 || ph.elong > 354 || Math.abs(ph.elong - 180) < 6) hit = t('moonPhases')[moonPhaseKey(ph.elong)]; }
+    if (a.type === 'retro') {
+      const today = isRetrograde(a.planet, now), yest = isRetrograde(a.planet, new Date(now.getTime() - 86400000));
+      if (today !== yest) hit = planetName(a.planet) + ' — ' + t('evStation');
+    }
+    if (a.type === 'aspect') {
+      for (const b of BODIES) { if (b === a.planet) continue; const sep = aspectBetween(geoLongitude(a.planet, now), geoLongitude(b, now)); for (const asp of ASPECTS) if (Math.abs(sep - asp.angle) <= 1) hit = planetName(a.planet) + ' ' + t('aspects')[asp.name] + ' ' + planetName(b); }
+    }
+    if (a.type === 'div' && STATE.candles.length) {
+      const dv = STATE.divergences[STATE.divergences.length - 1];
+      if (dv && dv.i >= STATE.candles.length - 3) hit = (dv.dir > 0 ? t('bullDiv') : t('bearDiv')) + ' — ' + STATE.symbol;
+    }
+    if (hit) { a.fired[dayKey] = true; saveAlerts(); fireAlert(hit); }
+  }
+}, 60000);
+/* ================= Wiring & init ================= */
+document.querySelectorAll('#mainTabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#mainTabs button').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.tabpage').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); $('tab-' + b.dataset.tab).classList.add('active');
+  if (b.dataset.tab === 'chart') drawChart();
+});
+$('loadBtn').onclick = loadMarket;
+for (const id of ['tGPL', 'tSO9', 'tFan', 'tAstroFan', 'tSquare', 'tSMC', 'tEvents', 'tMoon', 'tElliott', 'tFib', 'tRSI', 'tNatal', 'gplPlanet', 'gplScale', 'fanPlanet', 'natalDate'])
+  $(id).addEventListener('change', () => { if (STATE.candles.length) drawChart(); });
+fillPlanetSelects();
+setLang(LANG);
+renderAlerts();
+loadMarket();
