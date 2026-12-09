@@ -1,7 +1,12 @@
 /* app.js — Free Gann Platform: data, indicators, chart, tools, panels. */
 'use strict';
 const $ = id => document.getElementById(id);
-const { BODIES, rev, geoLongitude, geoLonLat, isRetrograde, moonPhase, ASPECTS, aspectBetween } = window.ASTRO;
+/* astro.js globals (BODIES, ASPECTS, rev, geoLongitude, geoLonLat, isRetrograde,
+   moonPhase, aspectBetween) are used as bare names on purpose. Do NOT re-declare
+   them here (e.g. via const destructure of window.ASTRO): classic scripts share
+   one global scope, and a lexical redeclaration of any existing global var /
+   function / const name is a SyntaxError that prevents this entire file from
+   executing in a real browser. window.ASTRO remains available for namespacing. */
 
 /* ================= i18n ================= */
 const I18N = {
@@ -9,20 +14,17 @@ const I18N = {
     appTitle: 'منصة جان المجانية', appTag: 'أدوات جان الفلكية والزمنية — تعليمي فقط',
     install: '📲 تثبيت التطبيق',
     disclaimer: '⚠️ منصة تعليمية لدراسة أساليب وليام جان والتحليل الفلكي التاريخي. ليست نصيحة استثمارية، ولا تتضمن أي وعود بالأرباح. التداول ينطوي على مخاطر.',
-    tabChart: '📈 الشارت والأدوات', tabSignals: '🎯 الإشارات التعليمية', tabCalendar: '🗓️ التقويم الفلكي',
+    tabChart: '📈 الشارت والأدوات', tabCalendar: '🗓️ التقويم الفلكي',
     tabScanner: '🔍 سكانر الدايفرجنس', tabCalc: '🧮 الحاسبات', tabBrief: '📰 الموجز اليومي', tabAlerts: '🔔 التنبيهات',
     market: 'السوق', timeframe: 'الإطار الزمني', loadChart: 'تحميل الشارت',
     toolsTitle: 'الأدوات (16+)',
     tGPL: 'خطوط جان الكوكبية GPL', tSO9: 'مربع التسعة (مستويات)', tFan: 'مروحة جان', tAstroFan: 'مروحة جان الفلكية',
     tSquare: 'تربيع السعر والزمن', tSMC: 'الأموال الذكية SMC', tEvents: 'أحداث فلكية على الشارت',
     tMoon: 'أطوار القمر', tElliott: 'موجات إليوت (ترقيم مساعد)', tFib: 'فيبوناتشي', tRSI: 'RSI + دايفرجنس',
-    tNatal: 'عبورات خريطة الميلاد', scaleAuto: 'مقياس تلقائي',
+    tNatal: 'عبورات خريطة الميلاد', tSignals: 'إشارات الشراء/البيع — Buy/Sell Signals', scaleAuto: 'مقياس تلقائي',
     aiBtn: '🤖 المحلل الآلي (يقرأ الأدوات النشطة)',
     chartHint: 'اسحب للتمرير • عجلة الفأرة/إصبعان للتقريب',
-    sigTitle: '🎯 الإشارات التعليمية — محرك التقاء الأدوات',
-    sigDesc: 'يجمع ثلاث طبقات: بنية الأموال الذكية (BOS/CHoCH/كتل الأوامر/FVG) + دايفرجنس RSI + لمسات المستويات الكوكبية (خطوط GPL ومربع التسعة). كلما التقت الطبقات عند نفس الشمعة ارتفعت درجة الإشارة.',
-    sigDisclaimer: '⚠️ هذه إشارات تعليمية لدراسة التقاء الأدوات تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.',
-    sigRun: 'حلّل السوق المحمّل حاليًا',
+    sigDisclaimer: '⚠️ علامات الشراء/البيع على الشارت إشارات تعليمية ناتجة عن التقاء الأدوات (SMC + دايفرجنس RSI + المستويات الكوكبية) لدراسة الأساليب تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.',
     posNow: 'مواقع الكواكب الآن (جيوسنترية)', calTitle: 'التقويم الفلكي — الأحداث القادمة',
     orbLabel: 'الأورب الأقصى للزوايا (درجة)', calBtn: 'حساب 60 يومًا قادمة',
     scanTitle: 'سكانر الدايفرجنس (RSI) + لمسات الخطوط الكوكبية',
@@ -49,7 +51,7 @@ const I18N = {
     direct: 'مباشر', retro: 'متراجع', symbol: 'السوق', result: 'النتيجة', none: 'لا شيء',
     bullDiv: 'دايفرجنس صاعد', bearDiv: 'دايفرجنس هابط', noDiv: 'لا دايفرجنس حديث',
     gplTouch: 'لمس خط كوكبي', level: 'المستوى', angle: 'الزاوية', priceCol: 'السعر',
-    buySig: 'شراء تعليمي', sellSig: 'بيع تعليمي', score: 'الدرجة', components: 'المكونات',
+    buySig: 'شراء', sellSig: 'بيع', score: 'الدرجة', components: 'المكونات',
     type: 'النوع', strength: 'القوة', strong: 'قوية', medium: 'متوسطة', weak: 'ضعيفة',
     copied: 'تم النسخ ✓', scanning: 'جارٍ الفحص…',
     planets: { Sun: 'الشمس', Moon: 'القمر', Mercury: 'عطارد', Venus: 'الزهرة', Mars: 'المريخ', Jupiter: 'المشتري', Saturn: 'زحل', Uranus: 'أورانوس', Neptune: 'نبتون', Pluto: 'بلوتو', Node: 'العقدة الشمالية' },
@@ -71,20 +73,17 @@ const I18N = {
     appTitle: 'Free Gann Platform', appTag: 'Gann astro & time tools — educational only',
     install: '📲 Install app',
     disclaimer: '⚠️ An educational platform for studying W.D. Gann methods and historical astro-timing. Not financial advice; no profit promises. Trading involves risk.',
-    tabChart: '📈 Chart & Tools', tabSignals: '🎯 Educational Signals', tabCalendar: '🗓️ Astro Calendar',
+    tabChart: '📈 Chart & Tools', tabCalendar: '🗓️ Astro Calendar',
     tabScanner: '🔍 Divergence Scanner', tabCalc: '🧮 Calculators', tabBrief: '📰 Daily Brief', tabAlerts: '🔔 Alerts',
     market: 'Market', timeframe: 'Timeframe', loadChart: 'Load chart',
     toolsTitle: 'Tools (16+)',
     tGPL: 'Gann Planetary Lines (GPL)', tSO9: 'Square of 9 (levels)', tFan: 'Gann Fan', tAstroFan: 'Astro Gann Fan',
     tSquare: 'Price-Time Squaring', tSMC: 'Smart Money (SMC)', tEvents: 'Astro events on chart',
     tMoon: 'Moon phases', tElliott: 'Elliott waves (auto-label aid)', tFib: 'Fibonacci', tRSI: 'RSI + divergence',
-    tNatal: 'Natal chart transits', scaleAuto: 'Auto scale',
+    tNatal: 'Natal chart transits', tSignals: 'Buy/Sell Signals', scaleAuto: 'Auto scale',
     aiBtn: '🤖 Rule-based analyst (reads active tools)',
     chartHint: 'Drag to pan • Mouse wheel / pinch to zoom',
-    sigTitle: '🎯 Educational Signals — Confluence Engine',
-    sigDesc: 'Combines three layers: Smart Money structure (BOS/CHoCH/order blocks/FVG) + RSI divergence + planetary level touches (GPL lines & Square of 9). More layers meeting at one candle = higher score.',
-    sigDisclaimer: '⚠️ These are educational signals for studying tool confluence historically — not financial advice, not a buy/sell recommendation, and no profit promise.',
-    sigRun: 'Analyze the currently loaded market',
+    sigDisclaimer: '⚠️ The Buy/Sell markers on the chart are educational signals produced by tool confluence (SMC + RSI divergence + planetary levels) for studying the methods historically — not financial advice, not a buy/sell recommendation, and no profit promise.',
     posNow: 'Planetary positions now (geocentric)', calTitle: 'Astro calendar — upcoming events',
     orbLabel: 'Max aspect orb (degrees)', calBtn: 'Compute next 60 days',
     scanTitle: 'RSI Divergence Scanner + Planetary Line Touches',
@@ -111,7 +110,7 @@ const I18N = {
     direct: 'Direct', retro: 'Retrograde', symbol: 'Market', result: 'Result', none: 'None',
     bullDiv: 'Bullish divergence', bearDiv: 'Bearish divergence', noDiv: 'No recent divergence',
     gplTouch: 'Planetary line touch', level: 'Level', angle: 'Angle', priceCol: 'Price',
-    buySig: 'Educational BUY', sellSig: 'Educational SELL', score: 'Score', components: 'Components',
+    buySig: 'Buy', sellSig: 'Sell', score: 'Score', components: 'Components',
     type: 'Type', strength: 'Strength', strong: 'Strong', medium: 'Medium', weak: 'Weak',
     copied: 'Copied ✓', scanning: 'Scanning…',
     planets: { Sun: 'Sun', Moon: 'Moon', Mercury: 'Mercury', Venus: 'Venus', Mars: 'Mars', Jupiter: 'Jupiter', Saturn: 'Saturn', Uranus: 'Uranus', Neptune: 'Neptune', Pluto: 'Pluto', Node: 'North Node' },
@@ -220,7 +219,6 @@ async function loadMarket() {
   $('lastPrice').textContent = sym + '  ' + fmtPrice(last.c);
   $('dataBadge').textContent = (STATE.demo ? t('demoData') : t('realData')) + ' • ' + STATE.source;
   $('dataBadge').className = 'badge ' + (STATE.demo ? 'demo' : 'real');
-  $('sigMarket').textContent = sym + ' • ' + STATE.source;
 }
 function resampleWeekly(cs) {
   const out = []; let cur = null, wk = -1;
@@ -334,6 +332,7 @@ function computeIndicators() {
   STATE.pivots = findPivots(STATE.candles);
   STATE.smc = analyzeSMC(STATE.candles, STATE.pivots);
   STATE.divergences = findDivergences(STATE.candles, STATE.rsi, STATE.pivots);
+  STATE.signals = computeSignals(); // confluence runs in the background; only chart markers are visible
 }
 
 /* ================= Chart ================= */
@@ -548,17 +547,25 @@ function drawChart() {
     }
     info.push(t('natalInfo') + ':\n' + (lines.slice(0, 8).join('\n') || t('none')));
   }
-  /* --- Signal markers --- */
-  if (STATE.signals.length) {
+  /* --- Buy/Sell markers (confluence signals, computed in background) --- */
+  if ($('tSignals').checked && STATE.signals.length) {
+    ctx.font = 'bold 10px Tahoma'; ctx.textAlign = 'center';
     for (const s of STATE.signals) {
       if (s.i < start || s.i >= end) continue;
-      const x = X(s.i), y = s.dir > 0 ? Y(cs[s.i].l) + 16 : Y(cs[s.i].h) - 16;
+      const x = X(s.i);
       ctx.fillStyle = s.dir > 0 ? '#2fbf71' : '#e5534b';
       ctx.beginPath();
-      if (s.dir > 0) { ctx.moveTo(x, y - 10); ctx.lineTo(x - 6, y); ctx.lineTo(x + 6, y); }
-      else { ctx.moveTo(x, y + 10); ctx.lineTo(x - 6, y); ctx.lineTo(x + 6, y); }
-      ctx.fill();
+      if (s.dir > 0) { // buy: up arrow below the low + label under it
+        const y = Y(cs[s.i].l) + 6;
+        ctx.moveTo(x, y); ctx.lineTo(x - 6, y + 9); ctx.lineTo(x + 6, y + 9); ctx.fill();
+        ctx.fillText(t('buySig'), x, y + 21);
+      } else { // sell: down arrow above the high + label over it
+        const y = Y(cs[s.i].h) - 6;
+        ctx.moveTo(x, y); ctx.lineTo(x - 6, y - 9); ctx.lineTo(x + 6, y - 9); ctx.fill();
+        ctx.fillText(t('sellSig'), x, y - 13);
+      }
     }
+    ctx.textAlign = 'start';
   }
   $('chartInfo').textContent = info.join('\n');
   drawRSI();
@@ -795,7 +802,8 @@ $('btBtn').onclick = () => {
   $('btOut').innerHTML = `<p>${t('btResult')}: <b>${hits}/${rows.length}</b> — ${deg.toFixed(1)}°</p>` +
     (rows.length ? `<table><tr><th>${t('date')}</th><th>${t('body')}</th><th>✓</th></tr>${rows.join('')}</table>` : '') + futHtml;
 };
-/* ================= Signals engine (differentiator) ================= */
+/* ================= Signals engine (differentiator) — runs in the background;
+   its only visible output is the Buy/Sell markers drawn on the chart. ================= */
 function computeSignals() {
   const cs = STATE.candles; if (!cs.length || !STATE.smc) return [];
   const ppd = pricePerDegree('auto');
@@ -823,14 +831,6 @@ function computeSignals() {
   }
   return out.slice(-20);
 }
-$('sigBtn').onclick = () => {
-  if (!STATE.candles.length) { $('sigOut').textContent = t('noData'); return; }
-  STATE.signals = computeSignals();
-  drawChart();
-  if (!STATE.signals.length) { $('sigOut').innerHTML = '<p class="muted">' + t('none') + '</p>'; return; }
-  $('sigOut').innerHTML = '<table><tr><th>' + t('date') + '</th><th>' + t('type') + '</th><th>' + t('score') + '</th><th>' + t('strength') + '</th><th>' + t('components') + '</th></tr>' +
-    STATE.signals.map(s => `<tr><td>${fmtDate(STATE.candles[s.i].t)}</td><td>${s.dir > 0 ? '<span class="up">▲ ' + t('buySig') + '</span>' : '<span class="down">▼ ' + t('sellSig') + '</span>'}</td><td class="sigscore">${s.score.toFixed(1)}</td><td>${s.score >= 5 ? t('strong') : s.score >= 4 ? t('medium') : t('weak')}</td><td>${s.comps.join(' + ')}</td></tr>`).join('') + '</table>';
-};
 /* ================= AI analyst (rule-based) ================= */
 $('aiBtn').onclick = () => {
   const cs = STATE.candles; if (!cs.length) { $('aiOut').textContent = t('noData'); return; }
@@ -924,7 +924,7 @@ document.querySelectorAll('#mainTabs button').forEach(b => b.onclick = () => {
   if (b.dataset.tab === 'chart') drawChart();
 });
 $('loadBtn').onclick = loadMarket;
-for (const id of ['tGPL', 'tSO9', 'tFan', 'tAstroFan', 'tSquare', 'tSMC', 'tEvents', 'tMoon', 'tElliott', 'tFib', 'tRSI', 'tNatal', 'gplPlanet', 'gplScale', 'fanPlanet', 'natalDate'])
+for (const id of ['tGPL', 'tSO9', 'tFan', 'tAstroFan', 'tSquare', 'tSMC', 'tEvents', 'tMoon', 'tElliott', 'tFib', 'tRSI', 'tSignals', 'tNatal', 'gplPlanet', 'gplScale', 'fanPlanet', 'natalDate'])
   $(id).addEventListener('change', () => { if (STATE.candles.length) drawChart(); });
 fillPlanetSelects();
 setLang(LANG);

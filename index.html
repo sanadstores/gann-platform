@@ -30,7 +30,6 @@
 
 <nav class="tabs" id="mainTabs">
   <button data-tab="chart" class="active" data-i18n="tabChart">📈 الشارت والأدوات</button>
-  <button data-tab="signals" data-i18n="tabSignals">🎯 الإشارات التعليمية</button>
   <button data-tab="calendar" data-i18n="tabCalendar">🗓️ التقويم الفلكي</button>
   <button data-tab="scanner" data-i18n="tabScanner">🔍 سكانر الدايفرجنس</button>
   <button data-tab="calc" data-i18n="tabCalc">🧮 الحاسبات</button>
@@ -105,6 +104,7 @@
       <label class="chk"><input type="checkbox" id="tElliott"> <span data-i18n="tElliott">موجات إليوت (ترقيم مساعد)</span></label>
       <label class="chk"><input type="checkbox" id="tFib"> <span data-i18n="tFib">فيبوناتشي</span></label>
       <label class="chk"><input type="checkbox" id="tRSI"> <span data-i18n="tRSI">RSI + دايفرجنس</span></label>
+      <label class="chk"><input type="checkbox" id="tSignals"> <span data-i18n="tSignals">إشارات الشراء/البيع — Buy/Sell Signals</span></label>
       <label class="chk"><input type="checkbox" id="tNatal"> <span data-i18n="tNatal">عبورات خريطة الميلاد</span></label>
       <div class="sub"><input type="date" id="natalDate"></div>
       <hr>
@@ -117,18 +117,6 @@
       <div class="hint" data-i18n="chartHint">اسحب للتمرير • عجلة الفأرة/إصبعان للتقريب</div>
       <div id="chartInfo" class="chartinfo"></div>
     </div>
-  </div>
-</section>
-
-<!-- ============ SIGNALS TAB ============ -->
-<section id="tab-signals" class="tabpage">
-  <div class="card">
-    <h3 data-i18n="sigTitle">🎯 الإشارات التعليمية — محرك التقاء الأدوات</h3>
-    <p class="muted" data-i18n="sigDesc">يجمع ثلاث طبقات: بنية الأموال الذكية (BOS/CHoCH/كتل الأوامر/FVG) + دايفرجنس RSI + لمسات المستويات الكوكبية (خطوط GPL ومربع التسعة). كلما التقت الطبقات عند نفس الشمعة ارتفعت درجة الإشارة.</p>
-    <div class="sigwarn" data-i18n="sigDisclaimer">⚠️ هذه إشارات تعليمية لدراسة التقاء الأدوات تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.</div>
-    <button id="sigBtn" class="btn gold" data-i18n="sigRun">حلّل السوق المحمّل حاليًا</button>
-    <span id="sigMarket" class="badge"></span>
-    <div id="sigOut" class="tbl"></div>
   </div>
 </section>
 
@@ -236,6 +224,7 @@
 
 <footer>
   <p data-i18n="footer">منصة جان المجانية — مشروع تعليمي. البيانات: Binance العامة وStooq (أو تجريبية مُعلَّمة). الحسابات الفلكية تقريبية بدقة تعليمية.</p>
+  <p class="sigfoot" data-i18n="sigDisclaimer">⚠️ علامات الشراء/البيع على الشارت إشارات تعليمية ناتجة عن التقاء الأدوات (SMC + دايفرجنس RSI + المستويات الكوكبية) لدراسة الأساليب تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.</p>
 </footer>
 
 <script src="astro.js"></script>

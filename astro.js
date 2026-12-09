@@ -75,7 +75,7 @@ function moonPos(d) {
          + 0.017 * sind(2 * Mm + F);
   return { lon: rev(lon), lat };
 }
-const BODIES = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
+var BODIES = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto']; // var (not const) on purpose: app.js reads BODIES/ASPECTS as bare globals and must never re-declare them — see the note at the top of app.js
 function geoLongitude(body, date) {
   const d = dayNumber(date);
   if (body === 'Sun') return sunPos(d).lon;
@@ -111,7 +111,7 @@ function moonPhase(date) {
   const illum = (1 - Math.cos(elong * D2R)) / 2;
   return { elong, illum };
 }
-const ASPECTS = [
+var ASPECTS = [ // var for the same reason as BODIES above
   { angle: 0, name: 'conjunction' }, { angle: 60, name: 'sextile' },
   { angle: 90, name: 'square' }, { angle: 120, name: 'trine' }, { angle: 180, name: 'opposition' }
 ];
@@ -121,3 +121,7 @@ function aspectBetween(lon1, lon2) {
   return sep;
 }
 window.ASTRO = { BODIES, rev, dayNumber, geoLongitude, geoLonLat, isRetrograde, moonPhase, ASPECTS, aspectBetween, elements, sunPos, moonPos };
+/* Also publish the names app.js reads as bare globals as explicit window
+   properties, so they resolve identically in browsers (classic scripts) and
+   in strict-eval test harnesses where top-level declarations do not leak. */
+Object.assign(window, { BODIES, ASPECTS, rev, geoLongitude, geoLonLat, isRetrograde, moonPhase, aspectBetween });

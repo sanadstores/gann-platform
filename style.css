@@ -59,6 +59,4 @@ select,input[type=number],input[type=date]{background:#0b101f;color:var(--text);
 footer{padding:14px;color:var(--muted);font-size:12px;text-align:center}
 .up{color:var(--green)} .down{color:var(--red)}
 .topbtns{display:flex;gap:8px;align-items:center}
-.sigwarn{background:#2a2113;color:#f0c86e;border:1px solid #4a3a17;border-radius:10px;
-  padding:9px 12px;font-size:13.5px;margin:10px 0;line-height:1.7}
-.sigscore{font-weight:700;color:var(--gold2)}
+footer .sigfoot{font-size:11.5px;color:var(--gold);opacity:.85;line-height:1.7;margin:6px auto 0;max-width:900px}
