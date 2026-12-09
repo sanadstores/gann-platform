@@ -60,10 +60,6 @@
           <option value="stooq:nvda.us">NVDA</option>
           <option value="stooq:spy.us">SPY (S&amp;P 500)</option>
         </optgroup>
-        <optgroup label="Demo" id="ogDemo">
-          <option value="demo:TASI">TASI (demo)</option>
-          <option value="demo:GOLD">Gold (demo)</option>
-        </optgroup>
       </select>
     </label>
     <label><span data-i18n="timeframe">الإطار الزمني</span>
@@ -77,6 +73,7 @@
     <button id="loadBtn" class="btn gold" data-i18n="loadChart">تحميل الشارت</button>
     <span id="dataBadge" class="badge">—</span>
     <span id="lastPrice" class="price"></span>
+    <span id="liveClock" class="liveclock"></span>
   </div>
 
   <div class="layout">
@@ -113,6 +110,10 @@
     </aside>
     <div class="chartwrap card">
       <canvas id="chart"></canvas>
+      <div id="chartError" class="charterror" hidden>
+        <p data-i18n="connErr">تعذر الاتصال بالبورصة — أعد المحاولة</p>
+        <button id="retryBtn" class="btn gold" data-i18n="retry">إعادة المحاولة</button>
+      </div>
       <canvas id="rsiChart" height="90"></canvas>
       <div class="hint" data-i18n="chartHint">اسحب للتمرير • عجلة الفأرة/إصبعان للتقريب</div>
       <div id="chartInfo" class="chartinfo"></div>
@@ -223,7 +224,7 @@
 </section>
 
 <footer>
-  <p data-i18n="footer">منصة جان المجانية — مشروع تعليمي. البيانات: Binance العامة وStooq (أو تجريبية مُعلَّمة). الحسابات الفلكية تقريبية بدقة تعليمية.</p>
+  <p data-i18n="footer">منصة جان المجانية — مشروع تعليمي. البيانات: Binance (مباشر عبر WebSocket) وStooq (قد تكون متأخرة). لا توجد أي بيانات تجريبية أو مولّدة في أي مكان. الحسابات الفلكية تقريبية بدقة تعليمية.</p>
   <p class="sigfoot" data-i18n="sigDisclaimer">⚠️ علامات الشراء/البيع على الشارت إشارات تعليمية ناتجة عن التقاء الأدوات (SMC + دايفرجنس RSI + المستويات الكوكبية) لدراسة الأساليب تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.</p>
 </footer>
 

@@ -43,9 +43,13 @@ const I18N = {
     alertsDesc: 'تعمل أثناء بقاء التطبيق مفتوحًا (تنبيهات تيليجرام تحتاج سيرفرًا مدفوعًا — خارج هذه النسخة المجانية). تُفحص الشروط كل دقيقة.',
     alertType: 'النوع', atAspect: 'زاوية فلكية دقيقة اليوم', atRetro: 'بداية/نهاية تراجع كوكب',
     atMoon: 'طور قمري رئيسي (محاق/بدر)', atDiv: 'دايفرجنس جديد على السوق الحالي', alertAdd: 'أضف التنبيه',
-    footer: 'منصة جان المجانية — مشروع تعليمي. البيانات: Binance العامة وStooq (أو تجريبية مُعلَّمة). الحسابات الفلكية تقريبية بدقة تعليمية.',
-    realData: 'بيانات حقيقية', demoData: 'بيانات تجريبية', source: 'المصدر',
-    loading: 'جارٍ التحميل…', loadFail: 'فشل الجلب — تم التبديل للوضع التجريبي',
+    footer: 'منصة جان المجانية — مشروع تعليمي. البيانات: Binance (مباشر عبر WebSocket) وStooq (قد تكون متأخرة). لا توجد أي بيانات تجريبية أو مولّدة في أي مكان. الحسابات الفلكية تقريبية بدقة تعليمية.',
+    source: 'المصدر',
+    loading: 'جارٍ التحميل…',
+    liveWord: 'مباشر', lastUpdate: 'آخر تحديث',
+    stooqBadge: 'بيانات Stooq — قد تكون متأخرة', noConn: 'لا اتصال',
+    connErr: 'تعذر الاتصال بالبورصة — أعد المحاولة', retry: 'إعادة المحاولة',
+    scanFail: 'تعذر الاتصال بهذا السوق',
     noData: 'حمّل شارتًا أولًا من تبويب الشارت.',
     date: 'التاريخ', event: 'الحدث', body: 'الجرم', sign: 'البرج', degree: 'الدرجة', motion: 'الحركة',
     direct: 'مباشر', retro: 'متراجع', symbol: 'السوق', result: 'النتيجة', none: 'لا شيء',
@@ -102,9 +106,13 @@ const I18N = {
     alertsDesc: 'Work while the app stays open (Telegram alerts need a paid server — out of this free edition). Conditions checked every minute.',
     alertType: 'Type', atAspect: 'Exact astro aspect today', atRetro: 'Planet retrograde station',
     atMoon: 'Major moon phase (new/full)', atDiv: 'New divergence on current market', alertAdd: 'Add alert',
-    footer: 'Free Gann Platform — an educational project. Data: public Binance & Stooq (or clearly-labelled demo). Astronomy is approximate, educational-grade.',
-    realData: 'Real data', demoData: 'Demo data', source: 'Source',
-    loading: 'Loading…', loadFail: 'Fetch failed — switched to demo mode',
+    footer: 'Free Gann Platform — an educational project. Data: Binance (live via WebSocket) & Stooq (may be delayed). No demo or generated data anywhere. Astronomy is approximate, educational-grade.',
+    source: 'Source',
+    loading: 'Loading…',
+    liveWord: 'LIVE', lastUpdate: 'Last update',
+    stooqBadge: 'Stooq data — may be delayed', noConn: 'Offline',
+    connErr: 'Exchange unreachable — retry', retry: 'Retry',
+    scanFail: 'Market unreachable',
     noData: 'Load a chart first from the Chart tab.',
     date: 'Date', event: 'Event', body: 'Body', sign: 'Sign', degree: 'Degree', motion: 'Motion',
     direct: 'Direct', retro: 'Retrograde', symbol: 'Market', result: 'Result', none: 'None',
@@ -140,14 +148,14 @@ function setLang(lang) {
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
   $('langBtn').textContent = lang === 'ar' ? 'English' : 'العربية';
-  fillPlanetSelects(); renderPositions(); if (STATE.candles.length) { drawChart(); fillPivotSelect(); }
+  fillPlanetSelects(); renderPositions(); if (STATE.candles.length) { setLiveBadge(); tickClock(); drawChart(); fillPivotSelect(); }
 }
 $('langBtn').onclick = () => setLang(LANG === 'ar' ? 'en' : 'ar');
 
 /* ================= State ================= */
 const STATE = {
   candles: [], // {t:ms, o,h,l,c,v}
-  symbol: '', source: '', demo: false, tf: '1d',
+  symbol: '', source: '', kind: '', tf: '1d',
   viewCount: 180, viewEnd: 0, // index of last visible bar +1
   rsi: [], pivots: [], smc: null, divergences: [], signals: [],
   alerts: JSON.parse(localStorage.getItem('gannAlerts') || '[]'),
@@ -168,23 +176,60 @@ function fillPlanetSelects() {
   if ($('cycPlanet')) $('cycPlanet').value = 'Jupiter';
 }
 
-/* ================= Data ================= */
-function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; }
-function demoCandles(seed, startPrice, n = 500) {
-  const rnd = mulberry32(seed); const out = []; let p = startPrice;
-  const now = Date.now(); const start = now - n * 86400000;
-  for (let i = 0; i < n; i++) {
-    const drift = Math.sin(i / 37) * 0.004, vol = 0.016;
-    const o = p; const chg = (rnd() - 0.485 + drift) * vol * p;
-    const c = Math.max(o + chg, startPrice * 0.05);
-    const h = Math.max(o, c) * (1 + rnd() * 0.008), l = Math.min(o, c) * (1 - rnd() * 0.008);
-    out.push({ t: start + i * 86400000, o, h, l, c, v: 1000 + rnd() * 5000 });
-    p = c;
+/* ================= Live data pipeline =================
+   REAL exchange data only. There is deliberately NO synthetic/demo data
+   generator in this build: if a fetch fails, the chart area shows an
+   error state with a retry button instead of invented candles. */
+const BINANCE_REST = 'https://data-api.binance.vision';
+const BINANCE_WS = 'wss://data-stream.binance.vision';
+const LIVE = {
+  ws: null, pollTimer: null, clockTimer: null, wsTimer: null, reconnectTimer: null,
+  seq: 0,           // increments per load; stale async results are dropped
+  connected: false, // WebSocket currently open
+  mode: '',         // 'ws' | 'poll' | 'stooq' | ''
+  lastUpdate: 0,    // ms epoch of the last real data applied to the chart
+};
+function stopWS() {
+  if (LIVE.ws) {
+    const ws = LIVE.ws; LIVE.ws = null;
+    ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+    try { ws.close(); } catch (e) {}
   }
-  return out;
+}
+function stopPolling() { if (LIVE.pollTimer) { clearInterval(LIVE.pollTimer); LIVE.pollTimer = null; } }
+function stopLive() {
+  stopWS(); stopPolling();
+  if (LIVE.wsTimer) { clearTimeout(LIVE.wsTimer); LIVE.wsTimer = null; }
+  if (LIVE.reconnectTimer) { clearTimeout(LIVE.reconnectTimer); LIVE.reconnectTimer = null; }
+  LIVE.connected = false; LIVE.mode = '';
+}
+function tickClock() {
+  const el = $('liveClock'); if (!el) return;
+  if (!LIVE.lastUpdate || !STATE.candles.length) { el.textContent = ''; return; }
+  const d = new Date(LIVE.lastUpdate);
+  const hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0'), ss = String(d.getSeconds()).padStart(2, '0');
+  el.textContent = STATE.kind === 'binance'
+    ? '● ' + t('liveWord') + ' ' + hh + ':' + mm + ':' + ss
+    : t('lastUpdate') + ' ' + hh + ':' + mm + ':' + ss;
+}
+function setLiveBadge() {
+  if (STATE.kind === 'binance') { $('dataBadge').textContent = '● ' + t('liveWord') + ' • Binance'; $('dataBadge').className = 'badge real'; }
+  else if (STATE.kind === 'stooq') { $('dataBadge').textContent = t('stooqBadge'); $('dataBadge').className = 'badge stooq'; }
+}
+function showChartError() { const el = $('chartError'); if (el) el.hidden = false; }
+function hideChartError() { const el = $('chartError'); if (el) el.hidden = true; }
+function updateLastPrice() {
+  const last = STATE.candles[STATE.candles.length - 1];
+  if (last) $('lastPrice').textContent = STATE.symbol + '  ' + fmtPrice(last.c);
+}
+function applyCandles(candles) {
+  STATE.candles = candles;
+  STATE.viewEnd = candles.length;
+  LIVE.lastUpdate = Date.now();
+  computeIndicators(); fillPivotSelect(); drawChart(); updateLastPrice(); tickClock();
 }
 async function fetchBinance(symbol, tf) {
-  const url = `https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=${tf}&limit=500`;
+  const url = `${BINANCE_REST}/api/v3/klines?symbol=${symbol}&interval=${tf}&limit=500`;
   const r = await fetch(url); if (!r.ok) throw new Error('binance ' + r.status);
   const j = await r.json();
   return j.map(k => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
@@ -201,24 +246,123 @@ async function fetchStooq(sym) {
 }
 async function loadMarket() {
   const [kind, sym] = $('marketSel').value.split(':');
-  STATE.tf = $('tfSel').value; STATE.symbol = sym;
+  STATE.tf = $('tfSel').value; STATE.symbol = sym; STATE.kind = kind;
+  stopLive();
+  const seq = ++LIVE.seq;
+  hideChartError();
   $('dataBadge').textContent = t('loading'); $('dataBadge').className = 'badge';
+  $('chartInfo').textContent = '';
+  STATE.candles = []; STATE.rsi = []; STATE.pivots = []; STATE.smc = null; STATE.divergences = []; STATE.signals = [];
+  drawChart();
   try {
-    if (kind === 'binance') { STATE.candles = await fetchBinance(sym, STATE.tf); STATE.source = 'Binance'; STATE.demo = false; }
-    else if (kind === 'stooq') { STATE.candles = await fetchStooq(sym); STATE.source = 'Stooq'; STATE.demo = false; if (STATE.tf === '1w') STATE.candles = resampleWeekly(STATE.candles); }
-    else { throw new Error('demo requested'); }
+    if (kind === 'binance') {
+      const cs = await fetchBinance(sym, STATE.tf);
+      if (seq !== LIVE.seq) return;
+      STATE.source = 'Binance'; applyCandles(cs); setLiveBadge();
+      startBinanceLive(sym, STATE.tf, seq);
+    } else if (kind === 'stooq') {
+      let cs = await fetchStooq(sym);
+      if (seq !== LIVE.seq) return;
+      if (STATE.tf === '1w') cs = resampleWeekly(cs);
+      STATE.source = 'Stooq'; applyCandles(cs); setLiveBadge();
+      startStooqRefresh(sym, seq);
+    } else { throw new Error('unknown market kind: ' + kind); }
   } catch (e) {
-    const seed = [...sym].reduce((a, c) => a + c.charCodeAt(0), 7);
-    const base = sym.includes('BTC') ? 60000 : sym.includes('TASI') ? 11000 : 2000;
-    STATE.candles = demoCandles(seed, base); STATE.source = 'Demo'; STATE.demo = true;
-    if (kind !== 'demo') $('chartInfo').textContent = t('loadFail');
+    if (seq !== LIVE.seq) return;
+    STATE.candles = []; STATE.source = '';
+    $('lastPrice').textContent = '';
+    $('dataBadge').textContent = t('noConn'); $('dataBadge').className = 'badge err';
+    drawChart(); tickClock();
+    showChartError();
   }
-  STATE.viewEnd = STATE.candles.length;
-  computeIndicators(); fillPivotSelect(); drawChart();
-  const last = STATE.candles[STATE.candles.length - 1];
-  $('lastPrice').textContent = sym + '  ' + fmtPrice(last.c);
-  $('dataBadge').textContent = (STATE.demo ? t('demoData') : t('realData')) + ' • ' + STATE.source;
-  $('dataBadge').className = 'badge ' + (STATE.demo ? 'demo' : 'real');
+}
+/* --- Binance live: WebSocket kline stream; REST polling (5s) as fallback --- */
+function startBinanceLive(sym, tf, seq) {
+  LIVE.mode = '';
+  openWS(sym, tf, seq);
+  // watchdog: stream not open within 6s → real-data REST polling instead
+  LIVE.wsTimer = setTimeout(() => { if (seq === LIVE.seq && !LIVE.connected) startPolling(sym, tf, seq); }, 6000);
+}
+function openWS(sym, tf, seq) {
+  stopWS();
+  if (typeof WebSocket === 'undefined') { startPolling(sym, tf, seq); return; }
+  let ws;
+  try { ws = new WebSocket(BINANCE_WS + '/ws/' + sym.toLowerCase() + '@kline_' + tf); }
+  catch (e) { startPolling(sym, tf, seq); return; }
+  LIVE.ws = ws;
+  ws.onopen = () => {
+    if (seq !== LIVE.seq) { try { ws.close(); } catch (e) {} return; }
+    LIVE.connected = true; LIVE.mode = 'ws';
+    stopPolling();
+    if (LIVE.wsTimer) { clearTimeout(LIVE.wsTimer); LIVE.wsTimer = null; }
+  };
+  ws.onmessage = ev => {
+    if (seq !== LIVE.seq) return;
+    try {
+      const msg = JSON.parse(ev.data); const k = msg && msg.k; if (!k) return;
+      applyKline({ t: k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v });
+    } catch (e) { /* malformed frame — ignore */ }
+  };
+  ws.onerror = () => { try { ws.close(); } catch (e) {} };
+  ws.onclose = () => {
+    if (LIVE.ws === ws) LIVE.ws = null;
+    if (seq !== LIVE.seq) return;
+    LIVE.connected = false; if (LIVE.mode === 'ws') LIVE.mode = '';
+    startPolling(sym, tf, seq);      // keep real data flowing via REST
+    scheduleReconnect(sym, tf, seq);  // and keep trying to restore the stream
+  };
+}
+function scheduleReconnect(sym, tf, seq) {
+  if (LIVE.reconnectTimer) return;
+  LIVE.reconnectTimer = setTimeout(() => {
+    LIVE.reconnectTimer = null;
+    if (seq !== LIVE.seq || STATE.kind !== 'binance') return;
+    openWS(sym, tf, seq);
+  }, 10000);
+}
+function applyKline(k) {
+  const cs = STATE.candles; if (!cs.length) return;
+  const last = cs[cs.length - 1];
+  const pinned = STATE.viewEnd >= cs.length; // user is watching the live edge
+  if (k.t === last.t) cs[cs.length - 1] = k;
+  else if (k.t > last.t) { cs.push(k); if (cs.length > 600) cs.shift(); }
+  else return; // stale frame
+  LIVE.lastUpdate = Date.now();
+  if (pinned) STATE.viewEnd = cs.length;
+  computeIndicators(); drawChart(); updateLastPrice(); tickClock();
+}
+function startPolling(sym, tf, seq) {
+  if (LIVE.pollTimer) return;
+  if (!LIVE.mode) LIVE.mode = 'poll';
+  LIVE.pollTimer = setInterval(async () => {
+    if (seq !== LIVE.seq) { stopPolling(); return; }
+    try {
+      const cs = await fetchBinance(sym, tf);
+      if (seq !== LIVE.seq || !cs.length) return;
+      const pinned = STATE.viewEnd >= STATE.candles.length;
+      STATE.candles = cs;
+      if (pinned || !STATE.viewEnd) STATE.viewEnd = cs.length;
+      LIVE.lastUpdate = Date.now();
+      computeIndicators(); fillPivotSelect(); drawChart(); updateLastPrice(); tickClock();
+    } catch (e) { /* transient failure — last real data stays; next poll retries */ }
+  }, 5000);
+}
+/* --- Stooq: real daily data, auto-refreshed every 60s (may be delayed) --- */
+function startStooqRefresh(sym, seq) {
+  LIVE.mode = 'stooq';
+  LIVE.pollTimer = setInterval(async () => {
+    if (seq !== LIVE.seq) { stopPolling(); return; }
+    try {
+      let cs = await fetchStooq(sym);
+      if (seq !== LIVE.seq || !cs.length) return;
+      if (STATE.tf === '1w') cs = resampleWeekly(cs);
+      const pinned = STATE.viewEnd >= STATE.candles.length;
+      STATE.candles = cs;
+      if (pinned || !STATE.viewEnd) STATE.viewEnd = cs.length;
+      LIVE.lastUpdate = Date.now();
+      computeIndicators(); fillPivotSelect(); drawChart(); updateLastPrice(); tickClock();
+    } catch (e) { /* keep last real data on screen */ }
+  }, 60000);
 }
 function resampleWeekly(cs) {
   const out = []; let cur = null, wk = -1;
@@ -358,7 +502,7 @@ function drawChart() {
   const cs = STATE.candles;
   const { ctx, w, h } = setupCanvas(chart, 480);
   ctx.clearRect(0, 0, w, h);
-  if (!cs.length) { ctx.fillStyle = '#9aa3bd'; ctx.font = '15px Tahoma'; ctx.fillText(t('loading'), 20, 30); drawRSI(); return; }
+  if (!cs.length) { drawRSI(); return; } // no data: blank chart — the error overlay explains; never fake candles
   const end = Math.min(STATE.viewEnd, cs.length), count = Math.min(STATE.viewCount, end);
   const start = end - count;
   const vis = cs.slice(start, end);
@@ -738,7 +882,7 @@ $('scanBtn').onclick = async () => {
         if (gp >= cs[i].l * 0.998 && gp <= cs[i].h * 1.002) touch = true;
       }
       rows += `<tr><td>${s}</td><td>${recent ? (recent.dir > 0 ? '<span class="up">' + t('bullDiv') + '</span>' : '<span class="down">' + t('bearDiv') + '</span>') + ' — ' + fmtDate(cs[recent.i].t) : t('noDiv')}</td><td>${touch ? '✓ ' + t('gplTouch') + ' (' + planetName(planet) + ')' : '—'}</td></tr>`;
-    } catch (e) { rows += `<tr><td>${s}</td><td colspan="2">⚠</td></tr>`; }
+    } catch (e) { rows += `<tr><td>${s}</td><td colspan="2" class="down">${t('scanFail')}</td></tr>`; }
   }
   $('scanOut').innerHTML = `<table><tr><th>${t('symbol')}</th><th>${t('result')}</th><th> GPL</th></tr>${rows}</table>`;
 };
@@ -924,6 +1068,8 @@ document.querySelectorAll('#mainTabs button').forEach(b => b.onclick = () => {
   if (b.dataset.tab === 'chart') drawChart();
 });
 $('loadBtn').onclick = loadMarket;
+$('retryBtn').onclick = loadMarket;
+LIVE.clockTimer = setInterval(tickClock, 1000);
 for (const id of ['tGPL', 'tSO9', 'tFan', 'tAstroFan', 'tSquare', 'tSMC', 'tEvents', 'tMoon', 'tElliott', 'tFib', 'tRSI', 'tSignals', 'tNatal', 'gplPlanet', 'gplScale', 'fanPlanet', 'natalDate'])
   $(id).addEventListener('change', () => { if (STATE.candles.length) drawChart(); });
 fillPlanetSelects();

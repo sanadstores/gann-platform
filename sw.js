@@ -1,4 +1,4 @@
-const CACHE = 'gann-free-v3';
+const CACHE = 'gann-free-v4';
 const ASSETS = ['./', './index.html', './style.css', './astro.js', './app.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
