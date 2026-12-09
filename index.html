@@ -60,6 +60,24 @@
           <option value="stooq:nvda.us">NVDA</option>
           <option value="stooq:spy.us">SPY (S&amp;P 500)</option>
         </optgroup>
+        <optgroup label="World Indices (Stooq)" id="ogIdx">
+          <option value="stooq:^spx">S&amp;P 500 (^SPX)</option>
+          <option value="stooq:^ndx">Nasdaq 100 (^NDX)</option>
+          <option value="stooq:^dji">Dow Jones (^DJI)</option>
+          <option value="stooq:^dax">DAX — Germany (^DAX)</option>
+          <option value="stooq:^ukx">FTSE 100 — UK (^UKX)</option>
+          <option value="stooq:^cac">CAC 40 — France (^CAC)</option>
+          <option value="stooq:^nkx">Nikkei 225 — Japan (^NKX)</option>
+        </optgroup>
+        <optgroup label="Forex (Stooq)" id="ogFx">
+          <option value="stooq:eurusd">EUR/USD</option>
+          <option value="stooq:gbpusd">GBP/USD</option>
+          <option value="stooq:usdjpy">USD/JPY</option>
+        </optgroup>
+        <optgroup label="Energy (Stooq)" id="ogEnergy">
+          <option value="stooq:cl.f">WTI Oil (CL.F)</option>
+          <option value="stooq:cb.f">Brent Oil (CB.F)</option>
+        </optgroup>
       </select>
     </label>
     <label><span data-i18n="timeframe">الإطار الزمني</span>
@@ -91,6 +109,34 @@
         </select>
       </div>
       <label class="chk"><input type="checkbox" id="tSO9"> <span data-i18n="tSO9">مربع التسعة (مستويات)</span></label>
+      <label class="chk"><input type="checkbox" id="tGSq"> <span data-i18n="tGSq">مربعات جان — Gann Squares</span></label>
+      <div class="sub">
+        <select id="gsqMode">
+          <option value="N" data-i18n="gsqModeN">مربع N من نقطة ارتكاز</option>
+          <option value="range" data-i18n="gsqModeRange">مربع المدى + النجمة (آخر موجة)</option>
+        </select>
+        <select id="gsqN">
+          <option value="144">N = 144</option>
+          <option value="52">N = 52</option>
+          <option value="90">N = 90</option>
+          <option value="360">N = 360</option>
+          <option value="custom" data-i18n="gsqCustom">مخصص…</option>
+        </select>
+        <input type="number" id="gsqCustomN" min="4" max="2000" step="1" value="144" style="width:72px" hidden>
+        <select id="gsqUnit">
+          <option value="auto" data-i18n="gsqUnitAuto">وحدة تلقائية</option>
+          <option value="1">×1</option>
+          <option value="10">×10</option>
+          <option value="100">×100</option>
+        </select>
+        <select id="gsqGrid">
+          <option value="4" data-i18n="gsqGrid4">شبكة 4×4</option>
+          <option value="3">3×3</option>
+          <option value="8">8×8</option>
+          <option value="fib" data-i18n="gsqGridFib">شبكة فيبوناتشي</option>
+        </select>
+        <div class="muted" data-i18n="gsqPickHint">انقر على شمعة في الشارت لاختيار نقطة الارتكاز (وضع مربع N)</div>
+      </div>
       <label class="chk"><input type="checkbox" id="tFan"> <span data-i18n="tFan">مروحة جان</span></label>
       <label class="chk"><input type="checkbox" id="tAstroFan"> <span data-i18n="tAstroFan">مروحة جان الفلكية</span></label>
       <div class="sub"><select id="fanPlanet"></select></div>

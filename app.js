@@ -18,7 +18,11 @@ const I18N = {
     tabScanner: '🔍 سكانر الدايفرجنس', tabCalc: '🧮 الحاسبات', tabBrief: '📰 الموجز اليومي', tabAlerts: '🔔 التنبيهات',
     market: 'السوق', timeframe: 'الإطار الزمني', loadChart: 'تحميل الشارت',
     toolsTitle: 'الأدوات (16+)',
-    tGPL: 'خطوط جان الكوكبية GPL', tSO9: 'مربع التسعة (مستويات)', tFan: 'مروحة جان', tAstroFan: 'مروحة جان الفلكية',
+    tGPL: 'خطوط جان الكوكبية GPL', tSO9: 'مربع التسعة (مستويات)', tGSq: 'مربعات جان — Gann Squares', tFan: 'مروحة جان', tAstroFan: 'مروحة جان الفلكية',
+    gsqModeN: 'مربع N من نقطة ارتكاز', gsqModeRange: 'مربع المدى + النجمة (آخر موجة)',
+    gsqCustom: 'مخصص…', gsqUnitAuto: 'وحدة تلقائية', gsqGrid4: 'شبكة 4×4', gsqGridFib: 'شبكة فيبوناتشي',
+    gsqPickHint: 'انقر على شمعة في الشارت لاختيار نقطة الارتكاز (وضع مربع N)',
+    gsqCenter: 'الأقوى 50%×50%', gsqPivot: 'ارتكاز',
     tSquare: 'تربيع السعر والزمن', tSMC: 'الأموال الذكية SMC', tEvents: 'أحداث فلكية على الشارت',
     tMoon: 'أطوار القمر', tElliott: 'موجات إليوت (ترقيم مساعد)', tFib: 'فيبوناتشي', tRSI: 'RSI + دايفرجنس',
     tNatal: 'عبورات خريطة الميلاد', tSignals: 'إشارات الشراء/البيع — Buy/Sell Signals', scaleAuto: 'مقياس تلقائي',
@@ -81,7 +85,11 @@ const I18N = {
     tabScanner: '🔍 Divergence Scanner', tabCalc: '🧮 Calculators', tabBrief: '📰 Daily Brief', tabAlerts: '🔔 Alerts',
     market: 'Market', timeframe: 'Timeframe', loadChart: 'Load chart',
     toolsTitle: 'Tools (16+)',
-    tGPL: 'Gann Planetary Lines (GPL)', tSO9: 'Square of 9 (levels)', tFan: 'Gann Fan', tAstroFan: 'Astro Gann Fan',
+    tGPL: 'Gann Planetary Lines (GPL)', tSO9: 'Square of 9 (levels)', tGSq: 'Gann Squares', tFan: 'Gann Fan', tAstroFan: 'Astro Gann Fan',
+    gsqModeN: 'Square of N from a pivot', gsqModeRange: 'Range Square + Star (last swing)',
+    gsqCustom: 'Custom…', gsqUnitAuto: 'Auto unit', gsqGrid4: '4×4 grid', gsqGridFib: 'Fibonacci grid',
+    gsqPickHint: 'Click a candle on the chart to pick the pivot (Square-of-N mode)',
+    gsqCenter: 'Strongest 50%×50%', gsqPivot: 'Pivot',
     tSquare: 'Price-Time Squaring', tSMC: 'Smart Money (SMC)', tEvents: 'Astro events on chart',
     tMoon: 'Moon phases', tElliott: 'Elliott waves (auto-label aid)', tFib: 'Fibonacci', tRSI: 'RSI + divergence',
     tNatal: 'Natal chart transits', tSignals: 'Buy/Sell Signals', scaleAuto: 'Auto scale',
@@ -160,6 +168,7 @@ const STATE = {
   rsi: [], pivots: [], smc: null, divergences: [], signals: [],
   alerts: JSON.parse(localStorage.getItem('gannAlerts') || '[]'),
   lastCrossings: [],
+  gsqPivotIdx: null, weekly: [], barWeek: [],
 };
 const PLANET_LIST = [...BODIES, 'Node'];
 function fillPlanetSelects() {
@@ -235,7 +244,7 @@ async function fetchBinance(symbol, tf) {
   return j.map(k => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
 }
 async function fetchStooq(sym) {
-  const r = await fetch(`https://stooq.com/q/d/l/?s=${sym}&i=d`);
+  const r = await fetch(`https://stooq.com/q/d/l/?s=${encodeURIComponent(sym)}&i=d`);
   if (!r.ok) throw new Error('stooq ' + r.status);
   const txt = await r.text();
   const lines = txt.trim().split('\n').slice(1);
@@ -476,6 +485,15 @@ function computeIndicators() {
   STATE.pivots = findPivots(STATE.candles);
   STATE.smc = analyzeSMC(STATE.candles, STATE.pivots);
   STATE.divergences = findDivergences(STATE.candles, STATE.rsi, STATE.pivots);
+  // Weekly buckets — needed by the channel's weekly-close confirmation rule in computeSignals
+  STATE.weekly = []; STATE.barWeek = new Array(STATE.candles.length);
+  STATE.candles.forEach((c, idx) => {
+    const w = Math.floor(c.t / (7 * 86400000));
+    let cur = STATE.weekly[STATE.weekly.length - 1];
+    if (!cur || cur.w !== w) { cur = { w, endIdx: idx, close: c.c }; STATE.weekly.push(cur); }
+    cur.endIdx = idx; cur.close = c.c;
+    STATE.barWeek[idx] = STATE.weekly.length - 1;
+  });
   STATE.signals = computeSignals(); // confluence runs in the background; only chart markers are visible
 }
 
@@ -566,6 +584,89 @@ function drawChart() {
           ctx.beginPath(); ctx.moveTo(0, Y(p)); ctx.lineTo(plotW, Y(p)); ctx.stroke(); ctx.setLineDash([]);
           ctx.fillStyle = col; ctx.fillText('Sq9 ' + lv.ang + '° ' + fmtPrice(p), 6, Y(p) - 3);
         }
+      }
+    }
+  }
+  /* --- Gann Squares — مربعات جان (channel method, research/CHANNEL_METHODS.md §2-ب/§2-أ)
+     Square of N from a pivot + Range Square with the Star.
+     Sources: «أداة مربع جان (Gann Box) في منصة تريدنج فيو» (tEq7GRUoB44),
+     «أسرار التربيع: تربيع القمة والقاع» (zGjkHPB9fek). */
+  if ($('tGSq').checked) {
+    const gridSel = $('gsqGrid').value;
+    const drawSquare = (x0i, p0, x1i, p1, label, alpha) => {
+      ctx.save(); ctx.globalAlpha = alpha;
+      const xa = X(x0i), xb = X(x1i), ya = Y(p0), yb = Y(p1);
+      const xMn = Math.min(xa, xb), xMx = Math.max(xa, xb), yMn = Math.min(ya, yb), yMx = Math.max(ya, yb);
+      // outer box
+      ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 1.6;
+      ctx.strokeRect(xMn, yMn, xMx - xMn, yMx - yMn);
+      // internal grid: uniform (3×3 / 4×4 / 8×8) or Fibonacci fractions — §2-ب grid options
+      let fr;
+      if (gridSel === 'fib') fr = [0.236, 0.382, 0.5, 0.618, 0.786];
+      else { const g = parseInt(gridSel) || 4; fr = []; for (let k = 1; k < g; k++) fr.push(k / g); }
+      ctx.strokeStyle = 'rgba(255,209,102,.35)'; ctx.lineWidth = 1;
+      for (const f of fr) {
+        const gx = xa + (xb - xa) * f, gy = ya + (yb - ya) * f;
+        ctx.beginPath(); ctx.moveTo(gx, yMn); ctx.lineTo(gx, yMx); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(xMn, gy); ctx.lineTo(xMx, gy); ctx.stroke();
+      }
+      // the STAR: main diagonals + each quadrant's diagonals (star of the 4 inner squares, §2-أ/§2-ب)
+      const cxm = (xa + xb) / 2, cym = (ya + yb) / 2;
+      const seg = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+      ctx.strokeStyle = 'rgba(255,120,160,.8)'; ctx.lineWidth = 1.2;
+      seg(xa, ya, xb, yb); seg(xa, yb, xb, ya);
+      ctx.strokeStyle = 'rgba(255,120,160,.4)'; ctx.lineWidth = 1;
+      for (const [qx, qy] of [[xa, ya], [cxm, ya], [xa, cym], [cxm, cym]]) {
+        seg(qx, qy, qx + (xb - xa) / 2, qy + (yb - ya) / 2);
+        seg(qx + (xb - xa) / 2, qy, qx, qy + (yb - ya) / 2);
+      }
+      // forward / reverse angles EXTENDED beyond the square to the chart's right edge (§2-ب: Extend)
+      const slope = (xb - xa) ? (yb - ya) / (xb - xa) : 0;
+      ctx.strokeStyle = 'rgba(255,120,160,.85)'; ctx.setLineDash([6, 4]);
+      seg(xa, ya, plotW, ya + slope * (plotW - xa)); // forward angle
+      seg(xa, yb, plotW, yb - slope * (plotW - xa)); // reverse angle
+      ctx.setLineDash([]);
+      // 50% price × 50% time centre = the strongest zone (§2-أ, source zGjkHPB9fek)
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath(); ctx.arc(cxm, cym, 4, 0, 7); ctx.fill();
+      ctx.font = '10px Tahoma';
+      ctx.fillText(t('gsqCenter'), cxm + 7, cym - 6);
+      if (label) ctx.fillText(label, xMn + 4, Math.max(10, yMn - 4));
+      ctx.restore();
+    };
+    if ($('gsqMode').value === 'range') {
+      /* Range Square (§2-أ): from the last major swing; time width = price range converted
+         (÷100 / ÷10 / 1:1 — channel example: BTC 4,000→64,000, range 60,600 → 606 bars). */
+      const recent = pivots.filter(p => p.i >= cs.length - 260);
+      if (recent.length >= 2) {
+        let lo = recent[0], hi = recent[0];
+        for (const p of recent) { if (p.price < lo.price) lo = p; if (p.price > hi.price) hi = p; }
+        const a = lo.i < hi.i ? lo : hi, b = lo.i < hi.i ? hi : lo;
+        const range = Math.abs(hi.price - lo.price);
+        let f = 1; while (range / f > 620 && f < 1000) f *= 10;
+        const bars = Math.max(4, Math.round(range / f));
+        drawSquare(a.i, a.price, a.i + bars, b.price, 'Range Sq ÷' + f, 1);
+        info.push('Range Square: ' + fmtPrice(range) + ' → ' + bars + ' bars (÷' + f + ')');
+      }
+    } else {
+      /* Square of N (§2-ب): N bars forward from the pivot; height = N × price unit (1/10/100);
+         repeats stacked in the pivot direction (Repeat Up/Down). */
+      let pv = null;
+      if (STATE.gsqPivotIdx != null && cs[STATE.gsqPivotIdx]) {
+        for (const p of pivots) if (Math.abs(p.i - STATE.gsqPivotIdx) <= 10 && (!pv || Math.abs(p.i - STATE.gsqPivotIdx) < Math.abs(pv.i - STATE.gsqPivotIdx))) pv = p;
+        if (!pv) { const c = cs[STATE.gsqPivotIdx]; pv = c.c >= c.o ? { i: STATE.gsqPivotIdx, price: c.l, type: 'L' } : { i: STATE.gsqPivotIdx, price: c.h, type: 'H' }; }
+      }
+      if (!pv) pv = lastPivot;
+      if (pv) {
+        const N = $('gsqN').value === 'custom' ? (parseInt($('gsqCustomN').value) || 144) : parseInt($('gsqN').value);
+        let unit;
+        if ($('gsqUnit').value === 'auto') { const rng = (mx - mn) || pv.price * 0.1 || 1; unit = Math.pow(10, Math.max(0, Math.round(Math.log10(rng / N)))); }
+        else unit = parseFloat($('gsqUnit').value);
+        const height = N * unit, dirS = pv.type === 'L' ? 1 : -1;
+        for (let k = 0; k < 3; k++)
+          drawSquare(pv.i, pv.price + dirS * height * k, pv.i + N, pv.price + dirS * height * (k + 1),
+            k === 0 ? 'Sq' + N + ' • ' + t('gsqPivot') + ' ' + fmtPrice(pv.price) : '', k === 0 ? 1 : 0.45);
+        info.push('Gann Square ' + N + ' ×' + unit + ' @ ' + fmtPrice(pv.price));
       }
     }
   }
@@ -747,7 +848,16 @@ function drawRSI() {
     STATE.viewEnd = Math.max(STATE.viewCount, Math.min(STATE.candles.length, drag.end + (document.dir === 'rtl' ? -bars : bars)));
     drawChart();
   });
-  chart.addEventListener('pointerup', () => drag = null);
+  chart.addEventListener('pointerup', e => {
+    // plain click (no drag) while Gann Squares is on → pick that candle as the square's pivot
+    if (drag && Math.abs(e.clientX - drag.x) < 4 && $('tGSq') && $('tGSq').checked && STATE.candles.length) {
+      const end = Math.min(STATE.viewEnd, STATE.candles.length), count = Math.min(STATE.viewCount, end), start = end - count;
+      const plotW = chart.clientWidth - 64;
+      const idx = start + Math.floor(e.offsetX / (plotW / count));
+      if (idx >= 0 && idx < STATE.candles.length) { STATE.gsqPivotIdx = idx; drawChart(); }
+    }
+    drag = null;
+  });
   chart.addEventListener('wheel', e => {
     e.preventDefault();
     STATE.viewCount = Math.max(30, Math.min(500, STATE.viewCount + (e.deltaY > 0 ? 20 : -20)));
@@ -964,9 +1074,41 @@ function computeSignals() {
     for (const ob of STATE.smc.obs) if (ob.i < i && i - ob.i <= 40 && cs[i].l <= ob.top && cs[i].h >= ob.bot) { score += 1 * ob.dir; comps.push('OB'); break; }
     for (const f of STATE.smc.fvgs) if (f.i < i && i - f.i <= 40 && cs[i].l <= f.top && cs[i].h >= f.bot) { score += 1 * f.dir; comps.push('FVG'); break; }
     for (const dv of STATE.divergences) if (Math.abs(dv.i - i) <= 2) { score += 2 * dv.dir; comps.push('RSI Div'); }
+    /* --- Planetary-line component — CHANNEL RULES APPLIED (research/CHANNEL_METHODS.md §2-د + §1.4):
+       (1) WEEKLY-CLOSE CONFIRMATION: a planetary-line touch counts ONLY if the weekly close confirms —
+           it closes beyond the line in the signal's direction («الإغلاق الأسبوعي هو الحكم»).
+           Source: «شرح استراتيجية الفيبوناتشي علي الفريم الاسبوعي» (KeYTB628Pmk).
+       (2) TWO WEEKLY CLOSES beyond a major planetary line = confirmed breakout toward the next line
+           → stronger component. Sources: «كورس التحليل الرقمي والزمني | الدرس الرابع» (K-mPYQHi5us),
+           «شرح الشكل الرباعي والخماسي والسداسي» (2OILWSBbb0U).
+       (3) REPEATED-TOUCH RULE: a re-touch of the same line after a small bounce raises breakout odds
+           → extra weight when this bar re-touches a line already touched within the previous 40 bars.
+           Source: KeYTB628Pmk (same video as rule 1). */
     for (const pl of planets) {
       const gp = gplPriceAt(pl, new Date(cs[i].t), ppd, last.c, refLons[pl]);
-      if (gp >= cs[i].l * 0.997 && gp <= cs[i].h * 1.003) { score += 1.5 * (cs[i].c >= cs[i].o ? 1 : -1); comps.push('GPL ' + planetName(pl)); break; }
+      if (!(gp >= cs[i].l * 0.997 && gp <= cs[i].h * 1.003)) continue;
+      const dirS = cs[i].c >= cs[i].o ? 1 : -1;
+      let gplScore = 1.5, gplTag = 'GPL ' + planetName(pl);
+      const wk = STATE.weekly[STATE.barWeek[i]];
+      if (wk) {
+        const lineAtWkEnd = gplPriceAt(pl, new Date(cs[wk.endIdx].t), ppd, last.c, refLons[pl]);
+        const beyond = dirS > 0 ? wk.close > lineAtWkEnd : wk.close < lineAtWkEnd;
+        if (!beyond) continue; // rule (1): weekly close does not confirm → component withheld; try next planet
+        gplTag += ' ✓W';
+        const pw = STATE.weekly[STATE.barWeek[i] - 1];
+        if (pw) {
+          const linePrev = gplPriceAt(pl, new Date(cs[pw.endIdx].t), ppd, last.c, refLons[pl]);
+          if (dirS > 0 ? pw.close > linePrev : pw.close < linePrev) { gplScore = 2.5; gplTag += '✓'; } // rule (2)
+        }
+      }
+      let repeats = 0; // rule (3)
+      for (let j = Math.max(0, i - 40); j < i; j++) {
+        const gj = gplPriceAt(pl, new Date(cs[j].t), ppd, last.c, refLons[pl]);
+        if (gj >= cs[j].l * 0.997 && gj <= cs[j].h * 1.003) repeats++;
+      }
+      if (repeats > 0) { gplScore += 1; gplTag += ' ×' + (repeats + 1); }
+      score += gplScore * dirS; comps.push(gplTag);
+      break;
     }
     for (const lv of so9) {
       if ((cs[i].l <= lv.up && cs[i].h >= lv.up) || (cs[i].l <= lv.down && cs[i].h >= lv.down)) { score += 1 * (cs[i].c >= cs[i].o ? 1 : -1); comps.push('Sq9'); break; }
@@ -1070,8 +1212,9 @@ document.querySelectorAll('#mainTabs button').forEach(b => b.onclick = () => {
 $('loadBtn').onclick = loadMarket;
 $('retryBtn').onclick = loadMarket;
 LIVE.clockTimer = setInterval(tickClock, 1000);
-for (const id of ['tGPL', 'tSO9', 'tFan', 'tAstroFan', 'tSquare', 'tSMC', 'tEvents', 'tMoon', 'tElliott', 'tFib', 'tRSI', 'tSignals', 'tNatal', 'gplPlanet', 'gplScale', 'fanPlanet', 'natalDate'])
+for (const id of ['tGPL', 'tSO9', 'tGSq', 'gsqMode', 'gsqN', 'gsqUnit', 'gsqGrid', 'gsqCustomN', 'tFan', 'tAstroFan', 'tSquare', 'tSMC', 'tEvents', 'tMoon', 'tElliott', 'tFib', 'tRSI', 'tSignals', 'tNatal', 'gplPlanet', 'gplScale', 'fanPlanet', 'natalDate'])
   $(id).addEventListener('change', () => { if (STATE.candles.length) drawChart(); });
+$('gsqN').addEventListener('change', () => { $('gsqCustomN').hidden = $('gsqN').value !== 'custom'; });
 fillPlanetSelects();
 setLang(LANG);
 renderAlerts();
