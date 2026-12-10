@@ -17,7 +17,7 @@ const I18N = {
     tabChart: '📈 الشارت والأدوات', tabCalendar: '🗓️ التقويم الفلكي',
     tabScanner: '🔍 سكانر الدايفرجنس', tabCalc: '🧮 الحاسبات', tabBrief: '📰 الموجز اليومي', tabAlerts: '🔔 التنبيهات',
     market: 'السوق', timeframe: 'الإطار الزمني', loadChart: 'تحميل الشارت',
-    toolsTitle: 'الأدوات (16+)',
+    toolsTitle: 'الأدوات (16+)', indTitle: 'المؤشرات', indVol: 'الحجم',
     tGPL: 'خطوط جان الكوكبية GPL', tSO9: 'مربع التسعة (مستويات)', tGSq: 'مربعات جان — Gann Squares', tFan: 'مروحة جان', tAstroFan: 'مروحة جان الفلكية',
     gsqModeN: 'مربع N من نقطة ارتكاز', gsqModeRange: 'مربع المدى + النجمة (آخر موجة)',
     gsqCustom: 'مخصص…', gsqUnitAuto: 'وحدة تلقائية', gsqGrid4: 'شبكة 4×4', gsqGridFib: 'شبكة فيبوناتشي',
@@ -27,7 +27,7 @@ const I18N = {
     tMoon: 'أطوار القمر', tElliott: 'موجات إليوت (ترقيم مساعد)', tFib: 'فيبوناتشي', tRSI: 'RSI + دايفرجنس',
     tNatal: 'عبورات خريطة الميلاد', tSignals: 'إشارات الشراء/البيع — Buy/Sell Signals', scaleAuto: 'مقياس تلقائي',
     aiBtn: '🤖 المحلل الآلي (يقرأ الأدوات النشطة)',
-    chartHint: 'اسحب للتمرير • عجلة الفأرة/إصبعان للتقريب',
+    chartHint: 'اسحب للتمرير • عجلة الفأرة/إصبعان للتقريب • مرّر لليسار لتحميل تاريخ أقدم • انقر شمعة لاختيار ارتكاز مربعات جان',
     sigDisclaimer: '⚠️ علامات الشراء/البيع على الشارت إشارات تعليمية ناتجة عن التقاء الأدوات (SMC + دايفرجنس RSI + المستويات الكوكبية) لدراسة الأساليب تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.',
     posNow: 'مواقع الكواكب الآن (جيوسنترية)', calTitle: 'التقويم الفلكي — الأحداث القادمة',
     orbLabel: 'الأورب الأقصى للزوايا (درجة)', calBtn: 'حساب 60 يومًا قادمة',
@@ -84,7 +84,7 @@ const I18N = {
     tabChart: '📈 Chart & Tools', tabCalendar: '🗓️ Astro Calendar',
     tabScanner: '🔍 Divergence Scanner', tabCalc: '🧮 Calculators', tabBrief: '📰 Daily Brief', tabAlerts: '🔔 Alerts',
     market: 'Market', timeframe: 'Timeframe', loadChart: 'Load chart',
-    toolsTitle: 'Tools (16+)',
+    toolsTitle: 'Tools (16+)', indTitle: 'Indicators', indVol: 'Volume',
     tGPL: 'Gann Planetary Lines (GPL)', tSO9: 'Square of 9 (levels)', tGSq: 'Gann Squares', tFan: 'Gann Fan', tAstroFan: 'Astro Gann Fan',
     gsqModeN: 'Square of N from a pivot', gsqModeRange: 'Range Square + Star (last swing)',
     gsqCustom: 'Custom…', gsqUnitAuto: 'Auto unit', gsqGrid4: '4×4 grid', gsqGridFib: 'Fibonacci grid',
@@ -94,7 +94,7 @@ const I18N = {
     tMoon: 'Moon phases', tElliott: 'Elliott waves (auto-label aid)', tFib: 'Fibonacci', tRSI: 'RSI + divergence',
     tNatal: 'Natal chart transits', tSignals: 'Buy/Sell Signals', scaleAuto: 'Auto scale',
     aiBtn: '🤖 Rule-based analyst (reads active tools)',
-    chartHint: 'Drag to pan • Mouse wheel / pinch to zoom',
+    chartHint: 'Drag to pan • Wheel/pinch to zoom • Scroll left for older history • Click a candle to set the Gann Square pivot',
     sigDisclaimer: '⚠️ The Buy/Sell markers on the chart are educational signals produced by tool confluence (SMC + RSI divergence + planetary levels) for studying the methods historically — not financial advice, not a buy/sell recommendation, and no profit promise.',
     posNow: 'Planetary positions now (geocentric)', calTitle: 'Astro calendar — upcoming events',
     orbLabel: 'Max aspect orb (degrees)', calBtn: 'Compute next 60 days',
@@ -156,7 +156,7 @@ function setLang(lang) {
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
   $('langBtn').textContent = lang === 'ar' ? 'English' : 'العربية';
-  fillPlanetSelects(); renderPositions(); if (STATE.candles.length) { setLiveBadge(); tickClock(); drawChart(); fillPivotSelect(); }
+  fillPlanetSelects(); renderPositions(); if (window.GannChart) GannChart.setLang(lang); if (STATE.candles.length) { setLiveBadge(); tickClock(); drawChart(); fillPivotSelect(); }
 }
 $('langBtn').onclick = () => setLang(LANG === 'ar' ? 'en' : 'ar');
 
@@ -235,13 +235,66 @@ function applyCandles(candles) {
   STATE.candles = candles;
   STATE.viewEnd = candles.length;
   LIVE.lastUpdate = Date.now();
-  computeIndicators(); fillPivotSelect(); drawChart(); updateLastPrice(); tickClock();
+  computeIndicators(); fillPivotSelect();
+  GannChart.setCandles(candles);
+  drawChart(); updateLastPrice(); tickClock();
 }
-async function fetchBinance(symbol, tf) {
-  const url = `${BINANCE_REST}/api/v3/klines?symbol=${symbol}&interval=${tf}&limit=500`;
+async function fetchBinance(symbol, tf, endTime) {
+  if (tf === '30s') return fetchBinance30s(symbol, endTime);
+  let url = `${BINANCE_REST}/api/v3/klines?symbol=${symbol}&interval=${tf}&limit=1000`;
+  if (endTime) url += '&endTime=' + endTime;
   const r = await fetch(url); if (!r.ok) throw new Error('binance ' + r.status);
   const j = await r.json();
   return j.map(k => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
+}
+/* 30s has no native Binance interval: aggregate REAL 1s klines into 30s bars.
+   Initial load pages back ~6×1000s ≈ 200 bars; scroll-back loads more. */
+function aggregate30s(ones) {
+  const out = []; let cur = null;
+  for (const k of ones) {
+    const bucket = Math.floor(k.t / 30000) * 30000;
+    if (!cur || cur.t !== bucket) { if (cur) out.push(cur); cur = { t: bucket, o: k.o, h: k.h, l: k.l, c: k.c, v: k.v }; }
+    else { cur.h = Math.max(cur.h, k.h); cur.l = Math.min(cur.l, k.l); cur.c = k.c; cur.v += k.v; }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+async function fetchBinance30s(symbol, endTime, pagesOverride) {
+  const pages = pagesOverride || (endTime ? 4 : 6);
+  let ones = [], end = endTime || null;
+  for (let p = 0; p < pages; p++) {
+    let url = `${BINANCE_REST}/api/v3/klines?symbol=${symbol}&interval=1s&limit=1000`;
+    if (end) url += '&endTime=' + end;
+    const r = await fetch(url); if (!r.ok) throw new Error('binance ' + r.status);
+    const j = await r.json();
+    if (!j.length) break;
+    const page = j.map(k => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
+    ones = page.concat(ones);
+    end = page[0].t - 1;
+    if (page.length < 1000) break;
+  }
+  return aggregate30s(ones);
+}
+/* Scroll-back: load the next older page of REAL history and prepend it. */
+let loadingOlder = false;
+async function loadOlder() {
+  if (loadingOlder || STATE.loading || STATE.kind !== 'binance' || !STATE.candles.length) return;
+  if (STATE.candles.length >= 6000) return;
+  loadingOlder = true;
+  const seq = LIVE.seq, sym0 = STATE.symbol, tf0 = STATE.tf;
+  try {
+    const older = await fetchBinance(sym0, tf0, STATE.candles[0].t - 1);
+    if (seq !== LIVE.seq || STATE.symbol !== sym0 || STATE.tf !== tf0 || STATE.loading || !older.length) return;
+    const firstT = STATE.candles[0].t;
+    const fresh = older.filter(c => c.t < firstT);
+    if (!fresh.length) return;
+    STATE.candles = fresh.concat(STATE.candles);
+    if (STATE.gsqPivotIdx != null) STATE.gsqPivotIdx += fresh.length;
+    computeIndicators(); fillPivotSelect();
+    GannChart.prependCandles(STATE.candles, fresh.length);
+    drawChart();
+  } catch (e) { /* older history unavailable right now — chart keeps working */ }
+  finally { loadingOlder = false; }
 }
 async function fetchStooq(sym) {
   const r = await fetch(`https://stooq.com/q/d/l/?s=${encodeURIComponent(sym)}&i=d`);
@@ -253,35 +306,49 @@ async function fetchStooq(sym) {
   if (out.length < 30) throw new Error('stooq empty');
   return out.slice(-500);
 }
+const INTRADAY_TFS = ['30s', '1m', '3m', '5m', '15m', '30m', '1h', '4h'];
+function syncTfButtons() {
+  document.querySelectorAll('#tfBar button').forEach(b => {
+    b.classList.toggle('active', b.dataset.tf === STATE.tf);
+    const stooqBlock = STATE.kind === 'stooq' && INTRADAY_TFS.includes(b.dataset.tf);
+    b.disabled = !!stooqBlock;
+    b.title = stooqBlock ? 'Stooq: daily/weekly only' : '';
+  });
+}
 async function loadMarket() {
   const [kind, sym] = $('marketSel').value.split(':');
   STATE.tf = $('tfSel').value; STATE.symbol = sym; STATE.kind = kind;
+  if (kind === 'stooq' && INTRADAY_TFS.includes(STATE.tf)) { STATE.tf = '1d'; $('tfSel').value = '1d'; }
+  syncTfButtons();
+  GannChart.setTimeframe(STATE.tf);
   stopLive();
+  STATE.loading = true;
   const seq = ++LIVE.seq;
   hideChartError();
   $('dataBadge').textContent = t('loading'); $('dataBadge').className = 'badge';
   $('chartInfo').textContent = '';
-  STATE.candles = []; STATE.rsi = []; STATE.pivots = []; STATE.smc = null; STATE.divergences = []; STATE.signals = [];
-  drawChart();
+  STATE.candles = []; STATE.rsi = []; STATE.pivots = []; STATE.smc = null; STATE.divergences = []; STATE.signals = []; STATE.gsqPivotIdx = null;
+  GannChart.setCandles([]); drawChart();
   try {
     if (kind === 'binance') {
       const cs = await fetchBinance(sym, STATE.tf);
       if (seq !== LIVE.seq) return;
-      STATE.source = 'Binance'; applyCandles(cs); setLiveBadge();
+      STATE.source = 'Binance'; STATE.loading = false; applyCandles(cs); setLiveBadge();
       startBinanceLive(sym, STATE.tf, seq);
     } else if (kind === 'stooq') {
       let cs = await fetchStooq(sym);
       if (seq !== LIVE.seq) return;
       if (STATE.tf === '1w') cs = resampleWeekly(cs);
-      STATE.source = 'Stooq'; applyCandles(cs); setLiveBadge();
+      STATE.source = 'Stooq'; STATE.loading = false; applyCandles(cs); setLiveBadge();
       startStooqRefresh(sym, seq);
     } else { throw new Error('unknown market kind: ' + kind); }
   } catch (e) {
     if (seq !== LIVE.seq) return;
+    STATE.loading = false;
     STATE.candles = []; STATE.source = '';
     $('lastPrice').textContent = '';
     $('dataBadge').textContent = t('noConn'); $('dataBadge').className = 'badge err';
-    drawChart(); tickClock();
+    GannChart.setCandles([]); drawChart(); tickClock();
     showChartError();
   }
 }
@@ -296,7 +363,7 @@ function openWS(sym, tf, seq) {
   stopWS();
   if (typeof WebSocket === 'undefined') { startPolling(sym, tf, seq); return; }
   let ws;
-  try { ws = new WebSocket(BINANCE_WS + '/ws/' + sym.toLowerCase() + '@kline_' + tf); }
+  try { ws = new WebSocket(BINANCE_WS + '/ws/' + sym.toLowerCase() + '@kline_' + (tf === '30s' ? '1s' : tf)); }
   catch (e) { startPolling(sym, tf, seq); return; }
   LIVE.ws = ws;
   ws.onopen = () => {
@@ -329,16 +396,27 @@ function scheduleReconnect(sym, tf, seq) {
     openWS(sym, tf, seq);
   }, 10000);
 }
+let lastRecompute = 0;
 function applyKline(k) {
   const cs = STATE.candles; if (!cs.length) return;
+  if (STATE.tf === '30s') {
+    // fold the real 1s kline into the current 30s bar
+    const bucket = Math.floor(k.t / 30000) * 30000;
+    const last = cs[cs.length - 1];
+    if (bucket === last.t) k = { t: bucket, o: last.o, h: Math.max(last.h, k.h), l: Math.min(last.l, k.l), c: k.c, v: last.v + (k.v || 0) };
+    else if (bucket > last.t) k = { t: bucket, o: k.o, h: k.h, l: k.l, c: k.c, v: k.v || 0 };
+    else return;
+  }
   const last = cs[cs.length - 1];
-  const pinned = STATE.viewEnd >= cs.length; // user is watching the live edge
   if (k.t === last.t) cs[cs.length - 1] = k;
-  else if (k.t > last.t) { cs.push(k); if (cs.length > 600) cs.shift(); }
+  else if (k.t > last.t) { cs.push(k); if (cs.length > 6000) cs.shift(); }
   else return; // stale frame
   LIVE.lastUpdate = Date.now();
-  if (pinned) STATE.viewEnd = cs.length;
-  computeIndicators(); drawChart(); updateLastPrice(); tickClock();
+  STATE.viewEnd = cs.length;
+  GannChart.updateCandle(k);
+  const now = Date.now();
+  if (now - lastRecompute > 1000) { lastRecompute = now; computeIndicators(); drawChart(); }
+  updateLastPrice(); tickClock();
 }
 function startPolling(sym, tf, seq) {
   if (LIVE.pollTimer) return;
@@ -346,13 +424,23 @@ function startPolling(sym, tf, seq) {
   LIVE.pollTimer = setInterval(async () => {
     if (seq !== LIVE.seq) { stopPolling(); return; }
     try {
-      const cs = await fetchBinance(sym, tf);
-      if (seq !== LIVE.seq || !cs.length) return;
-      const pinned = STATE.viewEnd >= STATE.candles.length;
-      STATE.candles = cs;
-      if (pinned || !STATE.viewEnd) STATE.viewEnd = cs.length;
+      let cs;
+      if (tf === '30s') {
+        // light poll: last ~2 pages of 1s, merged into existing 30s bars
+        const recent = await fetchBinance30s(sym, null, 2);
+        if (seq !== LIVE.seq || !recent.length) return;
+        const byT = new Map(STATE.candles.map(c => [c.t, c]));
+        for (const c of recent) byT.set(c.t, c);
+        cs = [...byT.values()].sort((a, b) => a.t - b.t);
+      } else {
+        cs = await fetchBinance(sym, tf);
+        if (seq !== LIVE.seq || !cs.length) return;
+      }
+      STATE.candles = cs; STATE.viewEnd = cs.length;
       LIVE.lastUpdate = Date.now();
-      computeIndicators(); fillPivotSelect(); drawChart(); updateLastPrice(); tickClock();
+      computeIndicators(); fillPivotSelect();
+      GannChart.setCandles(cs, { fit: false });
+      drawChart(); updateLastPrice(); tickClock();
     } catch (e) { /* transient failure — last real data stays; next poll retries */ }
   }, 5000);
 }
@@ -365,11 +453,11 @@ function startStooqRefresh(sym, seq) {
       let cs = await fetchStooq(sym);
       if (seq !== LIVE.seq || !cs.length) return;
       if (STATE.tf === '1w') cs = resampleWeekly(cs);
-      const pinned = STATE.viewEnd >= STATE.candles.length;
-      STATE.candles = cs;
-      if (pinned || !STATE.viewEnd) STATE.viewEnd = cs.length;
+      STATE.candles = cs; STATE.viewEnd = cs.length;
       LIVE.lastUpdate = Date.now();
-      computeIndicators(); fillPivotSelect(); drawChart(); updateLastPrice(); tickClock();
+      computeIndicators(); fillPivotSelect();
+      GannChart.setCandles(cs, { fit: false });
+      drawChart(); updateLastPrice(); tickClock();
     } catch (e) { /* keep last real data on screen */ }
   }, 60000);
 }
@@ -498,14 +586,6 @@ function computeIndicators() {
 }
 
 /* ================= Chart ================= */
-const chart = $('chart'), rsiChart = $('rsiChart');
-function setupCanvas(cv, hCss) {
-  const dpr = window.devicePixelRatio || 1;
-  const w = cv.clientWidth, h = hCss || cv.clientHeight;
-  cv.width = w * dpr; cv.height = h * dpr;
-  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return { ctx, w, h };
-}
 function atr(cs, period = 14) {
   if (cs.length < 2) return 0;
   let s = 0, n = 0;
@@ -514,43 +594,24 @@ function atr(cs, period = 14) {
   }
   return s / n;
 }
-function daysPerBar() { return STATE.tf === '1w' ? 7 : STATE.tf === '4h' ? 1 / 6 : STATE.tf === '1h' ? 1 / 24 : 1; }
+function daysPerBar() { return { '30s': 30 / 86400, '1m': 1 / 1440, '3m': 3 / 1440, '5m': 5 / 1440, '15m': 15 / 1440, '30m': 30 / 1440, '1h': 1 / 24, '4h': 1 / 6, '1d': 1, '1w': 7 }[STATE.tf] || 1; }
 
-function drawChart() {
+/* ===== Overlay painter: every legacy Gann tool drawn on the TradingView-grade
+   chart via its coordinate APIs (pan/zoom/crosshair stay in sync). ===== */
+function paintOverlays(ctx, H) {
   const cs = STATE.candles;
-  const { ctx, w, h } = setupCanvas(chart, 480);
-  ctx.clearRect(0, 0, w, h);
-  if (!cs.length) { drawRSI(); return; } // no data: blank chart — the error overlay explains; never fake candles
-  const end = Math.min(STATE.viewEnd, cs.length), count = Math.min(STATE.viewCount, end);
-  const start = end - count;
+  if (!cs.length) return;
+  const range = H.visible() || { from: 0, to: cs.length };
+  const start = Math.max(0, Math.floor(range.from));
+  const end = Math.min(cs.length, Math.ceil(range.to) + 1);
   const vis = cs.slice(start, end);
+  if (!vis.length) return;
   let mn = Infinity, mx = -Infinity;
   for (const c of vis) { mn = Math.min(mn, c.l); mx = Math.max(mx, c.h); }
   const pad = (mx - mn) * 0.08 || 1; mn -= pad; mx += pad;
-  const axisW = 64, plotW = w - axisW, plotH = h - 22;
-  const X = i => (i - start + 0.5) * (plotW / count);
-  const Y = p => plotH - (p - mn) / (mx - mn) * plotH;
-  const bw = Math.max(1, plotW / count * 0.65);
-  // grid + price axis
-  ctx.strokeStyle = '#1c2742'; ctx.fillStyle = '#8b95b3'; ctx.font = '11px Tahoma'; ctx.lineWidth = 1;
-  for (let g = 0; g <= 6; g++) {
-    const p = mn + (mx - mn) * g / 6, y = Y(p);
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(plotW, y); ctx.stroke();
-    ctx.fillText(fmtPrice(p), plotW + 6, y + 4);
-  }
-  // date axis (6 ticks)
-  for (let g = 0; g < 6; g++) {
-    const i = start + Math.floor(count * g / 6); if (i >= end) break;
-    ctx.fillText(fmtDate(cs[i].t), Math.max(0, X(i) - 28), h - 6);
-  }
-  // candles
-  for (let i = start; i < end; i++) {
-    const c = cs[i], up = c.c >= c.o, col = up ? '#2fbf71' : '#e5534b';
-    ctx.strokeStyle = col; ctx.fillStyle = col;
-    ctx.beginPath(); ctx.moveTo(X(i), Y(c.h)); ctx.lineTo(X(i), Y(c.l)); ctx.stroke();
-    const y1 = Y(Math.max(c.o, c.c)), y2 = Y(Math.min(c.o, c.c));
-    ctx.fillRect(X(i) - bw / 2, y1, bw, Math.max(1, y2 - y1));
-  }
+  const plotW = H.plotW, plotH = H.plotH;
+  const X = H.x, Y = H.y;
+  const bw = Math.max(1, Math.abs(H.x(1) - H.x(0)) * 0.65);
   const info = [];
   const last = cs[cs.length - 1];
   const ppd = pricePerDegree($('gplScale').value);
@@ -792,79 +853,22 @@ function drawChart() {
     }
     info.push(t('natalInfo') + ':\n' + (lines.slice(0, 8).join('\n') || t('none')));
   }
-  /* --- Buy/Sell markers (confluence signals, computed in background) --- */
-  if ($('tSignals').checked && STATE.signals.length) {
-    ctx.font = 'bold 10px Tahoma'; ctx.textAlign = 'center';
-    for (const s of STATE.signals) {
-      if (s.i < start || s.i >= end) continue;
-      const x = X(s.i);
-      ctx.fillStyle = s.dir > 0 ? '#2fbf71' : '#e5534b';
-      ctx.beginPath();
-      if (s.dir > 0) { // buy: up arrow below the low + label under it
-        const y = Y(cs[s.i].l) + 6;
-        ctx.moveTo(x, y); ctx.lineTo(x - 6, y + 9); ctx.lineTo(x + 6, y + 9); ctx.fill();
-        ctx.fillText(t('buySig'), x, y + 21);
-      } else { // sell: down arrow above the high + label over it
-        const y = Y(cs[s.i].h) - 6;
-        ctx.moveTo(x, y); ctx.lineTo(x - 6, y - 9); ctx.lineTo(x + 6, y - 9); ctx.fill();
-        ctx.fillText(t('sellSig'), x, y - 13);
-      }
-    }
-    ctx.textAlign = 'start';
-  }
-  $('chartInfo').textContent = info.join('\n');
-  drawRSI();
+  const infoText = info.join('\n');
+  if ($('chartInfo').textContent !== infoText) $('chartInfo').textContent = infoText;
 }
-function drawRSI() {
-  const cs = STATE.candles;
-  const { ctx, w, h } = setupCanvas(rsiChart, 90);
-  ctx.clearRect(0, 0, w, h);
-  if (!cs.length || !$('tRSI').checked) { rsiChart.style.display = $('tRSI').checked ? 'block' : 'none'; return; }
-  rsiChart.style.display = 'block';
-  const end = Math.min(STATE.viewEnd, cs.length), count = Math.min(STATE.viewCount, end), start = end - count;
-  const axisW = 64, plotW = w - axisW;
-  const X = i => (i - start + 0.5) * (plotW / count);
-  const Y = v => h - 8 - (v / 100) * (h - 16);
-  ctx.strokeStyle = '#1c2742'; ctx.fillStyle = '#8b95b3'; ctx.font = '10px Tahoma';
-  for (const lv of [30, 50, 70]) { ctx.beginPath(); ctx.moveTo(0, Y(lv)); ctx.lineTo(plotW, Y(lv)); ctx.stroke(); ctx.fillText('RSI ' + lv, plotW + 6, Y(lv) + 3); }
-  ctx.strokeStyle = '#4da3ff'; ctx.lineWidth = 1.4; ctx.beginPath(); let st = false;
-  for (let i = start; i < end; i++) { const v = STATE.rsi[i]; if (v == null) continue; if (!st) { ctx.moveTo(X(i), Y(v)); st = true; } else ctx.lineTo(X(i), Y(v)); }
-  ctx.stroke();
-  ctx.lineWidth = 1;
-  for (const dv of STATE.divergences) {
-    if (dv.i < start || dv.from < start) continue;
-    ctx.strokeStyle = dv.dir > 0 ? '#2fbf71' : '#e5534b';
-    ctx.beginPath(); ctx.moveTo(X(dv.from), Y(STATE.rsi[dv.from])); ctx.lineTo(X(dv.i), Y(STATE.rsi[dv.i])); ctx.stroke();
-    ctx.fillStyle = ctx.strokeStyle; ctx.fillText(dv.dir > 0 ? 'BullDiv' : 'BearDiv', X(dv.i) - 14, Y(STATE.rsi[dv.i]) - 5);
-  }
+function drawChart() {
+  // Buy/Sell markers as native series markers (educational confluence signals)
+  if ($('tSignals') && $('tSignals').checked && STATE.signals.length && STATE.candles.length) {
+    GannChart.setMarkers(STATE.signals.map(sg => ({
+      time: STATE.candles[sg.i].t,
+      position: sg.dir > 0 ? 'belowBar' : 'aboveBar',
+      color: sg.dir > 0 ? '#26a69a' : '#ef5350',
+      shape: sg.dir > 0 ? 'arrowUp' : 'arrowDown',
+      text: sg.dir > 0 ? t('buySig') : t('sellSig'),
+    })));
+  } else if (window.GannChart) GannChart.setMarkers([]);
+  if (window.GannChart) GannChart.requestOverlay();
 }
-/* pan / zoom */
-(function () {
-  let drag = null;
-  chart.addEventListener('pointerdown', e => { drag = { x: e.clientX, end: STATE.viewEnd }; chart.setPointerCapture(e.pointerId); });
-  chart.addEventListener('pointermove', e => {
-    if (!drag) return;
-    const bars = Math.round((e.clientX - drag.x) / (chart.clientWidth / STATE.viewCount));
-    STATE.viewEnd = Math.max(STATE.viewCount, Math.min(STATE.candles.length, drag.end + (document.dir === 'rtl' ? -bars : bars)));
-    drawChart();
-  });
-  chart.addEventListener('pointerup', e => {
-    // plain click (no drag) while Gann Squares is on → pick that candle as the square's pivot
-    if (drag && Math.abs(e.clientX - drag.x) < 4 && $('tGSq') && $('tGSq').checked && STATE.candles.length) {
-      const end = Math.min(STATE.viewEnd, STATE.candles.length), count = Math.min(STATE.viewCount, end), start = end - count;
-      const plotW = chart.clientWidth - 64;
-      const idx = start + Math.floor(e.offsetX / (plotW / count));
-      if (idx >= 0 && idx < STATE.candles.length) { STATE.gsqPivotIdx = idx; drawChart(); }
-    }
-    drag = null;
-  });
-  chart.addEventListener('wheel', e => {
-    e.preventDefault();
-    STATE.viewCount = Math.max(30, Math.min(500, STATE.viewCount + (e.deltaY > 0 ? 20 : -20)));
-    drawChart();
-  }, { passive: false });
-})();
-window.addEventListener('resize', () => { if (STATE.candles.length) drawChart(); });
 
 /* ================= Astro events engine ================= */
 function astroEvents(fromDate, toDate, orb) {
@@ -1211,11 +1215,52 @@ document.querySelectorAll('#mainTabs button').forEach(b => b.onclick = () => {
 });
 $('loadBtn').onclick = loadMarket;
 $('retryBtn').onclick = loadMarket;
+$('marketSel').addEventListener('change', loadMarket);
+/* Timeframe buttons (30s → 1W, TradingView style) */
+document.querySelectorAll('#tfBar button').forEach(b => b.onclick = () => {
+  if (b.disabled) return;
+  $('tfSel').value = b.dataset.tf;
+  loadMarket();
+});
+/* Indicators panel */
+document.querySelectorAll('#indGrid input[data-ind]').forEach(cb => {
+  cb.addEventListener('change', () => {
+    GannChart.setIndicator(cb.dataset.ind, cb.checked);
+    if (cb.dataset.ind === 'rsi') $('tRSI').checked = cb.checked;
+  });
+});
+/* Drawing tools */
+document.querySelectorAll('#drawTools button[data-tool]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#drawTools button[data-tool]').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  GannChart.setDrawingTool(b.dataset.tool);
+});
+$('clearDrawBtn').onclick = () => GannChart.clearDrawings();
+$('chartTypeSel').addEventListener('change', e => GannChart.setChartType(e.target.value));
+let logOn = false;
+$('logBtn').onclick = () => { logOn = !logOn; $('logBtn').classList.toggle('active', logOn); GannChart.setLogScale(logOn); };
+$('fitBtn').onclick = () => GannChart.fit();
+$('rtBtn').onclick = () => GannChart.goToRealtime();
+$('shotBtn').onclick = () => GannChart.screenshot();
 LIVE.clockTimer = setInterval(tickClock, 1000);
-for (const id of ['tGPL', 'tSO9', 'tGSq', 'gsqMode', 'gsqN', 'gsqUnit', 'gsqGrid', 'gsqCustomN', 'tFan', 'tAstroFan', 'tSquare', 'tSMC', 'tEvents', 'tMoon', 'tElliott', 'tFib', 'tRSI', 'tSignals', 'tNatal', 'gplPlanet', 'gplScale', 'fanPlanet', 'natalDate'])
+for (const id of ['tGPL', 'tSO9', 'tGSq', 'gsqMode', 'gsqN', 'gsqUnit', 'gsqGrid', 'gsqCustomN', 'tFan', 'tAstroFan', 'tSquare', 'tSMC', 'tEvents', 'tMoon', 'tElliott', 'tFib', 'tSignals', 'tNatal', 'gplPlanet', 'gplScale', 'fanPlanet', 'natalDate'])
   $(id).addEventListener('change', () => { if (STATE.candles.length) drawChart(); });
+$('tRSI').addEventListener('change', () => {
+  const cb = document.querySelector('#indGrid input[data-ind="rsi"]');
+  if (cb) cb.checked = $('tRSI').checked;
+  GannChart.setIndicator('rsi', $('tRSI').checked);
+  if (STATE.candles.length) drawChart();
+});
 $('gsqN').addEventListener('change', () => { $('gsqCustomN').hidden = $('gsqN').value !== 'custom'; });
 fillPlanetSelects();
+GannChart.init($('tvchart'), {
+  onBarClick: idx => {
+    if ($('tGSq').checked) { STATE.gsqPivotIdx = idx; drawChart(); }
+  },
+  onNeedOlder: loadOlder,
+  symbolLabel: () => STATE.symbol + ' • ' + STATE.tf.toUpperCase(),
+});
+GannChart.setOverlayPainter(paintOverlays);
 setLang(LANG);
 renderAlerts();
 loadMarket();
