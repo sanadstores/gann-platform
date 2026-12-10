@@ -103,6 +103,14 @@ const I18N = {
     valLabel: 'تحقق خارج العينة (OOS)', cfNoConfig: 'لا توجد توليفة رابحة ≥2:1 على هذا الفريم بعد الرسوم — القرار انتظار', cfUntested: 'هذا الفريم غير مُختبَر بعد — لا نستعير أرقام فريم آخر', cfLowConf: 'ثقة منخفضة — شموع أسبوعية قليلة، الأرقام إرشادية', cfAgree4: 'اتفاق 4 مدارس', cfAgree5: 'اتفاق 5 مدارس', activeTools: 'الأدوات النشطة', noActiveTools: 'لا أدوات نشطة — فعّل أداة لقراءتها',
     confirmedAt: 'تأكد عند', proxyNote: 'عقد/رمز بديل — ليس الأصل نفسه',
     clearConfirm: 'حذف كل رسومات هذا السوق؟',
+    slGplPlanet: 'الكوكب صاحب الخطوط', slGplScale: 'وحدة السعر (سعر كل درجة فلكية °)',
+    slGplSystem: 'النظام الفلكي (من أين نرصد الكوكب؟)', slGplCycles: 'عدد الدورات السعرية الظاهرة',
+    slGplStyle: 'شكل الخط', slSo9Unit: 'وحدة السعر (حجم خطوة المربع)', slSo9Angles: 'الزوايا',
+    slGsqMode: 'نوع المربع', slGsqN: 'حجم المربع N (شمعة × وحدة سعر)', slGsqUnit: 'وحدة السعر لكل خانة',
+    slGsqGrid: 'تقسيم الشبكة الداخلية', slGsqRepeat: 'تكرار المربع للأمام Repeat',
+    slFanUnit: 'ميل خط التوازن 1×1 (سعر لكل شمعة)', slFanPlanet: 'الكوكب', slFanSystem: 'النظام',
+    slFanScale: 'وحدة السعر (سعر كل درجة فلكية °)', slNatalDate: 'تاريخ «ميلاد» السوق (أول تداول/إدراج)',
+    searchNone: 'لا سوق مطابق — جرّب اسمًا آخر', moreTools: 'المزيد من أدوات الشارت',
   },
   en: {
     appTitle: 'Free Gann Platform', appTag: 'Gann astro & time tools — educational only',
@@ -197,6 +205,14 @@ const I18N = {
     valLabel: 'Out-of-sample validation (OOS)', cfNoConfig: 'No profitable ≥2:1 combination on this timeframe after fees — decision: Wait', cfUntested: 'This timeframe is not backtested yet — no borrowed numbers from another timeframe', cfLowConf: 'Low confidence — few weekly bars, figures are indicative', cfAgree4: '4 schools agree', cfAgree5: '5 schools agree', activeTools: 'Active tools', noActiveTools: 'No active tools — enable a tool to read it',
     confirmedAt: 'Confirmed at', proxyNote: 'Proxy contract/token — not the underlying itself',
     clearConfirm: 'Delete all drawings for this market?',
+    slGplPlanet: 'Planet owning the lines', slGplScale: 'Price unit (price per astro degree °)',
+    slGplSystem: 'Astro system (observed from where?)', slGplCycles: 'Visible price cycles',
+    slGplStyle: 'Line style', slSo9Unit: 'Price unit (square step size)', slSo9Angles: 'Angles',
+    slGsqMode: 'Square type', slGsqN: 'Square size N (bars × price unit)', slGsqUnit: 'Price unit per cell',
+    slGsqGrid: 'Inner grid division', slGsqRepeat: 'Repeat square forward',
+    slFanUnit: '1×1 balance-line slope (price per bar)', slFanPlanet: 'Planet', slFanSystem: 'System',
+    slFanScale: 'Price unit (price per astro degree °)', slNatalDate: 'Market "birth" date (first trading/listing)',
+    searchNone: 'No matching market — try another name', moreTools: 'More chart tools',
   }
 };
 /* Guarded storage: one corrupted key must never kill the app (audit 35). */
@@ -592,6 +608,16 @@ function syncTfButtons() {
     b.disabled = !!blocked;
     b.title = blocked ? '30s: Binance markets only' : '';
   });
+  // Active TF must be VISIBLE: the bar overflows a phone (10×44px) and
+  // 1D/1W used to start off-screen with no scroll-into-view at all.
+  const active = document.querySelector('#tfBar button.active');
+  if (active && active.scrollIntoView) {
+    try { active.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {}
+  }
+  const immActive = document.querySelector('#immTf button.active');
+  if (immActive && immActive.scrollIntoView) {
+    try { immActive.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {}
+  }
 }
 let autoRetryCount = 0;
 async function loadMarket() {
@@ -855,34 +881,53 @@ function calcMACD(cs, fast = 12, slow = 26, signal = 9) {
 }
 function analyzeSMC(cs, pivots) {
   const events = [], obs = [], fvgs = [];
-  let trend = 0; // 1 up, -1 down
-  let lastH = null, lastL = null;
+  /* BOS/CHoCH (fix pass B): a textbook break happens AFTER the pullback
+     pivot (high → pullback low → close through the high), so the scan must
+     NOT stop at the next (opposite) pivot. It stops only when a SAME-side
+     pivot supersedes this one (higher high / lower low = the new swing to
+     break) or after 120 bars. Breaks are collected first, then ordered by
+     break bar so trend/CHoCH follow chronology, not pivot order. */
+  const breaks = [];
   for (let idx = 0; idx < pivots.length; idx++) {
     const p = pivots[idx];
-    if (p.type === 'H') {
-      // Break can only be recognised once the pivot itself is confirmed.
-      for (let j = (p.confirmI != null ? p.confirmI : p.i + 3) + 1; j < Math.min(cs.length, p.i + 60); j++) {
-        if (cs[j].c > p.price) {
-          const kind = trend === -1 ? 'CHoCH' : 'BOS';
-          events.push({ i: j, kind, dir: 1, price: p.price });
-          // bullish OB: last down candle before break move; known at the break bar
-          for (let k = j; k > p.i; k--) if (cs[k].c < cs[k].o) { obs.push({ i: k, knownI: j, dir: 1, top: cs[k].h, bot: cs[k].l }); break; }
-          trend = 1; break;
-        }
-        if (pivots[idx + 1] && j >= pivots[idx + 1].i) break;
+    const dir = p.type === 'H' ? 1 : -1;
+    const startJ = (p.confirmI != null ? p.confirmI : p.i + 3) + 1;
+    for (let j = startJ; j < Math.min(cs.length, p.i + 120); j++) {
+      // superseded by a more extreme same-side swing confirmed by bar j?
+      let superseded = false;
+      for (let q = idx + 2; q < pivots.length; q += 2) {
+        const s = pivots[q];
+        if ((s.confirmI != null ? s.confirmI : s.i + 3) > j) break;
+        if (dir > 0 ? s.price > p.price : s.price < p.price) { superseded = true; break; }
       }
-      lastH = p;
-    } else {
-      for (let j = (p.confirmI != null ? p.confirmI : p.i + 3) + 1; j < Math.min(cs.length, p.i + 60); j++) {
-        if (cs[j].c < p.price) {
-          const kind = trend === 1 ? 'CHoCH' : 'BOS';
-          events.push({ i: j, kind, dir: -1, price: p.price });
-          for (let k = j; k > p.i; k--) if (cs[k].c > cs[k].o) { obs.push({ i: k, knownI: j, dir: -1, top: cs[k].h, bot: cs[k].l }); break; }
-          trend = -1; break;
-        }
-        if (pivots[idx + 1] && j >= pivots[idx + 1].i) break;
+      if (superseded) break;
+      if (dir > 0 ? cs[j].c > p.price : cs[j].c < p.price) {
+        breaks.push({ i: j, dir, price: p.price, pivotI: p.i });
+        break;
       }
-      lastL = p;
+    }
+  }
+  breaks.sort((a, b) => a.i - b.i || b.dir - a.dir);
+  let trend = 0; // 1 up, -1 down
+  const seenBreak = new Set(), seenOb = new Set();
+  for (const b of breaks) {
+    const key = b.i + ':' + b.dir;
+    if (seenBreak.has(key)) continue; // one event per break bar+direction
+    seenBreak.add(key);
+    const kind = (b.dir > 0 && trend === -1) || (b.dir < 0 && trend === 1) ? 'CHoCH' : 'BOS';
+    events.push({ i: b.i, kind, dir: b.dir, price: b.price });
+    trend = b.dir;
+    // Order block: last opposite candle before the break move (≤40 bars
+    // back, never before the broken pivot); known only at the break bar.
+    for (let k = b.i; k > Math.max(b.pivotI, b.i - 40); k--) {
+      const opp = b.dir > 0 ? cs[k].c < cs[k].o : cs[k].c > cs[k].o;
+      if (opp) {
+        if (!seenOb.has(k)) {
+          seenOb.add(k);
+          obs.push({ i: k, knownI: b.i, dir: b.dir, top: cs[k].h, bot: cs[k].l });
+        }
+        break;
+      }
     }
   }
   for (let i = 1; i < cs.length - 1; i++) {
@@ -918,7 +963,12 @@ function findDivergences(cs, rsi, pivots, macd) {
 }
 /* Auto Price Unit (audit 2): price/360 rounded to the nearest power of ten
    (BTC 95000->100, gold 2650->10, EURUSD 1.08->0.001), then FIXED per
-   symbol (persisted) so geometry never rescales as price drifts. */
+   symbol (persisted) so geometry never rescales as price drifts.
+   NOTE (fix pass B): this decade scale is the SIGNAL/BACKTEST scale — the
+   published validation numbers were computed with it, so it stays frozen
+   for computeSignals. The CHART tools use displayPriceUnit below: the
+   decade law is a full decade too coarse at e.g. BTC 134k (unit 1000 →
+   GPL aspect families ±90,000 apart, Sq9 = 2 lines, nothing on the plot). */
 function autoPriceUnit(price) {
   if (!price || !isFinite(price) || price <= 0) return 1;
   return Math.pow(10, Math.round(Math.log10(price / 360)));
@@ -932,6 +982,53 @@ function persistedPriceUnit(marketId, priceHint) {
   store[key] = unit; safeSet('gannPriceUnits', JSON.stringify(store));
   return unit;
 }
+/* Display Price Unit (fix pass B): 1-2-5 ×10^n nearest (log) to
+   price/5000, so a 360° GPL cycle ≈ 7% of price, 90° aspect spacing
+   ≈ 1.8% and Sq9 level spacing ≈ 1.4% — roughly 8-16 lines inside a
+   typical phone plot at ANY price (BTC 134k→20, ETH 4.7k→1, gold→0.5,
+   EURUSD 1.35→0.0002). Persisted per market, but re-validated against
+   the current price magnitude: a stored unit whose price/unit ratio has
+   drifted outside [2000, 12500] (incl. legacy decade units like BTC
+   1000) is migrated to the new law instead of being kept forever. */
+function displayPriceUnit(price) {
+  if (!price || !isFinite(price) || price <= 0) return 1;
+  const target = price / 5000;
+  const exp = Math.floor(Math.log10(target));
+  let best = null;
+  for (const m of [1, 2, 5, 10]) {
+    const u = m * Math.pow(10, exp);
+    if (!best || Math.abs(Math.log(u / target)) < Math.abs(Math.log(best / target))) best = u;
+  }
+  return best;
+}
+/* Planetary-fan unit (fix pass B): a SLOPE tool, not a level tool — at the
+   display unit its lines hug the anchor (Venus 0.74°/day × 20 = 15/day vs
+   fan dynamic 265/bar at BTC). Auto scale = 1-2-5 nearest price/360, so
+   the 1×1 slope is comparable to the dynamic fan at any price. */
+function fanPriceUnit(price) {
+  if (!price || !isFinite(price) || price <= 0) return 1;
+  const target = price / 360;
+  const exp = Math.floor(Math.log10(target));
+  let best = null;
+  for (const m of [1, 2, 5, 10]) {
+    const u = m * Math.pow(10, exp);
+    if (!best || Math.abs(Math.log(u / target)) < Math.abs(Math.log(best / target))) best = u;
+  }
+  return best;
+}
+function persistedDisplayUnit(marketId, priceHint) {
+  const key = marketId || STATE.marketId || 'btc';
+  const hint = priceHint > 0 ? priceHint : 100;
+  const sane = u => u > 0 && isFinite(u) && hint / u >= 2000 && hint / u <= 12500;
+  const all = safeJSON('gannDisplayUnits', {});
+  const store = (all && typeof all === 'object' && !Array.isArray(all)) ? all : {};
+  if (sane(store[key])) return store[key];
+  // migrate: keep a legacy unit only if it is already sane at this price
+  const legacy = safeJSON('gannPriceUnits', {});
+  const unit = (legacy && sane(legacy[key])) ? legacy[key] : displayPriceUnit(hint);
+  store[key] = unit; safeSet('gannDisplayUnits', JSON.stringify(store));
+  return unit;
+}
 function pricePerDegree(manual, priceHint, marketId) {
   if (manual === 'custom') {
     const inp = $('gplScaleCustom');
@@ -942,7 +1039,7 @@ function pricePerDegree(manual, priceHint, marketId) {
     if (v > 0 && isFinite(v)) return v;
   }
   const hint = priceHint || (STATE.candles.length ? STATE.candles[STATE.candles.length - 1].c : 100);
-  return persistedPriceUnit(marketId, hint);
+  return persistedDisplayUnit(marketId, hint);
 }
 function gplPriceAt(planet, date, ppd, refPrice, refLon) {
   // Exact GPL definition: price = (longitude + 360k) * ppd, i.e. price/ppd ≡ lon (mod 360).
@@ -1048,7 +1145,21 @@ function so9UnitFor(pivot) {
     const u = inp ? parseFloat(inp.value) : NaN;
     if (u > 0 && isFinite(u)) return u;
   } else if (v !== 'auto') { const u = parseFloat(v); if (u > 0) return u; }
-  return autoPriceUnit(pivot); // same scale law as GPL (audit 16)
+  return autoPriceUnit(pivot); // legacy decade scale (signal/backtest law)
+}
+/* Chart-facing Sq9 unit (fix pass B): manual/custom exactly as above, but
+   AUTO uses the finer display law so levels actually populate the plot
+   (decade auto gave 2 lines at BTC 134k). Painter, calculator, report and
+   auto S/R all read this one function so chart and text always agree. */
+function so9DisplayUnitFor(pivot) {
+  const sel = document.getElementById('so9Unit');
+  const v = sel ? sel.value : 'auto';
+  if (v === 'custom') {
+    const inp = document.getElementById('so9UnitCustom');
+    const u = inp ? parseFloat(inp.value) : NaN;
+    if (u > 0 && isFinite(u)) return u;
+  } else if (v !== 'auto') { const u = parseFloat(v); if (u > 0) return u; }
+  return displayPriceUnit(pivot);
 }
 function so9AnglesFor() {
   const sel = document.getElementById('so9Angles');
@@ -1305,13 +1416,53 @@ function paintOverlays(ctx, H) {
   const ppd = pricePerDegree(elC('gplScale') ? elC('gplScale').value : 'auto');
   const on = id => { const e = elC(id); return !!(e && e.checked); };
   const val = (id, dflt) => { const e = elC(id); return e ? e.value : dflt; };
+  const ar = LANG === 'ar';
   /* Khaled's rule: NO text drawn on the chart — candles/lines/arrows only. */
   const label = () => {};
   const pivots = STATE.pivots;
   const lastPivot = pivots.length ? pivots[pivots.length - 1] : null;
+  /* Per-tool fault isolation (fix pass B): one painter branch throwing must
+     never kill the tools after it (chart.js also wraps the whole painter,
+     but isolation has to live here, per tool). The failure is surfaced in
+     the info line + console, once per tool per paint — never swallowed. */
+  const onCount = ['tGPL', 'tSO9', 'tGSq', 'tFan', 'tAstroFan', 'tSquare', 'tSMC',
+    'tEvents', 'tMoon', 'tElliott', 'tFib', 'tRSI', 'tSignals', 'tNatal'].filter(on).length;
+  const baseAlpha = onCount > 6 ? 0.62 : 1; // all-on: dim so candles stay readable
+  const runTool = (name, fn) => {
+    ctx.globalAlpha = baseAlpha; ctx.setLineDash([]); ctx.lineWidth = 1;
+    try { fn(); } catch (e) {
+      ctx.setLineDash([]); ctx.globalAlpha = baseAlpha; ctx.lineWidth = 1;
+      info.push('⚠️ ' + name + (ar ? ': تعذّر الرسم الآن — باقي الأدوات تعمل' : ': could not draw now — other tools still work'));
+      if (window.console && console.error) console.error('[gann] tool painter failed:', name, e);
+    }
+    ctx.setLineDash([]); ctx.globalAlpha = baseAlpha; ctx.lineWidth = 1;
+  };
+  /* Edge tick: honest "the geometry is off-plot in this direction" marker
+     (small triangle at the plot edge) instead of silently drawing nothing
+     after pan/zoom. No text, per Khaled's rule. */
+  const edgeTickY = (price, color) => {
+    const y = Y(price);
+    if (!isFinite(y) || (y >= 0 && y <= plotH)) return false;
+    const ey = y < 0 ? 7 : plotH - 7, dirY = y < 0 ? -1 : 1, ex = plotW - 9;
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(ex - 5, ey - dirY * 4); ctx.lineTo(ex + 5, ey - dirY * 4); ctx.lineTo(ex, ey + dirY * 4);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    return true;
+  };
+  const hline = (price, color, dash, width) => {
+    const y = Y(price);
+    if (!isFinite(y)) return false;
+    if (y < 0 || y > plotH) { edgeTickY(price, color); return false; }
+    ctx.strokeStyle = color; ctx.lineWidth = width || 1;
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(plotX, y); ctx.lineTo(plotW, y); ctx.stroke();
+    ctx.setLineDash([]);
+    return true;
+  };
 
   /* --- GPL: lon±asp families (+ true mirror), symmetric cycles --- */
-  if (on('tGPL')) {
+  runTool('GPL', () => { if (on('tGPL')) {
     if (!A.gpl) captureAnchors('tGPL');
     const system = val('gplSystem', 'geo');
     const cycles = gplCycleOffsets(val('gplCycles', '1'));
@@ -1324,9 +1475,14 @@ function paintOverlays(ctx, H) {
     const aspects = paintOverlays._aspNodes.filter(c => c.checked).map(c => parseFloat(c.value));
     const extra = paintOverlays._plNodes.filter(c => c.checked).map(c => c.value);
     const planets = [...new Set([val('gplPlanet', 'Jupiter'), ...extra])];
-    const fams = gplFamilies(aspects.length ? aspects : [0], mirror);
+    /* All aspects off is RESPECTED as "no aspect families" — but the main
+       0° line stays, drawn dashed and labelled in the info line, so the
+       tool never silently vanishes or silently re-adds 90° (fix pass B). */
+    const noAspects = !aspects.length;
+    const fams = gplFamilies(noAspects ? [0] : aspects, mirror);
     const refPrice = (A.gpl && A.gpl.refPrice) || last.c; // planted: cycle choice never jumps on ticks
-    if (dashed) ctx.setLineDash([6, 4]);
+    if (dashed || noAspects) ctx.setLineDash([6, 4]);
+    let gplOnPlot = false, gplNearestP = null;
     for (const planet of planets) {
       const col = PLANET_COLORS[planet] || '#f0c86e';
       const lons = new Float64Array(Math.max(0, endVis - start));
@@ -1334,14 +1490,17 @@ function paintOverlays(ctx, H) {
       for (const fam of fams) {
         for (const cyc of cycles) {
           const main = cyc === 0 && fam.asp === 0 && !fam.mir;
-          ctx.strokeStyle = col + (main ? '' : '88');
+          ctx.strokeStyle = col + (main && !noAspects ? '' : '88');
           ctx.lineWidth = main ? 1.6 : 1.1;
           ctx.beginPath(); let started = false, prevP = null;
           for (let i = start; i < endVis; i++) {
             const p = gplLinePrice(fam, lons[i - start], ppd, refPrice, cyc);
+            if (gplNearestP == null || Math.abs(p - last.c) < Math.abs(gplNearestP - last.c)) gplNearestP = p;
             if (p < mn - pad * 4 || p > mx + pad * 4) { started = false; prevP = null; continue; }
             if (prevP != null && Math.abs(p - prevP) > 180 * ppd) started = false;
             if (!started) { ctx.moveTo(X(i), Y(p)); started = true; } else ctx.lineTo(X(i), Y(p));
+            const gy = Y(p);
+            if (gy >= 0 && gy <= plotH) gplOnPlot = true;
             prevP = p;
           }
           ctx.stroke();
@@ -1349,49 +1508,56 @@ function paintOverlays(ctx, H) {
       }
     }
     ctx.setLineDash([]);
-    const sr = nearestAstroSR(last.c, last.t, { ppd, system, planets, aspects: aspects.length ? aspects : [0], mirror });
+    if (!gplOnPlot && gplNearestP != null) edgeTickY(gplNearestP, '#f0c86e'); // zoomed away from every line
+    const sr = nearestAstroSR(last.c, last.t, { ppd, system, planets, aspects: noAspects ? [0] : aspects, mirror });
     info.push('GPL: ' + planets.map(planetName).join(' + ') + ' • ' + system.toUpperCase() +
       ' • Price Unit ' + ppd + (mirror ? ' • Mirror' : '') +
-      ' • ' + (aspects.length ? aspects.map(a => '±' + a + '°').join('/') : '0°'));
+      ' • ' + (noAspects
+        ? (ar ? 'كل الزوايا مطفية — يُرسم خط 0° الأساسي فقط (متقطع)' : 'all aspects off — main 0° line only (dashed)')
+        : aspects.map(a => '±' + a + '°').join('/')) +
+      (cycles.length > 1 ? ' • ' + cycles.length + (ar ? ' دورات' : ' cycles') : ''));
     if (sr.above || sr.below) info.push(t('astroSR') + ': ' +
       (sr.below ? t('nearestBelow') + ' ' + fmtPrice(sr.below.p) + ' (' + sr.below.src + ')' : '') +
       (sr.above && sr.below ? ' • ' : '') +
       (sr.above ? t('nearestAbove') + ' ' + fmtPrice(sr.above.p) + ' (' + sr.above.src + ')' : ''));
-  }
+  } });
 
   /* --- Square of 9 (planted pivot, settings unit/angles, 144/288/432) --- */
-  if (on('tSO9')) {
+  runTool('Sq9', () => { if (on('tSO9')) {
     if (!A.so9) captureAnchors('tSO9');
     if (A.so9) {
-      const unit = so9UnitFor(A.so9.price);
+      const unit = so9DisplayUnitFor(A.so9.price);
+      const angMode = val('so9Angles', 'cardinal');
+      let drawn = 0;
       for (const lv of so9Levels(A.so9.price, unit, so9AnglesFor())) {
         for (const [p, col] of [[lv.up, '#4da3ff'], [lv.down, '#b07fe5']]) {
-          if (p != null && p > mn && p < mx) {
-            ctx.strokeStyle = col + 'aa'; ctx.setLineDash([5, 4]);
-            ctx.beginPath(); ctx.moveTo(plotX, Y(p)); ctx.lineTo(plotW, Y(p)); ctx.stroke(); ctx.setLineDash([]);
-          }
+          if (p != null && p > mn && p < mx && hline(p, col + 'aa', [5, 4])) drawn++;
         }
       }
       for (const lv of so9NumberLevels(A.so9.price, unit)) {
         for (const p of [lv.up, lv.down]) {
-          if (p != null && p > mn && p < mx) {
-            ctx.strokeStyle = 'rgba(240,200,110,.55)'; ctx.setLineDash([2, 4]);
-            ctx.beginPath(); ctx.moveTo(plotX, Y(p)); ctx.lineTo(plotW, Y(p)); ctx.stroke(); ctx.setLineDash([]);
-          }
+          if (p != null && p > mn && p < mx && hline(p, 'rgba(240,200,110,.55)', [2, 4])) drawn++;
         }
       }
-      info.push('Sq9 @ ' + fmtPrice(A.so9.price) + ' • unit ' + unit + ' • 144/288/432');
+      if (!drawn) edgeTickY(A.so9.price, '#4da3ff');
+      const angTxt = angMode === 'ext' ? (ar ? 'ممتدة حتى 720°' : 'extended to 720°')
+        : angMode === 'all' ? (ar ? 'كل 45°' : 'every 45°')
+        : (ar ? 'الرئيسية 90/180/270/360' : 'cardinal 90/180/270/360');
+      info.push('Sq9 @ ' + fmtPrice(A.so9.price) + ' • unit ' + unit + ' • ' + angTxt +
+        ' • 144/288/432 • ' + drawn + (ar ? ' مستوى ظاهر' : ' levels in view'));
     }
-  }
+  } });
 
   /* --- Gann Squares --- */
-  if (on('tGSq')) {
+  runTool('Gann Square', () => { if (on('tGSq')) {
     if (!A.gsq && !A.range) captureAnchors('tGSq');
     const gridSel = val('gsqGrid', '4');
+    let anySquareOnPlot = false;
     const drawSquare = (x0i, p0, x1i, p1, alpha) => {
-      ctx.save(); ctx.globalAlpha = alpha;
+      ctx.save(); ctx.globalAlpha = alpha * baseAlpha;
       const xa = X(x0i), xb = X(x1i), ya = Y(p0), yb = Y(p1);
       const xMn = Math.min(xa, xb), xMx = Math.max(xa, xb), yMn = Math.min(ya, yb), yMx = Math.max(ya, yb);
+      if (xMx >= plotX && xMn <= plotW && yMx >= 0 && yMn <= plotH) anySquareOnPlot = true;
       ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 1.6;
       ctx.strokeRect(xMn, yMn, xMx - xMn, yMx - yMn);
       let fr;
@@ -1446,7 +1612,9 @@ function paintOverlays(ctx, H) {
         const f = Math.pow(10, Math.max(-6, Math.min(6, Math.ceil(Math.log10(rangeP / 620)))));
         const bars = rangeP / f;
         drawSquare(aI, aP, aI + bars, bP, 1);
-        info.push('Range Square: ' + fmtPrice(rangeP) + ' → ' + bars.toFixed(2) + ' bars (÷' + f + ')');
+        if (!anySquareOnPlot) edgeTickY((aP + bP) / 2, '#ffd166');
+        info.push('Range Square: ' + fmtPrice(rangeP) + ' → ' + bars.toFixed(2) + ' bars (÷' + f + ')' +
+          (anySquareOnPlot ? '' : (ar ? ' • المربع خارج النافذة الحالية (علامة على الحافة)' : ' • square outside current window (edge marker)')));
       }
     } else {
       if (!A.gsq) captureAnchors('tGSq');
@@ -1463,52 +1631,61 @@ function paintOverlays(ctx, H) {
         const repeat = parseInt(val('gsqRepeat', '3')) || 1;
         const plan = squareRepeatPlan(pvIdx, A.gsq.price, dirS, N, height, repeat, cs);
         plan.forEach((sq, k) => drawSquare(sq.x0, sq.p0, sq.x1, sq.p1, k === 0 ? 1 : 0.45));
+        if (!anySquareOnPlot) edgeTickY(A.gsq.price + dirS * height / 2, '#ffd166');
         info.push('Gann Square ' + N + ' ×' + unit + ' @ ' + fmtPrice(A.gsq.price) +
-          (plan.length > 1 ? ' • repeat→future (' + plan.map(s => s.exit).join('/') + ')' : ''));
+          (plan.length > 1 ? ' • repeat→future (' + plan.map(s => s.exit).join('/') + ')' : '') +
+          (anySquareOnPlot ? '' : (ar ? ' • المربع خارج النافذة الحالية (علامة على الحافة)' : ' • square outside current window (edge marker)')));
       }
     }
-  }
+  } });
 
-  /* --- Gann fan (single planted pivot; dynamic/ATR/price-unit/custom) --- */
+  /* --- Gann fan + planetary fan (single planted pivot) --- */
   const FAN_RATIOS = [0.125, 0.25, 1 / 3, 0.5, 1, 2, 3, 4, 8];
   function fanUnit() {
     const mode = val('fanModeSel', '');
     const custom = parseFloat(val('fanUnitVal', ''));
     if (mode === 'custom' || (!mode && val('fanUnitSel', 'auto') === 'custom'))
-      return { unit: custom > 0 ? custom : (A.fan && A.fan.dynUnit) || atr(cs), name: 'custom' };
-    if (mode === 'atr') return { unit: (A.fan && A.fan.atrUnit) || atr(cs), name: 'ATR14' };
-    if (mode === 'scale') return { unit: ppd, name: 'Price Unit' };
-    return { unit: (A.fan && A.fan.dynUnit) || atr(cs), name: t('fanDynamic') }; // dynamic default
+      return custom > 0
+        ? { unit: custom, name: ar ? 'مخصص' : 'custom', pending: false }
+        : { unit: (A.fan && A.fan.dynUnit) || atr(cs), name: ar ? 'مخصص فارغ' : 'custom (empty)', pending: true };
+    if (mode === 'atr') return { unit: (A.fan && A.fan.atrUnit) || atr(cs), name: 'ATR14', pending: false };
+    if (mode === 'scale') return { unit: ppd, name: 'Price Unit', pending: false };
+    return { unit: (A.fan && A.fan.dynUnit) || atr(cs), name: t('fanDynamic'), pending: false };
   }
-  if (on('tFan')) {
+  runTool('Gann Fan', () => { if (on('tFan')) {
     if (!A.fan) captureAnchors('tFan');
     if (A.fan) {
-      const { unit, name } = fanUnit();
+      const fu = fanUnit();
       const anchorI = idxAtTime(cs, A.fan.t);
       const dir = A.fan.type === 'L' ? 1 : -1;
-      ctx.strokeStyle = dir > 0 ? 'rgba(77,163,255,.55)' : 'rgba(229,83,75,.55)';
+      ctx.strokeStyle = fu.pending ? 'rgba(240,200,110,.8)'
+        : dir > 0 ? 'rgba(77,163,255,.55)' : 'rgba(229,83,75,.55)';
+      if (fu.pending) ctx.setLineDash([5, 4]); // visible "waiting for your unit" state
       for (const r of FAN_RATIOS) {
         ctx.lineWidth = r === 1 ? 1.8 : 1;
         ctx.beginPath();
         if (H.fanSegment) {
-          const seg = H.fanSegment(anchorI, A.fan.price, dir, unit, r, Math.max(endVis - 1, anchorI));
+          const seg = H.fanSegment(anchorI, A.fan.price, dir, fu.unit, r, Math.max(endVis - 1, anchorI));
           ctx.moveTo(seg.x1, seg.y1); ctx.lineTo(seg.x2, seg.y2);
         } else {
           const endI = Math.max(endVis - 1, anchorI); // never backwards
           ctx.moveTo(X(anchorI), Y(A.fan.price));
-          ctx.lineTo(X(endI), Y(A.fan.price + dir * unit * r * (endI - anchorI)));
+          ctx.lineTo(X(endI), Y(A.fan.price + dir * fu.unit * r * (endI - anchorI)));
         }
         ctx.stroke();
       }
-      info.push('Gann Fan 1×1 = ' + fmtPrice(unit) + ' / bar (' + name + ') @ ' + fmtPrice(A.fan.price));
+      ctx.setLineDash([]);
+      info.push('Gann Fan 1×1 = ' + fmtPrice(fu.unit) + ' / bar (' + fu.name + ') @ ' + fmtPrice(A.fan.price) +
+        (fu.pending ? (ar ? ' • أدخل قيمة الوحدة المخصصة — يُرسم مؤقتًا بالديناميكي (متقطع)' : ' • enter a custom unit — drawn dashed with the dynamic unit meanwhile') : ''));
     }
-  }
-  if (on('tAstroFan')) {
+  } });
+  runTool('Planetary Fan', () => { if (on('tAstroFan')) {
     if (!A.fan) captureAnchors('tAstroFan');
     if (A.fan) {
       const pl = val('fanPlanet', 'Venus');
       const system = val('fanSystem', 'geo');
-      const unit = pricePerDegree(val('fanScale', 'auto'));
+      const unit = val('fanScale', 'auto') === 'auto' ? fanPriceUnit(A.fan.price)
+        : pricePerDegree(val('fanScale', 'auto'));
       const col = (PLANET_COLORS[pl] || '#f0c86e');
       const anchorI = idxAtTime(cs, A.fan.t);
       const dir = A.fan.type === 'L' ? 1 : -1;
@@ -1520,6 +1697,7 @@ function paintOverlays(ctx, H) {
         let d = lon - prev; if (d > 180) d -= 360; if (d < -180) d += 360;
         acc += d; prev = lon; deltas[i - anchorI] = acc;
       }
+      let fanOnPlot = false;
       for (const r of FAN_RATIOS) {
         ctx.strokeStyle = col + (r === 1 ? 'cc' : '66');
         ctx.lineWidth = r === 1 ? 1.8 : 1;
@@ -1528,23 +1706,33 @@ function paintOverlays(ctx, H) {
           const p = A.fan.price + dir * deltas[i - anchorI] * unit * r;
           if (p < mn - pad * 6 || p > mx + pad * 6) { started = false; continue; }
           if (!started) { ctx.moveTo(X(i), Y(p)); started = true; } else ctx.lineTo(X(i), Y(p));
+          const fy = Y(p);
+          if (fy >= 0 && fy <= plotH && X(i) >= plotX && X(i) <= plotW) fanOnPlot = true;
         }
         ctx.stroke();
+      }
+      if (!fanOnPlot) {
+        const dEnd = deltas.length ? deltas[deltas.length - 1] : 0;
+        edgeTickY(A.fan.price + dir * dEnd * unit, col);
       }
       const l1 = planetLon(pl, last.t - 86400000, system), l2 = planetLon(pl, last.t, system);
       let motion = l2 - l1; if (motion > 180) motion -= 360; if (motion < -180) motion += 360;
       info.push('Planetary Fan: ' + planetName(pl) + ' ' + system.toUpperCase() + ' • ' +
         motion.toFixed(3) + '°/day • Price Unit ' + unit + ' @ ' + fmtPrice(A.fan.price));
     }
-  }
+  } });
 
   /* --- Price-Time Square --- */
-  if (on('tSquare')) {
+  runTool('Price-Time Square', () => { if (on('tSquare')) {
     if (!A.pts) captureAnchors('tSquare');
     if (A.pts) {
+      /* Degree uses the GPL Price Unit (same scale as the GPL lines, stated
+         in the info line and the settings note — no hidden coupling). */
       const deg = rev(A.pts.price / ppd);
-      ctx.strokeStyle = 'rgba(240,200,110,.8)'; ctx.fillStyle = '#f0c86e';
-      ctx.beginPath(); ctx.moveTo(plotX, Y(A.pts.price)); ctx.lineTo(plotW, Y(A.pts.price)); ctx.stroke();
+      hline(A.pts.price, 'rgba(240,200,110,.85)', null, 1.4);
+      // one full 360° cycle above/below the pivot price = the square's band
+      hline(A.pts.price + 360 * ppd, 'rgba(240,200,110,.35)', [6, 5]);
+      hline(A.pts.price - 360 * ppd, 'rgba(240,200,110,.35)', [6, 5]);
       const events = [];
       if (!elC('ptsHits') || on('ptsHits'))
         for (const cr of findCrossingsCached(deg, A.pts.t, 730))
@@ -1554,7 +1742,6 @@ function paintOverlays(ctx, H) {
           events.push({ planet: mv.planet, date: mv.date, kind: 'move' });
       events.sort((a, b) => a.date - b.date);
       STATE.lastCrossings = events;
-      // Clusters via two pointers on the sorted list — O(n), not O(n²)
       const clusterAt = new Array(events.length).fill(false);
       let j2 = 0;
       for (let i = 0; i < events.length; i++) {
@@ -1564,126 +1751,327 @@ function paintOverlays(ctx, H) {
         while (j1 > 0 && events[i].date - events[j1 - 1].date <= 3 * 86400000) j1--;
         if (j2 - j1 + 1 >= 3) clusterAt[i] = true;
       }
+      let inWindow = 0;
+      const upcoming = [];
       events.forEach((ev, i) => {
         const idx = idxFloat(ev.date.getTime());
-        if (idx < start || idx >= endVis) return;
-        ctx.strokeStyle = clusterAt[i] ? 'rgba(255,209,102,.85)' : (ev.kind === 'hit' ? 'rgba(240,200,110,.35)' : 'rgba(77,163,255,.35)');
-        ctx.lineWidth = clusterAt[i] ? 2 : 1;
-        if (ev.kind === 'move') ctx.setLineDash([4, 4]);
-        ctx.beginPath(); ctx.moveTo(X(idx), 0); ctx.lineTo(X(idx), plotH); ctx.stroke();
-        ctx.setLineDash([]); ctx.lineWidth = 1;
+        if (idx >= start && idx < endVis) {
+          inWindow++;
+          ctx.strokeStyle = clusterAt[i] ? 'rgba(255,209,102,.85)' : (ev.kind === 'hit' ? 'rgba(240,200,110,.4)' : 'rgba(77,163,255,.4)');
+          ctx.lineWidth = clusterAt[i] ? 2 : 1;
+          if (ev.kind === 'move') ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(X(idx), 0); ctx.lineTo(X(idx), plotH); ctx.stroke();
+          ctx.setLineDash([]); ctx.lineWidth = 1;
+        } else if (idx >= endVis && upcoming.length < 6) upcoming.push(ev);
+      });
+      /* Crossings beyond the right edge: stacked edge markers (diamond =
+         hit ◎, triangle = movement ↗) so the tool visibly shows what is
+         coming instead of drawing nothing on a phone window. */
+      upcoming.forEach((ev, k) => {
+        const ex = plotW - 8, ey = 16 + k * 15;
+        ctx.strokeStyle = ev.kind === 'hit' ? '#f0c86e' : '#4da3ff';
+        ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        if (ev.kind === 'hit') {
+          ctx.moveTo(ex, ey - 5); ctx.lineTo(ex + 5, ey); ctx.lineTo(ex, ey + 5); ctx.lineTo(ex - 5, ey);
+        } else {
+          ctx.moveTo(ex - 5, ey + 4); ctx.lineTo(ex + 5, ey + 4); ctx.lineTo(ex, ey - 5);
+        }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
       });
       const clusters = events.filter((e, i) => clusterAt[i]).map(e => e.date.getTime());
-      info.push(t('sqInfo') + ': ' + deg.toFixed(1) + '° — ' +
-        events.slice(0, 6).map(c => planetName(c.planet) + (c.kind === 'hit' ? '◎' : '↗') + ' ' + fmtDate(c.date.getTime())).join(' • ') +
+      const nextEv = events.find(e => e.date.getTime() >= last.t);
+      info.push(t('sqInfo') + ': ' + deg.toFixed(1) + '° • Price Unit ' + ppd +
+        ' • ' + inWindow + (ar ? ' عبور داخل النافذة' : ' crossings in window') +
+        (nextEv ? ' • ' + (ar ? 'التالي: ' : 'next: ') + planetName(nextEv.planet) +
+          (nextEv.kind === 'hit' ? '◎ ' : '↗ ') + fmtDate(nextEv.date.getTime()) : '') +
+        (events.length ? '\n' + events.slice(0, 6).map(c => planetName(c.planet) + (c.kind === 'hit' ? '◎' : '↗') + ' ' + fmtDate(c.date.getTime())).join(' • ') : '') +
         (clusters.length ? '\nCluster: ' + clusters.slice(0, 3).map(c => fmtDate(c)).join(' • ') : ''));
     }
-  }
+  } });
 
-  /* --- SMC --- */
-  if (on('tSMC') && STATE.smc) {
+  /* --- SMC: zones/events intersecting the window, clipped to the plot --- */
+  runTool('SMC', () => { if (on('tSMC') && STATE.smc) {
     const { events, obs, fvgs } = STATE.smc;
-    const zoneEndX = (fromI, top, bot) => {
+    const zoneEndI = (fromI, top, bot) => {
       const cap = Math.min(cs.length - 1, fromI + 80);
-      for (let j = fromI + 1; j <= cap; j++) {
-        if (cs[j].l <= top && cs[j].h >= bot && j > fromI + 2) return X(j);
-      }
-      return cap >= cs.length - 1 ? plotW : X(cap);
+      for (let j = fromI + 3; j <= cap; j++)
+        if (cs[j].l <= top && cs[j].h >= bot) return j;
+      return cap;
     };
-    for (const ob of obs.slice(-8)) {
-      if (ob.i < start) continue;
-      ctx.fillStyle = ob.dir > 0 ? 'rgba(47,191,113,.16)' : 'rgba(229,83,75,.16)';
-      ctx.fillRect(X(ob.i) - bw / 2, Y(ob.top), Math.max(2, zoneEndX(ob.i, ob.top, ob.bot) - X(ob.i)), Y(ob.bot) - Y(ob.top));
-    }
-    for (const f of fvgs.slice(-8)) {
-      if (f.i < start) continue;
-      ctx.fillStyle = f.dir > 0 ? 'rgba(77,163,255,.15)' : 'rgba(240,200,110,.15)';
-      ctx.fillRect(X(f.i) - bw / 2, Y(f.top), Math.max(2, zoneEndX(f.i, f.top, f.bot) - X(f.i)), Math.max(1, Y(f.bot) - Y(f.top)));
-    }
-    for (const ev of events.slice(-10)) {
-      if (ev.i < start) continue;
-      ctx.strokeStyle = ev.dir > 0 ? '#2fbf71' : '#e5534b'; ctx.setLineDash([3, 3]);
-      ctx.beginPath(); ctx.moveTo(X(ev.i), Y(ev.price)); ctx.lineTo(plotW, Y(ev.price)); ctx.stroke(); ctx.setLineDash([]);
-    }
-  }
-
-  /* --- Astro events + moon --- */
-  if ((on('tEvents') || on('tMoon')) && vis.length) {
-    const evs = astroEventsCached(vis[0].t, timeAt(endVis - 1), 1.0);
-    for (const ev of evs) {
-      const idx = idxFloat(ev.date.getTime());
-      if (idx < start || idx >= endVis) continue;
-      const x = X(idx);
-      if (ev.kind === 'moon') {
-        if (!on('tMoon')) continue;
-        ctx.strokeStyle = '#e8eaf2'; ctx.beginPath(); ctx.arc(x, plotH - 8, 4, 0, 7);
-        if (ev.phase === 'new') ctx.stroke(); else { ctx.fillStyle = '#e8eaf2'; ctx.fill(); }
-      } else if (on('tEvents')) {
-        ctx.strokeStyle = 'rgba(176,127,229,.4)';
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, plotH); ctx.stroke();
-        ctx.fillStyle = '#b07fe5'; ctx.beginPath(); ctx.arc(x, 14, 3, 0, 7); ctx.fill();
+    const drawZone = (z, color) => {
+      const endI = zoneEndI(z.i, z.top, z.bot);
+      if (endI < start || z.i > endVis) return false;
+      const x0 = Math.max(plotX, X(z.i) - bw / 2);
+      const x1 = Math.min(plotW, endI >= cs.length - 1 ? plotW : X(endI));
+      const y0 = Math.max(0, Y(z.top)), y1 = Math.min(plotH, Y(z.bot));
+      if (x1 - x0 < 1 || y1 - y0 < 1) return false;
+      ctx.fillStyle = color;
+      ctx.fillRect(x0, y0, Math.max(2, x1 - x0), Math.max(1, y1 - y0));
+      return true;
+    };
+    let nOb = 0, nFvg = 0, nEv = 0;
+    if (!elC('smcOB') || on('smcOB'))
+      for (const ob of obs.filter(z => z.i <= endVis && zoneEndI(z.i, z.top, z.bot) >= start).slice(-8))
+        if (drawZone(ob, ob.dir > 0 ? 'rgba(47,191,113,.16)' : 'rgba(229,83,75,.16)')) nOb++;
+    if (!elC('smcFVG') || on('smcFVG'))
+      for (const f of fvgs.filter(z => z.i <= endVis && zoneEndI(z.i, z.top, z.bot) >= start).slice(-8))
+        if (drawZone(f, f.dir > 0 ? 'rgba(77,163,255,.15)' : 'rgba(240,200,110,.15)')) nFvg++;
+    if (!elC('smcEvents') || on('smcEvents'))
+      for (const ev of events.filter(e => e.i <= endVis && e.i >= start - 120).slice(-10)) {
+        const y = Y(ev.price);
+        if (y < 0 || y > plotH) { if (edgeTickY(ev.price, ev.dir > 0 ? '#2fbf71' : '#e5534b')) nEv++; continue; }
+        ctx.strokeStyle = ev.dir > 0 ? '#2fbf71' : '#e5534b'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(Math.max(plotX, X(ev.i)), y); ctx.lineTo(plotW, y); ctx.stroke();
+        ctx.setLineDash([]); nEv++;
       }
-    }
-  }
+    const lastEv = events[events.length - 1];
+    info.push('SMC: ' + (STATE.smc.trend > 0 ? t('smcTrendUp') : STATE.smc.trend < 0 ? t('smcTrendDown') : t('smcTrendRange')) +
+      (lastEv ? ' • ' + lastEv.kind + ' ' + (lastEv.dir > 0 ? '↑' : '↓') + ' ' + fmtDate(cs[lastEv.i].t) + ' @ ' + fmtPrice(lastEv.price) : '') +
+      ' • BOS/CHoCH ' + nEv + ' • OB ' + nOb + ' • FVG ' + nFvg +
+      (nEv + nOb + nFvg === 0 ? (ar ? ' • لا مناطق/كسور داخل النافذة الحالية' : ' • no zones/breaks in current window') : ''));
+  } });
 
-  /* --- Elliott (planted snapshot) --- */
-  if (on('tElliott')) {
+  /* --- Astro events (density-capped) + moon phases --- */
+  runTool(ar ? 'الأحداث الفلكية' : 'Astro events', () => { if ((on('tEvents') || on('tMoon')) && vis.length) {
+    const evs = astroEventsCached(vis[0].t, Math.max(timeAt(endVis - 1), vis[0].t + 45 * 86400000), 1.0);
+    const inWin = ev => { const idx = idxFloat(ev.date.getTime()); return idx >= start && idx < endVis; };
+    if (on('tMoon')) {
+      const showQuarters = !elC('moonQuarters') || on('moonQuarters');
+      let marks = 0;
+      for (const ev of evs) {
+        if (ev.kind !== 'moon' || !inWin(ev)) continue;
+        if (!showQuarters && ev.phase === 'quarter') continue;
+        const x = X(idxFloat(ev.date.getTime()));
+        ctx.strokeStyle = '#e8eaf2'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(x, plotH - 8, 4, 0, 7);
+        if (ev.phase === 'new') ctx.stroke(); else { ctx.fillStyle = '#e8eaf2'; ctx.fill(); }
+        marks++;
+      }
+      /* Current phase marker (bottom-right) so intraday windows — where no
+         quarter falls inside 180 minutes — still show the moon honestly. */
+      const ph = moonPhase(new Date(last.t));
+      const cxm = plotW - 14, cym = plotH - 14;
+      ctx.strokeStyle = '#e8eaf2'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.arc(cxm, cym, 6, 0, 7); ctx.stroke();
+      ctx.fillStyle = 'rgba(232,234,242,' + (0.15 + 0.85 * ph.illum).toFixed(2) + ')';
+      ctx.beginPath(); ctx.arc(cxm, cym, 5, 0, 7); ctx.fill();
+      const nextQ = evs.find(e => e.kind === 'moon' && e.date.getTime() > last.t);
+      info.push((ar ? 'القمر: ' : 'Moon: ') + t('moonPhases')[moonPhaseKey(ph.elong)] +
+        ' • ' + (ph.illum * 100).toFixed(0) + '% • ' + marks + (ar ? ' علامة في النافذة' : ' marks in window') +
+        (nextQ ? ' • ' + (ar ? 'الطور التالي ' : 'next phase ') + fmtDate(nextQ.date.getTime()) : ''));
+    }
+    if (on('tEvents')) {
+      const density = val('evDensity', 'major');
+      const showAspects = !elC('evAspects') || on('evAspects');
+      const showStations = !elC('evStations') || on('evStations');
+      const OUTER = ['Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
+      const wanted = ev => ev.kind !== 'moon' &&
+        (ev.kind === 'aspect' ? showAspects && (density === 'all' || OUTER.includes(ev.a) || OUTER.includes(ev.b))
+                              : showStations);
+      const allInWin = evs.filter(ev => wanted(ev) && inWin(ev));
+      /* Density cap: never more than ~1 vertical per 2 bars on a phone —
+         priority eclipse > station > aspect, then chronological. */
+      const cap = Math.max(16, Math.floor((endVis - start) / 2));
+      let shown = allInWin;
+      if (shown.length > cap) {
+        const pri = ev => ev.kind === 'eclipse' ? 0 : ev.kind === 'station' ? 1 : 2;
+        shown = [...allInWin].sort((a, b) => pri(a) - pri(b) || a.date - b.date)
+          .slice(0, cap).sort((a, b) => a.date - b.date);
+      }
+      for (const ev of shown) {
+        const x = X(idxFloat(ev.date.getTime()));
+        ctx.strokeStyle = ev.kind === 'eclipse' ? 'rgba(255,209,102,.55)'
+          : ev.kind === 'station' ? 'rgba(240,200,110,.45)' : 'rgba(176,127,229,.35)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, plotH); ctx.stroke();
+        ctx.fillStyle = ev.kind === 'aspect' ? '#b07fe5' : '#ffd166';
+        ctx.beginPath(); ctx.arc(x, 14, 3, 0, 7); ctx.fill();
+      }
+      const nextEv = evs.find(ev => wanted(ev) && ev.date.getTime() > last.t);
+      if (!shown.length && nextEv) {
+        // nothing inside this (e.g. intraday) window: edge diamond + honest info
+        const ex = plotW - 8, ey = 16;
+        ctx.strokeStyle = '#b07fe5'; ctx.fillStyle = '#b07fe5'; ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(ex, ey - 5); ctx.lineTo(ex + 5, ey); ctx.lineTo(ex, ey + 5); ctx.lineTo(ex - 5, ey);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      info.push((ar ? 'أحداث فلكية: ' : 'Astro events: ') + shown.length +
+        (allInWin.length > shown.length ? '/' + allInWin.length : '') +
+        (ar ? ' في النافذة' : ' in window') +
+        ' • ' + (density === 'all' ? (ar ? 'الكل' : 'all') : (ar ? 'الرئيسية فقط' : 'major only')) +
+        (nextEv ? ' • ' + (ar ? 'التالي: ' : 'next: ') + eventLabel(nextEv) + ' ' + fmtDate(nextEv.date.getTime()) : '') +
+        (!shown.length ? (ar ? ' • لا حدث داخل النافذة الحالية' : ' • none inside current window') : ''));
+    }
+  } });
+
+  /* --- Elliott (planted snapshot, clipped segments + pivot markers) --- */
+  runTool('Elliott', () => { if (on('tElliott')) {
     if (!A.elliott) captureAnchors('tElliott');
-    const zp = (A.elliott || []).map(p => ({ i: idxAtTime(cs, p.t), price: p.price, type: p.type }));
+    const count = parseInt(val('ellCount', '9')) || 9;
+    const zp = (A.elliott || []).slice(-count).map(p => ({ i: idxAtTime(cs, p.t), price: p.price, type: p.type }));
     if (zp.length > 3) {
-      ctx.strokeStyle = 'rgba(232,234,242,.5)'; ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(232,234,242,.55)'; ctx.lineWidth = 1.2;
       for (let k = 1; k < zp.length; k++) {
         ctx.beginPath(); ctx.moveTo(X(zp[k - 1].i), Y(zp[k - 1].price));
         ctx.lineTo(X(zp[k].i), Y(zp[k].price)); ctx.stroke();
       }
-      info.push(t('elliottNote'));
-    }
-  }
-
-  /* --- Fibonacci (direction-correct, extensions to 2.618) --- */
-  if (on('tFib')) {
-    if (!A.fib) captureAnchors('tFib');
-    if (A.fib) {
-      for (const lv of fibLevels(A.fib.lo.price, A.fib.hi.price, A.fib.dir)) {
-        if (lv.p < mn || lv.p > mx) continue;
-        ctx.strokeStyle = lv.kind === 'ext' ? 'rgba(240,200,110,.45)' : 'rgba(232,234,242,.35)';
-        ctx.setLineDash([2, 4]);
-        ctx.beginPath(); ctx.moveTo(plotX, Y(lv.p)); ctx.lineTo(plotW, Y(lv.p)); ctx.stroke(); ctx.setLineDash([]);
-      }
-      const near = fibLevels(A.fib.lo.price, A.fib.hi.price, A.fib.dir)
-        .sort((x, y) => Math.abs(x.p - last.c) - Math.abs(y.p - last.c))[0];
-      if (near) info.push('Fib ' + (A.fib.dir >= 0 ? '▲' : '▼') + ' ' + fmtPrice(A.fib.lo.price) + '→' + fmtPrice(A.fib.hi.price) +
-        ' • nearest ' + (near.f * 100).toFixed(1) + '% ' + fmtPrice(near.p));
-    }
-  }
-
-  /* --- Natal transits --- */
-  if (on('tNatal') && val('natalDate', '')) {
-    const cacheKey = val('natalDate', '') + ':' + fmtDate(Date.now()) + ':' + LANG;
-    if (paintOverlays._natalKey !== cacheKey) {
-      paintOverlays._natalKey = cacheKey;
-      const natal = new Date(val('natalDate', '') + 'T12:00:00Z');
-      const lines = [];
-      for (const b of BODIES) {
-        const np = geoLonC(b, natal.getTime());
-        for (const tb of BODIES) {
-          const tp = geoLonC(tb, last.t);
-          const sep = aspectBetween(np, tp);
-          for (const asp of ASPECTS) if (Math.abs(sep - asp.angle) <= 3) lines.push(planetName(tb) + ' ' + t('aspects')[asp.name] + ' ' + planetName(b) + ' (' + sep.toFixed(1) + '°)');
+      if (!elC('ellMarkers') || on('ellMarkers')) {
+        ctx.fillStyle = '#e8eaf2';
+        for (const p of zp) {
+          if (p.i < start || p.i > endVis) continue;
+          const y = Y(p.price); if (y < 0 || y > plotH) continue;
+          ctx.beginPath(); ctx.arc(X(p.i), y, 3, 0, 7); ctx.fill();
         }
       }
-      paintOverlays._natalLines = lines;
+      const lp = zp[zp.length - 1];
+      info.push(t('elliottNote') + ' • ' + zp.length + (ar ? ' نقطة ارتكاز' : ' pivots') +
+        ' • ' + (lp.type === 'H' ? t('autoHigh') : t('autoLow')) + ' ' + fmtPrice(lp.price));
+    } else {
+      info.push(t('elliottNote') + (ar ? ' • لا موجات كافية في البيانات الحالية' : ' • not enough swings in current data'));
     }
-    info.push(t('natalInfo') + ':\n' + (paintOverlays._natalLines.slice(0, 8).join('\n') || t('none')));
-  }
+  } });
+
+  /* --- Fibonacci (direction-correct, extensions to 2.618) --- */
+  runTool('Fibonacci', () => { if (on('tFib')) {
+    if (!A.fib) captureAnchors('tFib');
+    if (A.fib) {
+      const dirSel = val('fibToolDir', 'auto');
+      const dir = dirSel === 'up' ? 1 : dirSel === 'down' ? -1 : A.fib.dir;
+      const showExt = !elC('fibExt') || on('fibExt');
+      const levels = fibLevels(A.fib.lo.price, A.fib.hi.price, dir)
+        .filter(lv => showExt || lv.kind !== 'ext');
+      let drawn = 0;
+      for (const lv of levels) {
+        if (lv.p < mn || lv.p > mx) continue;
+        if (hline(lv.p, lv.kind === 'ext' ? 'rgba(240,200,110,.45)' : 'rgba(232,234,242,.35)', [2, 4])) drawn++;
+      }
+      const near = [...levels].sort((x, y) => Math.abs(x.p - last.c) - Math.abs(y.p - last.c))[0];
+      if (!drawn && near) edgeTickY(near.p, '#e8eaf2');
+      if (near) info.push('Fib ' + (dir >= 0 ? '▲' : '▼') + ' ' + fmtPrice(A.fib.lo.price) + '→' + fmtPrice(A.fib.hi.price) +
+        ' • nearest ' + (near.f * 100).toFixed(1) + '% ' + fmtPrice(near.p) +
+        ' • ' + drawn + (ar ? ' مستوى ظاهر' : ' levels in view'));
+    }
+  } });
+
+  /* --- RSI divergence lines (the pane itself is chart.js) --- */
+  runTool('RSI', () => { if (on('tRSI')) {
+    const kindSel = val('rsiDivKind', 'both');
+    const showLines = !elC('rsiDivShow') || on('rsiDivShow');
+    const divs = (STATE.divergences || [])
+      .filter(d => kindSel === 'both' || d.kind === kindSel.toUpperCase());
+    const inWin = divs.filter(d => d.i >= start - 5 && d.from <= endVis);
+    let drawn = 0;
+    if (showLines) {
+      for (const d of inWin.slice(-12)) {
+        const p0 = d.dir > 0 ? cs[d.from].l : cs[d.from].h;
+        const p1 = d.dir > 0 ? cs[d.i].l : cs[d.i].h;
+        ctx.strokeStyle = d.dir > 0 ? 'rgba(47,191,113,.85)' : 'rgba(229,83,75,.85)';
+        ctx.lineWidth = d.kind === 'MACD' ? 1.8 : 1.2;
+        if (d.kind === 'RSI') ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(X(d.from), Y(p0)); ctx.lineTo(X(d.i), Y(p1)); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.beginPath(); ctx.arc(X(d.i), Y(p1), 3, 0, 7); ctx.fill();
+        drawn++;
+      }
+    }
+    const rsiV = STATE.rsi && STATE.rsi[STATE.rsi.length - 1];
+    const lastDiv = divs[divs.length - 1];
+    if (showLines && !drawn && lastDiv) {
+      // last divergence sits just outside the window: left-edge marker
+      const p1 = lastDiv.dir > 0 ? cs[lastDiv.i].l : cs[lastDiv.i].h;
+      const ey = Math.max(8, Math.min(plotH - 8, Y(p1)));
+      ctx.strokeStyle = lastDiv.dir > 0 ? '#2fbf71' : '#e5534b';
+      ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(plotX + 2, ey); ctx.lineTo(plotX + 11, ey - 5); ctx.lineTo(plotX + 11, ey + 5);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    info.push('RSI' + (rsiV != null ? ' ' + rsiV.toFixed(1) : '') +
+      ' • ' + (ar ? 'دايفرجنس في النافذة: ' : 'divergences in window: ') + inWin.length +
+      (showLines ? '' : (ar ? ' (الخطوط مطفية من الإعدادات)' : ' (lines off in settings)')) +
+      (lastDiv ? ' • ' + (lastDiv.dir > 0 ? t('bullDiv') : t('bearDiv')) + ' ' + lastDiv.kind +
+        ' ' + fmtDate(cs[lastDiv.i].t) : (ar ? ' • لا دايفرجنس حديث' : ' • no recent divergence')));
+  } });
+
+  /* --- Buy/Sell signals: component ticks under the native arrows --- */
+  runTool(ar ? 'الإشارات' : 'Signals', () => { if (on('tSignals')) {
+    const minScore = parseFloat(val('sigMin', '3')) || 3;
+    const qualified = (STATE.signals || []).filter(sg => Math.abs(sg.score) >= minScore);
+    let ticks = 0;
+    if (!elC('sigTicks') || on('sigTicks')) {
+      for (const p of (STATE.signalPartials || [])) {
+        if (p.i < start || p.i > endVis || Math.abs(p.score) < 1.5) continue;
+        const hgt = Math.min(22, 6 + Math.abs(p.score) * 3);
+        ctx.strokeStyle = p.score > 0 ? 'rgba(38,166,154,.75)' : 'rgba(239,83,80,.75)';
+        ctx.lineWidth = Math.abs(p.score) >= minScore ? 2.4 : 1.4;
+        ctx.beginPath(); ctx.moveTo(X(p.i), plotH - 2); ctx.lineTo(X(p.i), plotH - 2 - hgt); ctx.stroke();
+        ticks++;
+      }
+    }
+    const lastSig = qualified[qualified.length - 1];
+    info.push(t('tSignals') + ': ' + qualified.length +
+      (ar ? ' إشارة ≥' : ' signals ≥') + minScore +
+      (lastSig ? ' • ' + (lastSig.dir > 0 ? t('buySig') : t('sellSig')) + ' ' + lastSig.score.toFixed(1) +
+        ' (' + lastSig.comps.join(' + ') + ') ' + fmtDate(cs[lastSig.i].t)
+        : (ar ? ' • لا إشارة مؤهلة في آخر 150 شمعة — العلامات الصغيرة أسفل الشارت مكوّنات لم تكتمل' : ' • no qualified signal in last 150 bars — small bottom ticks are incomplete components')) +
+      (ticks ? ' • ' + ticks + (ar ? ' مكوّن ظاهر' : ' components shown') : ''));
+  } });
+
+  /* --- Natal transits: natal-degree price levels + transit reading --- */
+  runTool(ar ? 'خريطة الميلاد' : 'Natal', () => { if (on('tNatal')) {
+    const natalDate = val('natalDate', '');
+    if (!natalDate) {
+      info.push(ar
+        ? 'عبورات خريطة الميلاد: أدخل تاريخ «ميلاد» السوق في إعدادات الأداة أولًا — ستُرسم درجات الكواكب يوم الميلاد كخطوط سعرية على الشارت'
+        : 'Natal transits: enter the market “birth” date in the tool settings first — natal planet degrees will draw as price lines');
+    } else {
+      const cacheKey = natalDate + ':' + fmtDate(Date.now()) + ':' + LANG;
+      if (paintOverlays._natalKey !== cacheKey) {
+        paintOverlays._natalKey = cacheKey;
+        const natal = new Date(natalDate + 'T12:00:00Z');
+        const lines = [], natalLons = [];
+        for (const b of BODIES) {
+          const np = geoLonC(b, natal.getTime());
+          natalLons.push({ body: b, lon: np });
+          for (const tb of BODIES) {
+            const tp = geoLonC(tb, last.t);
+            const sep = aspectBetween(np, tp);
+            for (const asp of ASPECTS) if (Math.abs(sep - asp.angle) <= 3) lines.push(planetName(tb) + ' ' + t('aspects')[asp.name] + ' ' + planetName(b) + ' (' + sep.toFixed(1) + '°)');
+          }
+        }
+        paintOverlays._natalLines = lines;
+        paintOverlays._natalLons = natalLons;
+      }
+      let drawn = 0, natalNearestP = null;
+      if (!elC('natalLevels') || on('natalLevels')) {
+        for (const nl of (paintOverlays._natalLons || [])) {
+          // natal degree → price level at the chart Price Unit, nearest last price
+          const k = Math.round((last.c / ppd - nl.lon) / 360);
+          const p = (nl.lon + 360 * k) * ppd;
+          if (natalNearestP == null || Math.abs(p - last.c) < Math.abs(natalNearestP - last.c)) natalNearestP = p;
+          if (p > mn && p < mx && hline(p, (PLANET_COLORS[nl.body] || '#f0c86e') + '99', [7, 5])) drawn++;
+        }
+        if (!drawn && natalNearestP != null) edgeTickY(natalNearestP, '#f0c86e'); // zoomed away from levels
+      }
+      info.push(t('natalInfo') + ' (' + natalDate + ' • Price Unit ' + ppd + ' • ' + drawn +
+        (ar ? ' خط درجة ميلاد ظاهر' : ' natal-degree lines in view') + '):\n' +
+        ((paintOverlays._natalLines || []).slice(0, 8).join('\n') || t('none')));
+    }
+  } });
+  ctx.globalAlpha = 1; ctx.setLineDash([]);
   const infoText = info.join('\n');
   const infoEl = elC('chartInfo');
   if (infoEl && infoEl.textContent !== infoText) infoEl.textContent = infoText;
 }
+
 function drawChart() {
   // Buy/Sell markers as native series markers (educational confluence signals)
+  const sigMin = parseFloat(($('sigMin') || {}).value) || 3;
   if ($('tSignals') && $('tSignals').checked && STATE.signals.length && STATE.candles.length) {
-    window.__lastMarkers = STATE.signals.map(sg => ({
+    window.__lastMarkers = STATE.signals.filter(sg => Math.abs(sg.score) >= sigMin).map(sg => ({
       time: STATE.candles[sg.i].t,
       position: sg.dir > 0 ? 'belowBar' : 'aboveBar',
       color: sg.dir > 0 ? '#26a69a' : '#ef5350',
@@ -1846,7 +2234,7 @@ $('scanBtn').onclick = async () => {
         .filter(d => divType === 'both' || d.kind === divType.toUpperCase());
       const recent = divs.filter(d => d.confirmI >= cs.length - lookback).pop();
       const last = cs[cs.length - 1];
-      const ppd = persistedPriceUnit(id, last.c);
+      const ppd = persistedDisplayUnit(id, last.c); // chart scale, so scanner S/R matches the drawn lines
       let classHtml = '—';
       if (recent) {
         const atBar = cs[recent.confirmI];
@@ -1872,7 +2260,7 @@ $('scanBtn').onclick = async () => {
 $('so9Btn').onclick = () => {
   const p = parseFloat($('so9Price').value);
   if (!p || p <= 0) { $('so9Out').innerHTML = '<p class="muted">' + t('needNumber') + '</p>'; return; }
-  const unit = so9UnitFor(p); // respects unit/angle settings (audit 6)
+  const unit = so9DisplayUnitFor(p); // respects unit/angle settings (audit 6), chart scale
   $('so9Out').innerHTML = '<p class="muted">Unit: ' + unit + '</p>' +
     '<table><tr><th>' + t('angle') + '</th><th>▲</th><th>▼</th></tr>' +
     so9Levels(p, unit, so9AnglesFor()).map(l => `<tr><td>${l.ang}°</td><td class="up">${fmtPrice(l.up)}</td><td class="down">${fmtPrice(l.down)}</td></tr>`).join('') +
@@ -2059,6 +2447,14 @@ function computeSignals() {
   const out = [];
   for (const [i, a] of [...acc.entries()].sort((x, y) => x[0] - y[0]))
     if (Math.abs(a.score) >= 3) out.push({ i, dir: Math.sign(a.score), score: Math.abs(a.score), comps: a.comps });
+  /* Sub-threshold components (fix pass B): exposed so the Signals tool can
+     show honest component ticks when no bar reaches the ≥3 confluence
+     threshold (e.g. intraday) instead of drawing nothing. The qualified
+     signal list above is unchanged. */
+  STATE.signalPartials = [...acc.entries()]
+    .filter(([, a]) => Math.abs(a.score) >= 1.5)
+    .map(([i, a]) => ({ i, score: a.score, comps: a.comps }))
+    .sort((x, y) => x.i - y.i);
   return out.slice(-20);
 }
 /* ================= Active-tools reading (audit 13) =================
@@ -2080,7 +2476,7 @@ function activeToolsSummary() {
       (sr.above ? t('nearestAbove') + ' ' + fmtPrice(sr.above.p) + ' (' + sr.above.src + ')' : ''));
   }
   if (on('tSO9') && A.so9) {
-    const unit = so9UnitFor(A.so9.price);
+    const unit = so9DisplayUnitFor(A.so9.price);
     const levels = [];
     for (const lv of so9Levels(A.so9.price, unit, so9AnglesFor())) {
       levels.push({ p: lv.up, src: 'Sq9 ' + lv.ang + '°' });
@@ -2504,7 +2900,7 @@ function autoSrLevels(mp) {
   const { pivot, hi, lo } = mp;
   const N = AUTO_N[STATE.tf] || 144;
   const levels = [];
-  const sqUnit = so9UnitFor(pivot.price); // respects settings (audit 13)
+  const sqUnit = so9DisplayUnitFor(pivot.price); // respects settings (audit 13), chart scale
   for (const lv of so9Levels(pivot.price, sqUnit, so9AnglesFor())) {
     levels.push({ p: lv.up, src: 'Sq9 ' + lv.ang + '°' });
     if (lv.down != null) levels.push({ p: lv.down, src: 'Sq9 ' + lv.ang + '°' });
@@ -2778,10 +3174,13 @@ const TOOL_IDS = ['tGPL', 'tSO9', 'tGSq', 'tFan', 'tAstroFan', 'tSquare', 'tSMC'
 const SETTING_SELECTS = ['gplPlanet', 'gplScale', 'gplSystem', 'gplCycles', 'gplStyle',
   'gsqMode', 'gsqN', 'gsqUnit', 'gsqGrid', 'gsqRepeat', 'so9Unit', 'so9Angles',
   'fanPlanet', 'fanSystem', 'fanScale', 'fanUnitSel', 'fanModeSel',
-  'scanPlanet', 'scanTf', 'scanDivType', 'fibDir', 'cycPlanet', 'alertPlanet', 'alertType'];
+  'scanPlanet', 'scanTf', 'scanDivType', 'fibDir', 'cycPlanet', 'alertPlanet', 'alertType',
+  'evDensity', 'ellCount', 'fibToolDir', 'rsiDivKind', 'sigMin'];
 const SETTING_INPUTS = ['gsqCustomN', 'fanUnitVal', 'gplScaleCustom', 'so9UnitCustom',
   'natalDate', 'orbInput', 'scanMaxDist', 'scanLookback'];
-const SETTING_CHECKS = ['gplMirror', 'gsqCircle', 'gsqCross', 'ptsHits', 'ptsMoves'];
+const SETTING_CHECKS = ['gplMirror', 'gsqCircle', 'gsqCross', 'ptsHits', 'ptsMoves',
+  'smcEvents', 'smcOB', 'smcFVG', 'evAspects', 'evStations', 'moonQuarters',
+  'ellMarkers', 'fibExt', 'rsiDivShow', 'sigTicks', 'natalLevels'];
 function captureToolSettings() {
   const out = { tools: {}, selects: {}, inputs: {}, checks: {} };
   for (const id of TOOL_IDS) if ($(id)) out.tools[id] = !!$(id).checked;
@@ -2865,11 +3264,74 @@ function ensureOptionalControls() {
     $('fibHigh').closest('label').after(lab);
   }
   if (!$('marketSearchResults') && $('marketSearch')) {
+    // Fixed-position dropdown on <body>: inside the nowrap overflow-x
+    // controls row it was clipped, unstyled and pushed price/badge away.
     const box = document.createElement('div');
     box.id = 'marketSearchResults'; box.className = 'marketresults'; box.hidden = true;
     box.setAttribute('role', 'listbox'); box.setAttribute('aria-label', 'Market search results');
-    $('marketSearch').after(box);
+    document.body.appendChild(box);
   }
+  /* aria-labels for injected/legacy inputs (fix pass B) */
+  if ($('gplScaleCustom')) $('gplScaleCustom').setAttribute('aria-label', 'وحدة سعر GPL المخصصة · Custom GPL Price Unit');
+  if ($('so9UnitCustom')) $('so9UnitCustom').setAttribute('aria-label', 'وحدة مربع التسعة المخصصة · Custom Square of 9 unit');
+  if ($('fanUnitVal')) $('fanUnitVal').setAttribute('aria-label', 'وحدة مروحة جان المخصصة لكل شمعة · Custom Gann fan unit per bar');
+  /* Fan duplicate controls merged (fix pass B): fanModeSel is THE control;
+     the legacy fanUnitSel stays in the DOM only as a synced mirror for
+     saved prefs, hidden so the phone panel shows one unit control. */
+  if ($('fanUnitSel') && $('fanModeSel')) {
+    const lab = $('fanUnitSel').closest('label');
+    if (lab) lab.style.display = 'none';
+  }
+  /* Basic settings for the seven note-only tools (fix pass B): show/hide
+     components + density/direction where it matters. Injected into each
+     tool's existing settings block (the checkbox label's next sibling),
+     so they expand under the tapped tool and collapse with it. */
+  const addToolSettings = (toolId, markerId, html) => {
+    if ($(markerId)) return;
+    const cb = $(toolId); if (!cb) return;
+    const lab = cb.closest('label');
+    const sub = lab && lab.nextElementSibling;
+    if (!sub || !sub.classList.contains('sub')) return;
+    const box = document.createElement('div');
+    box.innerHTML = html;
+    sub.appendChild(box);
+  };
+  addToolSettings('tSMC', 'smcEvents',
+    '<label class="chk mini"><input type="checkbox" id="smcEvents" checked> كسر البنية BOS / CHoCH</label>' +
+    '<label class="chk mini"><input type="checkbox" id="smcOB" checked> كتل الأوامر Order Blocks</label>' +
+    '<label class="chk mini"><input type="checkbox" id="smcFVG" checked> فجوات القيمة FVG</label>');
+  addToolSettings('tEvents', 'evDensity',
+    '<label class="setlab">الكثافة Density<select id="evDensity">' +
+    '<option value="major" selected>الرئيسية فقط Major only (كواكب خارجية + وقفات + كسوف)</option>' +
+    '<option value="all">الكل All aspects</option></select></label>' +
+    '<label class="chk mini"><input type="checkbox" id="evAspects" checked> الزوايا الدقيقة Aspects</label>' +
+    '<label class="chk mini"><input type="checkbox" id="evStations" checked> الوقفات والكسوف Stations &amp; eclipses</label>');
+  addToolSettings('tMoon', 'moonQuarters',
+    '<label class="chk mini"><input type="checkbox" id="moonQuarters" checked> إظهار التربيع Quarters (إيقافه = محاق/بدر فقط)</label>');
+  addToolSettings('tElliott', 'ellMarkers',
+    '<label class="setlab">عدد نقاط الارتكاز Pivots<select id="ellCount">' +
+    '<option value="9" selected>آخر 9</option><option value="5">آخر 5</option></select></label>' +
+    '<label class="chk mini"><input type="checkbox" id="ellMarkers" checked> علامات نقاط الارتكاز Pivot markers</label>');
+  addToolSettings('tFib', 'fibToolDir',
+    '<label class="setlab">اتجاه الموجة Leg direction<select id="fibToolDir">' +
+    '<option value="auto" selected>تلقائي Auto (آخر موجة رئيسية)</option>' +
+    '<option value="up">صاعدة Up (قاع→قمة)</option>' +
+    '<option value="down">هابطة Down (قمة→قاع)</option></select></label>' +
+    '<label class="chk mini"><input type="checkbox" id="fibExt" checked> الامتدادات Extensions (127/162/262%)</label>');
+  addToolSettings('tRSI', 'rsiDivShow',
+    '<label class="chk mini"><input type="checkbox" id="rsiDivShow" checked> خطوط الدايفرجنس على الشارت Divergence lines</label>' +
+    '<label class="setlab">نوع الدايفرجنس Type<select id="rsiDivKind">' +
+    '<option value="both" selected>MACD + RSI</option><option value="macd">MACD فقط</option>' +
+    '<option value="rsi">RSI فقط</option></select></label>');
+  addToolSettings('tSignals', 'sigMin',
+    '<label class="setlab">أدنى درجة التقاء Minimum score<select id="sigMin">' +
+    '<option value="3" selected>≥3 (الافتراضي)</option><option value="4">≥4 أقوى</option>' +
+    '<option value="5">≥5 الأقوى فقط</option></select></label>' +
+    '<label class="chk mini"><input type="checkbox" id="sigTicks" checked> علامات المكوّنات أسفل الشارت Component ticks</label>');
+  addToolSettings('tNatal', 'natalLevels',
+    '<label class="chk mini"><input type="checkbox" id="natalLevels" checked> خطوط درجات الميلاد على الشارت Natal-degree lines</label>');
+  addToolSettings('tSquare', 'ptsUnitNote',
+    '<div class="muted toolnote" id="ptsUnitNote">الدرجة المحورية = سعر الارتكاز ÷ وحدة سعر GPL (نفس مقياس خطوط GPL) — تغيير وحدة GPL يغيّر الدرجة ومواعيد العبور. العلامات على الحافة اليمنى = عبورات قادمة خارج النافذة (◆ وصول ◎ / ▲ حركة ↗).</div>');
   syncCustomInputs();
 }
 function savePrefs() {
@@ -3004,7 +3466,22 @@ function renderSearchResults() {
   if (!box || !input) return;
   const matches = marketMatches(input.value);
   box.innerHTML = '';
-  box.hidden = !matches.length;
+  const q = input.value.trim();
+  box.hidden = !q;
+  if (!q) return;
+  // Anchor the fixed dropdown under the search input.
+  try {
+    const r = input.getBoundingClientRect();
+    box.style.top = (r.bottom + 4) + 'px';
+    box.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 328)) + 'px';
+  } catch (e) {}
+  if (!matches.length) {
+    const empty = document.createElement('div');
+    empty.className = 'marketresult-empty';
+    empty.textContent = t('searchNone');
+    box.appendChild(empty);
+    return;
+  }
   for (const id of matches) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'marketresult'; b.setAttribute('role', 'option');
@@ -3018,6 +3495,10 @@ function renderSearchResults() {
     box.appendChild(b);
   }
 }
+document.addEventListener('pointerdown', e => {
+  const box = $('marketSearchResults'), input = $('marketSearch');
+  if (box && !box.hidden && input && !box.contains(e.target) && e.target !== input) box.hidden = true;
+}, true);
 if ($('marketSearch')) {
   $('marketSearch').addEventListener('input', renderSearchResults);
   $('marketSearch').addEventListener('keydown', e => {
@@ -3072,15 +3553,51 @@ if ($('backChartBtn') && 'IntersectionObserver' in window) {
   }, { threshold: 0.05 }).observe($('tvwrap'));
   btn.onclick = () => $('tvwrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-for (const id of ['tGPL', 'tSO9', 'tGSq', 'gsqMode', 'gsqN', 'gsqUnit', 'gsqGrid', 'gsqCustomN', 'tFan', 'tAstroFan', 'tSquare', 'tSMC', 'tEvents', 'tMoon', 'tElliott', 'tFib', 'tSignals', 'tNatal', 'gplPlanet', 'gplScale', 'gplScaleCustom', 'fanPlanet', 'natalDate', 'orbInput', 'gplSystem', 'gplCycles', 'gplStyle', 'gplMirror', 'so9Unit', 'so9UnitCustom', 'so9Angles', 'fanSystem', 'fanScale', 'fanUnitSel', 'fanModeSel', 'ptsHits', 'ptsMoves', 'gsqCircle', 'gsqCross', 'gsqRepeat', 'scanTf', 'scanDivType', 'scanMaxDist', 'scanLookback', 'fibDir']) {
+/* Enable feedback (fix pass B): on a phone the tools panel sits below the
+   chart, so tapping a checkbox used to change a chart the user could not
+   see — "الأدوات مش شغالة". Now enabling a tool frames its anchor if it
+   sits outside the window, scrolls the chart into view and toasts the
+   tool name + its first info line (where/what it drew). */
+function frameToolAnchor(id) {
+  try {
+    if (!STATE.candles.length || !window.GannChart || !GannChart.visibleRange) return;
+    const A = STATE.anchors[anchorKey()] || {};
+    const t = id === 'tGSq' ? (A.gsq && A.gsq.t)
+      : (id === 'tFan' || id === 'tAstroFan') ? (A.fan && A.fan.t)
+      : id === 'tSO9' ? (A.so9 && A.so9.t)
+      : id === 'tSquare' ? (A.pts && A.pts.t)
+      : id === 'tFib' ? (A.fib && A.fib.lo.t) : null;
+    if (!t) return;
+    const idx = idxAtTime(STATE.candles, t);
+    const view = GannChart.visibleRange();
+    if (idx >= view.from && idx <= view.to) return;
+    const lastI = STATE.candles.length - 1;
+    GannChart.setVisibleRange(Math.min(idx, lastI) - 8, Math.max(lastI + 14, idx + 40));
+  } catch (e) { /* framing is feedback, never a blocker */ }
+}
+function toolToastText(id) {
+  const name = t(id) !== id ? t(id) : id;
+  const info = ($('chartInfo') && $('chartInfo').textContent || '').split('\n')[0];
+  return '✓ ' + name + (LANG === 'ar' ? ' — رُسمت على الشارت' : ' — drawn on chart') +
+    (info ? ' • ' + info.slice(0, 90) : '');
+}
+function scrollChartIntoView() {
+  if (document.body.classList.contains('chart-immersive')) return; // already full-screen
+  const wrap = $('tvwrap');
+  if (wrap && wrap.scrollIntoView) wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+for (const id of ['tGPL', 'tSO9', 'tGSq', 'gsqMode', 'gsqN', 'gsqUnit', 'gsqGrid', 'gsqCustomN', 'tFan', 'tAstroFan', 'tSquare', 'tSMC', 'tEvents', 'tMoon', 'tElliott', 'tFib', 'tSignals', 'tNatal', 'gplPlanet', 'gplScale', 'gplScaleCustom', 'fanPlanet', 'natalDate', 'orbInput', 'gplSystem', 'gplCycles', 'gplStyle', 'gplMirror', 'so9Unit', 'so9UnitCustom', 'so9Angles', 'fanSystem', 'fanScale', 'fanUnitSel', 'fanModeSel', 'ptsHits', 'ptsMoves', 'gsqCircle', 'gsqCross', 'gsqRepeat', 'scanTf', 'scanDivType', 'scanMaxDist', 'scanLookback', 'fibDir', 'smcEvents', 'smcOB', 'smcFVG', 'evDensity', 'evAspects', 'evStations', 'moonQuarters', 'ellCount', 'ellMarkers', 'fibToolDir', 'fibExt', 'rsiDivShow', 'rsiDivKind', 'sigMin', 'sigTicks', 'natalLevels']) {
   const el = $(id); if (!el) continue;
   el.addEventListener('change', () => {
     if (id === 'fanPlanet') el.dataset.userSet = '1'; // persists (audit 7)
+    if (id === 'fanUnitSel' && $('fanModeSel'))
+      $('fanModeSel').value = el.value === 'custom' ? 'custom' : 'dynamic'; // merged fan control mirror
     if (TOOL_IDS.includes(id)) {
       if (el.checked) captureAnchors(id); // deliberate plant
       if (AUTO.on && !AUTO.applying) {
         if (el.checked) AUTO.userUnchecked.delete(id); else AUTO.userUnchecked.add(id);
       }
+      if (el.checked) setTimeout(() => { frameToolAnchor(id); tvToast(toolToastText(id)); scrollChartIntoView(); }, 70);
     }
     syncCustomInputs();
     savePrefs(); if (STATE.candles.length) drawChart();
@@ -3092,6 +3609,7 @@ $('tRSI').addEventListener('change', () => {
   GannChart.setIndicator('rsi', $('tRSI').checked);
   savePrefs();
   if (STATE.candles.length) drawChart();
+  if ($('tRSI').checked) setTimeout(() => { tvToast(toolToastText('tRSI')); scrollChartIntoView(); }, 70);
 });
 if ($('fanModeSel')) $('fanModeSel').addEventListener('change', () => {
   if ($('fanUnitSel')) $('fanUnitSel').value = $('fanModeSel').value === 'custom' ? 'custom' : 'auto';
@@ -3172,7 +3690,10 @@ const TVL = {
     noTpl: 'لا قوالب محفوظة بعد.', alerts: 'تنبيهات السعر', above: 'يخترق فوق', below: 'يكسر تحت',
     addAlert: 'أضف التنبيه', noAlerts: 'لا تنبيهات سعر. تعمل أثناء فتح التطبيق.',
     alertFired: 'تنبيه سعر', watch: 'قائمة المراقبة', triggered: 'انطلق', active: 'نشط',
-    mult: 'المضاعف', fast: 'سريع', slow: 'بطيء', signal: 'إشارة' },
+    mult: 'المضاعف', fast: 'سريع', slow: 'بطيء', signal: 'إشارة', opacity: 'الشفافية',
+    indNone: 'لا مؤشر مطابق — جرّب اسمًا آخر', badVal: 'قيمة غير صالحة — أُعيدت للقيمة الحالية',
+    vwapNote: 'المرساة: داخل اليوم يُصفَّر عند منتصف الليل UTC، وعلى اليومي/الأسبوعي من بداية السنة. يحتاج حجمًا — سوق بلا حجم لا يرسم خطًا (القيمة — في الأسطورة).',
+    tplExists: 'يوجد قالب بهذا الاسم — اضغط حفظ مرة أخرى للاستبدال' },
   en: { ind: 'Indicators', search: 'Search indicators…', period: 'Period', color: 'Color', width: 'Width',
     settings: 'Chart settings', bg: 'Chart background', grid: 'Grid', gridColor: 'Grid color',
     up: 'Up candle', down: 'Down candle', wick: 'Wicks', border: 'Candle borders',
@@ -3183,11 +3704,15 @@ const TVL = {
     noTpl: 'No saved templates yet.', alerts: 'Price alerts', above: 'Crosses above', below: 'Crosses below',
     addAlert: 'Add alert', noAlerts: 'No price alerts. They run while the app is open.',
     alertFired: 'Price alert', watch: 'Watchlist', triggered: 'Triggered', active: 'Active',
-    mult: 'Multiplier', fast: 'Fast', slow: 'Slow', signal: 'Signal' },
+    mult: 'Multiplier', fast: 'Fast', slow: 'Slow', signal: 'Signal', opacity: 'Opacity',
+    indNone: 'No matching indicator — try another name', badVal: 'Invalid value — restored to current',
+    vwapNote: 'Anchor: intraday resets at 00:00 UTC; daily/weekly is year-to-date. Needs volume — a zero-volume market draws no line (legend shows —).',
+    tplExists: 'A template with this name exists — tap Save again to overwrite' },
 };
 const tt = k => (TVL[LANG] && TVL[LANG][k]) || TVL.ar[k] || k;
 function tvToast(msg) {
   const el = $('tvToast'); if (!el) return;
+  el.style.zIndex = '320'; // above the immersive chart layer (z200)
   el.textContent = msg; el.hidden = false;
   clearTimeout(tvToast._t);
   tvToast._t = setTimeout(() => { el.hidden = true; }, 6000);
@@ -3200,14 +3725,22 @@ function openDialog(title, build) {
   const body = $('tvDialogBody'); body.innerHTML = '';
   build(body);
   dlg.hidden = false;
+  dlg.classList.remove('peek');
   document.body.classList.add('dialog-open');
   requestAnimationFrame(() => dlg.classList.add('open'));
-  const first = dlg.querySelector('input, select, button:not(#tvDialogClose)') || $('tvDialogClose');
+  // Phone/touch: focusing the first input pops the keyboard over the
+  // bottom sheet before the user can tap a checkbox. Focus the close
+  // button instead (no keyboard); desktop keeps first-field focus.
+  const coarse = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+    (window.innerWidth || 900) <= 640;
+  const first = coarse ? $('tvDialogClose')
+    : (dlg.querySelector('input, select, button:not(#tvDialogClose)') || $('tvDialogClose'));
   if (first) setTimeout(() => { try { first.focus(); } catch (e) {} }, 60);
 }
 function closeDialog() {
   const dlg = $('tvDialog'); if (!dlg) return;
   dlg.classList.remove('open');
+  dlg.classList.remove('peek');
   document.body.classList.remove('dialog-open');
   setTimeout(() => { dlg.hidden = true; }, 160);
   if (_dialogReturnFocus && _dialogReturnFocus.focus) { try { _dialogReturnFocus.focus(); } catch (e) {} }
@@ -3226,6 +3759,13 @@ document.addEventListener('keydown', e => {
   else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); first.focus(); }
 });
 if ($('tvDialogClose')) $('tvDialogClose').onclick = closeDialog;
+/* Peek: collapse the sheet to its header so period/color/scale changes
+   can be previewed on the chart without closing the dialog. */
+if ($('tvDialogPeek')) $('tvDialogPeek').onclick = () => {
+  const dlg = $('tvDialog'); if (!dlg) return;
+  const peek = dlg.classList.toggle('peek');
+  $('tvDialogPeek').setAttribute('aria-pressed', String(peek));
+};
 if ($('tvDialog')) $('tvDialog').addEventListener('click', e => { if (e.target === $('tvDialog')) closeDialog(); });
 
 /* ---------- indicators dialog ---------- */
@@ -3234,9 +3774,9 @@ const IND_CATALOG = [
   ['ema50', 'EMA 50', ['period', 'color', 'width']], ['ema200', 'EMA 200', ['period', 'color', 'width']],
   ['sma20', 'SMA 20', ['period', 'color', 'width']], ['sma50', 'SMA 50', ['period', 'color', 'width']],
   ['bb', 'Bollinger Bands', ['period', 'mult', 'color', 'width']],
-  ['vwap', 'VWAP', ['color', 'width']], ['volume', 'Volume / الحجم', []],
+  ['vwap', 'VWAP', ['color', 'width']], ['volume', 'Volume / الحجم', ['opacity']],
   ['rsi', 'RSI', ['period', 'color', 'width']],
-  ['macd', 'MACD', ['fast', 'slow', 'signal']],
+  ['macd', 'MACD', ['fast', 'slow', 'signal', 'color', 'width']],
 ];
 function syncIndCheckbox(name, on) {
   const cb = document.querySelector('#indGrid input[data-ind="' + name + '"]');
@@ -3247,59 +3787,138 @@ function openIndicators() {
   openDialog(tt('ind'), body => {
     const search = document.createElement('input');
     search.type = 'search'; search.className = 'marketsearch dlgsearch'; search.placeholder = tt('search');
+    search.setAttribute('aria-label', tt('search'));
     body.appendChild(search);
     const list = document.createElement('div');
     body.appendChild(list);
-    const render = () => {
-      const q = search.value.trim().toLowerCase();
-      const inds = GannChart.getIndicators(), cfgAll = GannChart.getIndCfg();
-      list.innerHTML = '';
-      for (const [name, label, fields] of IND_CATALOG) {
-        if (q && !label.toLowerCase().includes(q) && !name.includes(q)) continue;
-        const row = document.createElement('div'); row.className = 'indrow';
-        const head = document.createElement('label'); head.className = 'chk indhead';
-        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!inds[name];
-        cb.onchange = () => { GannChart.setIndicator(name, cb.checked); syncIndCheckbox(name, cb.checked); savePrefs(); render(); };
-        head.appendChild(cb); head.appendChild(document.createTextNode(' ' + label));
-        row.appendChild(head);
-        if (inds[name] && fields.length) {
-          const optsRow = document.createElement('div'); optsRow.className = 'indopts';
-          for (const f of fields) {
-            const lab = document.createElement('label');
-            lab.appendChild(document.createTextNode(tt(f) + ' '));
-            const inp = document.createElement('input');
-            if (f === 'color') { inp.type = 'color'; inp.value = cfgAll[name].color || '#4da3ff'; }
-            else { inp.type = 'number'; inp.value = cfgAll[name][f]; inp.min = f === 'width' ? 0.5 : 1; inp.step = f === 'width' || f === 'mult' ? 0.5 : 1; inp.style.width = '64px'; }
-            inp.onchange = () => {
-              const v = f === 'color' ? inp.value : parseFloat(inp.value);
-              if (f !== 'color' && (!isFinite(v) || v <= 0)) return;
-              GannChart.setIndCfg(name, { [f]: v });
-            };
-            lab.appendChild(inp); optsRow.appendChild(lab);
-          }
-          row.appendChild(optsRow);
+    const empty = document.createElement('p');
+    empty.className = 'muted indempty'; empty.textContent = tt('indNone'); empty.hidden = true;
+    body.appendChild(empty);
+    /* Rows are built ONCE and updated in place: toggling a checkbox used
+       to rebuild the whole list (focus lost, dialog scroll jumped to the
+       top, settings that just appeared fell below the fold again). */
+    const rows = {};
+    const buildOpts = (name, fields, hint) => {
+      const optsRow = document.createElement('div'); optsRow.className = 'indopts';
+      for (const f of fields) {
+        const lab = document.createElement('label');
+        lab.appendChild(document.createTextNode(tt(f) + ' '));
+        const inp = document.createElement('input');
+        inp.dataset.field = f;
+        if (f === 'color') inp.type = 'color';
+        else {
+          inp.type = 'number';
+          inp.min = f === 'width' ? 0.5 : f === 'opacity' ? 0.1 : 1;
+          inp.max = f === 'width' ? 4 : f === 'mult' ? 5 : f === 'opacity' ? 1 : 2000;
+          inp.step = f === 'opacity' ? 0.05 : (f === 'width' || f === 'mult') ? 0.5 : 1;
+          inp.style.width = '64px';
         }
-        list.appendChild(row);
+        inp.onchange = () => {
+          const cfgNow = GannChart.getIndCfg()[name];
+          if (f === 'color') { GannChart.setIndCfg(name, { color: inp.value }); hint.hidden = true; return; }
+          let v = parseFloat(inp.value);
+          const intField = ['period', 'fast', 'slow', 'signal'].includes(f);
+          const maxV = intField ? Math.max(50, STATE.candles.length || 500) : parseFloat(inp.max);
+          if (!isFinite(v) || v <= 0 || v > maxV) {
+            // Honest feedback + restore, never a silent ignore that
+            // leaves the bad value sitting in the input.
+            inp.value = cfgNow[f];
+            hint.textContent = tt('badVal') + ' (' + (intField ? '1–' + maxV : inp.min + '–' + inp.max) + ')';
+            hint.hidden = false;
+            return;
+          }
+          if (intField) v = Math.max(1, Math.round(v));
+          if (f === 'width') v = Math.max(0.5, Math.min(4, v));
+          if (f === 'mult') v = Math.max(0.5, Math.min(5, v));
+          if (f === 'opacity') v = Math.max(0.1, Math.min(1, v));
+          inp.value = v;
+          hint.hidden = true;
+          GannChart.setIndCfg(name, { [f]: v });
+        };
+        lab.appendChild(inp); optsRow.appendChild(lab);
       }
+      return optsRow;
     };
-    search.addEventListener('input', render);
-    render();
+    for (const [name, label, fields] of IND_CATALOG) {
+      const row = document.createElement('div'); row.className = 'indrow'; row.dataset.ind = name;
+      const head = document.createElement('label'); head.className = 'chk indhead';
+      const cb = document.createElement('input'); cb.type = 'checkbox';
+      head.appendChild(cb); head.appendChild(document.createTextNode(' ' + label));
+      row.appendChild(head);
+      const hint = document.createElement('div');
+      hint.className = 'indhint'; hint.setAttribute('role', 'status'); hint.hidden = true;
+      const optsRow = fields.length ? buildOpts(name, fields, hint) : null;
+      if (optsRow) row.appendChild(optsRow);
+      row.appendChild(hint);
+      if (name === 'vwap') {
+        const note = document.createElement('div');
+        note.className = 'muted indnote'; note.textContent = tt('vwapNote');
+        row.appendChild(note);
+      }
+      const syncRow = () => {
+        const on = !!GannChart.getIndicators()[name];
+        cb.checked = on;
+        if (optsRow) {
+          optsRow.style.display = on ? '' : 'none';
+          if (on) {
+            const cfgAll = GannChart.getIndCfg();
+            optsRow.querySelectorAll('input').forEach(inp => {
+              const f = inp.dataset.field;
+              inp.value = f === 'color' ? (cfgAll[name].color || '#4da3ff') : cfgAll[name][f];
+            });
+          }
+        }
+      };
+      cb.onchange = () => {
+        GannChart.setIndicator(name, cb.checked);
+        syncIndCheckbox(name, cb.checked);
+        savePrefs();
+        syncRow(); // in place: focus + scroll position survive
+      };
+      rows[name] = { row, syncRow, label };
+      list.appendChild(row);
+      syncRow();
+    }
+    const filter = () => {
+      const q = search.value.trim().toLowerCase();
+      let shown = 0;
+      for (const [name, label] of IND_CATALOG) {
+        const hit = !q || label.toLowerCase().includes(q) || name.includes(q) ||
+          (name === 'volume' && 'حجم'.includes(q));
+        rows[name].row.style.display = hit ? '' : 'none';
+        if (hit) shown++;
+      }
+      empty.hidden = shown > 0;
+    };
+    search.addEventListener('input', filter);
+    filter();
   });
 }
 if ($('indBtn')) $('indBtn').onclick = openIndicators;
+/* RSI/MACD pane ✕ (chart.js) turns the indicator off there; mirror it in
+   the quick grid + tRSI tool checkbox and persist. */
+document.addEventListener('gann-indicator-close', e => {
+  const name = e.detail && e.detail.name;
+  if (name) { syncIndCheckbox(name, false); savePrefs(); }
+});
 
 /* ---------- chart settings dialog ---------- */
 function openSettings() {
   openDialog(tt('settings'), body => {
     const cfg = GannChart.getSettings();
     const row = (label, control) => {
-      const r = document.createElement('div'); r.className = 'setrow';
+      // Checkbox rows are real <label>s: the words are tappable too,
+      // not just a bare 22px box (phone target >=44px row).
+      const isCheck = control.type === 'checkbox';
+      const r = document.createElement(isCheck ? 'label' : 'div');
+      r.className = 'setrow' + (isCheck ? ' setrow-check' : '');
       const s = document.createElement('span'); s.textContent = label;
       r.appendChild(s); r.appendChild(control); body.appendChild(r);
     };
     const colorInp = (key) => {
       const i = document.createElement('input'); i.type = 'color';
-      i.value = /^#[0-9a-f]{6}$/i.test(cfg[key]) ? cfg[key] : '#131722';
+      i.value = /^#[0-9a-f]{6}$/i.test(cfg[key]) ? cfg[key]
+        : (key === 'gridColor' ? '#2a2e39' : '#131722');
       i.onchange = () => GannChart.setSettings({ [key]: i.value });
       return i;
     };
@@ -3319,6 +3938,7 @@ function openSettings() {
     row(tt('up'), colorInp('upColor'));
     row(tt('down'), colorInp('downColor'));
     row(tt('grid'), checkInp('gridVisible'));
+    row(tt('gridColor'), colorInp('gridColor'));
     row(tt('wick'), checkInp('wickVisible'));
     row(tt('border'), checkInp('borderVisible'));
     row(tt('scaleSide'), selInp('scaleSide', [['right', tt('right')], ['left', tt('left')]]));
@@ -3369,6 +3989,12 @@ function openTemplates() {
     const saveBtn = document.createElement('button'); saveBtn.className = 'btn gold'; saveBtn.textContent = tt('save');
     saveBtn.onclick = () => {
       const name = nameInp.value.trim() || ('Template ' + (loadTemplates().length + 1));
+      const exists = loadTemplates().some(t => t.name === name);
+      if (exists && saveBtn.dataset.confirmName !== name) {
+        saveBtn.dataset.confirmName = name;
+        tvToast(tt('tplExists'));
+        return;
+      }
       const tpls = loadTemplates().filter(t => t.name !== name);
       tpls.push(captureTemplate(name)); saveTemplates(tpls); openTemplates();
     };
@@ -3578,9 +4204,55 @@ syncRailState();
    panels/toolbars hidden except a minimal floating bar (exit + timeframe
    + auto-analysis). Exit restores the layout. */
 let immersive = false;
+/* Fullscreen tools sheet (fix pass B): immersive CSS hides .tools, which
+   amputated tool toggling in fullscreen. A 🧰 button in the immersive bar
+   opens the SAME panel as a bottom sheet (inline !important styles beat
+   the immersive display:none; removed on close/exit). */
+let immToolsOpen = false, immToolsPrevToggle = null;
+function setImmersiveTools(open) {
+  const tools = document.querySelector('.tools');
+  if (!tools) return;
+  immToolsOpen = !!open;
+  const btn = $('immTools');
+  if (btn) btn.setAttribute('aria-pressed', String(immToolsOpen));
+  if (immToolsOpen) {
+    const tog = $('toolsToggle');
+    if (tog) { immToolsPrevToggle = tog.checked; tog.checked = true; }
+    const st = tools.style;
+    st.setProperty('display', 'block', 'important');
+    st.setProperty('position', 'fixed', 'important');
+    st.setProperty('left', '0', 'important');
+    st.setProperty('right', '0', 'important');
+    st.setProperty('bottom', '0', 'important');
+    st.setProperty('top', 'auto', 'important');
+    st.setProperty('z-index', '310', 'important');
+    st.setProperty('max-height', '72dvh', 'important');
+    st.setProperty('overflow-y', 'auto', 'important');
+    st.setProperty('background', 'var(--panel, #1a1e2e)', 'important');
+    st.setProperty('border-radius', '16px 16px 0 0', 'important');
+    st.setProperty('box-shadow', '0 -8px 32px rgba(0,0,0,.5)', 'important');
+  } else {
+    tools.removeAttribute('style');
+    const tog = $('toolsToggle');
+    if (tog && immToolsPrevToggle != null) { tog.checked = immToolsPrevToggle; immToolsPrevToggle = null; }
+  }
+}
+function ensureImmersiveToolsBtn() {
+  const bar = $('immersiveBar');
+  if (!bar || $('immTools')) return;
+  const b = document.createElement('button');
+  b.id = 'immTools'; b.className = 'immbtn immtools'; b.dataset.tools = '1';
+  b.setAttribute('aria-pressed', 'false');
+  b.setAttribute('aria-label', 'أدوات جان · Gann tools');
+  b.title = 'أدوات جان · Gann tools';
+  b.innerHTML = '🧰<span class="btnlabel">الأدوات</span>';
+  b.onclick = () => setImmersiveTools(!immToolsOpen);
+  bar.appendChild(b);
+}
 function syncImmersiveBar() {
   const bar = $('immersiveBar'); if (!bar) return;
   bar.hidden = !immersive;
+  ensureImmersiveToolsBtn();
   const tfBox = $('immTf');
   if (tfBox && !tfBox.children.length) {
     document.querySelectorAll('#tfBar button[data-tf]').forEach(b => {
@@ -3604,6 +4276,7 @@ function syncImmersiveBar() {
 }
 function setImmersive(on) {
   immersive = !!on;
+  if (!immersive && immToolsOpen) setImmersiveTools(false);
   document.body.classList.toggle('chart-immersive', immersive);
   syncImmersiveBar();
   // Chart must re-measure after layout change (ResizeObserver also fires).
@@ -3635,6 +4308,7 @@ if ($('fsBtn')) $('fsBtn').onclick = toggleFullscreenChart;
 if ($('fsBigBtn')) $('fsBigBtn').onclick = toggleFullscreenChart;
 if ($('immExit')) $('immExit').onclick = exitFullscreenChart;
 if ($('immAuto')) $('immAuto').onclick = () => { if ($('autoBtn')) $('autoBtn').click(); syncImmersiveBar(); };
+ensureImmersiveToolsBtn();
 document.addEventListener('fullscreenchange', () => {
   // User left native fullscreen (Esc / swipe): leave immersive too.
   if (!document.fullscreenElement && immersive && !window.__immCssOnly) setImmersive(false);
@@ -3674,6 +4348,53 @@ document.addEventListener('keydown', e => {
     syncRailState(); return;
   }
 });
+
+/* Toolbar overflow (phone): auto + chart-type + ƒx + ⋯ stay visible;
+   undo/redo/alert/templates/watchlist/fullscreen/settings/log/fit/
+   realtime/screenshot move into the ⋯ panel (<=2 taps, labelled grid)
+   instead of a masked sideways strip where ƒx started off-screen.
+   Buttons are MOVED, so their handlers ride along; desktop restores
+   the original order. */
+(function initToolOverflow() {
+  const group = document.querySelector('.toolgroup');
+  const moreBtn = $('toolMoreBtn'), panel = $('toolOverflow');
+  if (!group || !moreBtn || !panel) return;
+  const original = [...group.children];
+  const SECONDARY = ['undoBtn', 'redoBtn', 'alertBtn', 'tplBtn', 'watchBtn',
+    'fsBtn', 'gearBtn', 'logBtn', 'fitBtn', 'rtBtn', 'shotBtn'];
+  let phoneMode = null;
+  const layout = () => {
+    const phone = (window.innerWidth || 900) <= 640;
+    if (phone === phoneMode) return;
+    phoneMode = phone;
+    if (phone) {
+      for (const id of SECONDARY) { const b = $(id); if (b) panel.appendChild(b); }
+    } else {
+      panel.hidden = true;
+      moreBtn.setAttribute('aria-expanded', 'false');
+      for (const el of original) group.appendChild(el);
+    }
+  };
+  moreBtn.onclick = () => {
+    panel.hidden = !panel.hidden;
+    moreBtn.setAttribute('aria-expanded', String(!panel.hidden));
+  };
+  panel.addEventListener('click', e => {
+    if (e.target.closest && e.target.closest('button')) {
+      panel.hidden = true;
+      moreBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
+  document.addEventListener('pointerdown', e => {
+    if (!panel.hidden && !panel.contains(e.target) && e.target !== moreBtn && !moreBtn.contains(e.target)) {
+      panel.hidden = true;
+      moreBtn.setAttribute('aria-expanded', 'false');
+    }
+  }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') panel.hidden = true; });
+  layout();
+  window.addEventListener('resize', layout);
+})();
 
 /* CLEAN OPEN: indicators start OFF on entry too — persisted indicator
    state must not resurrect clutter (Khaled v12). He re-adds what he wants. */

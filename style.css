@@ -1,5 +1,5 @@
 /* ============================================================
-   Free Gann Platform v12 — TradingView layout language, phone-first.
+   Free Gann Platform v13 — TradingView layout language, phone-first.
    One coherent identity (no stacked redesign layers):
    top bar · left drawing rail · right watchlist/tools panel ·
    bottom timeframe bar. TV dark palette, flat controls, calm text.
@@ -107,6 +107,16 @@ label{font-size:12.5px;color:var(--muted);display:inline-flex;flex-direction:col
   border-radius:var(--radius);padding:8px 12px;font-size:16px;min-height:44px;
   width:170px;font-family:inherit;outline:none}
 .marketsearch:focus{border-color:var(--blue)}
+.marketresults{position:fixed;z-index:120;width:min(320px,calc(100vw - 16px));
+  background:var(--panel);border:1px solid var(--line2);border-radius:10px;
+  box-shadow:0 18px 50px rgba(0,0,0,.6);padding:6px;max-height:min(60dvh,420px);
+  overflow-y:auto;overscroll-behavior:contain}
+.marketresults[hidden]{display:none}
+.marketresult{display:flex;align-items:center;width:100%;min-height:48px;
+  padding:10px 12px;background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,.04);
+  color:var(--text);font-size:14px;font-family:inherit;text-align:start;cursor:pointer;border-radius:6px}
+.marketresult:hover,.marketresult:active{background:var(--panel3);color:var(--bright)}
+.marketresult-empty{padding:14px 12px;color:var(--muted);font-size:13.5px;text-align:center}
 .badge{font-size:11.5px;padding:5px 10px;border-radius:20px;border:1px solid var(--line2);
   color:var(--muted);white-space:nowrap}
 .badge.real{color:#06231f;background:var(--green);border-color:var(--green);font-weight:700}
@@ -161,7 +171,7 @@ label{font-size:12.5px;color:var(--muted);display:inline-flex;flex-direction:col
   border:1px solid transparent;transition:background .12s,border-color .12s}
 .tools .chk:hover{background:var(--panel3)}
 .tools .chk:has(input:checked){background:var(--blue-tint);border-color:rgba(41,98,255,.45)}
-.tools .chk input{accent-color:var(--blue);width:20px;height:20px;flex-shrink:0;cursor:pointer}
+.tools .chk input{accent-color:var(--blue);width:24px;height:24px;flex-shrink:0;cursor:pointer}
 .tools .chk.mini{min-height:44px;padding:6px 8px;font-size:12.5px}
 .tools hr{border:none;border-top:1px solid var(--line);margin:12px 0}
 .grp{font-size:11px;font-weight:700;letter-spacing:.6px;color:var(--muted);
@@ -171,7 +181,9 @@ label{font-size:12.5px;color:var(--muted);display:inline-flex;flex-direction:col
 .tools .sub{display:none}
 .tools label.chk:has(>input:checked)+.sub{display:flex}
 .toolsettings{flex-direction:column;gap:8px;background:var(--panel2);
-  border:1px solid var(--line);border-radius:8px;padding:10px;margin:4px 2px 10px}
+  border:1px solid var(--line);border-radius:8px;padding:10px;margin:4px 2px 10px;
+  max-height:min(52dvh,520px);overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
 .toolsettings select,.toolsettings input{width:100%;max-width:none}
 .setlab{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
 .setlab select{background:var(--panel)}
@@ -205,13 +217,33 @@ label{font-size:12.5px;color:var(--muted);display:inline-flex;flex-direction:col
 .toolgroup button:disabled{opacity:.3;cursor:default}
 .toolgroup select{min-height:44px;font-size:16px;flex-shrink:0;padding:6px 8px}
 .toolgroup .fsbtn{color:var(--blue2);font-weight:700}
+.tvtoolbar{position:relative}
+.toolmore{display:none;align-items:center;gap:6px;background:transparent;color:var(--text);
+  border:1px solid transparent;border-radius:var(--radius);padding:8px 10px;font-size:17px;
+  min-height:44px;min-width:44px;cursor:pointer;font-family:inherit;flex-shrink:0;line-height:1}
+.toolmore:hover{background:var(--panel3);color:var(--bright)}
+.tooloverflow{position:absolute;top:calc(100% + 4px);inset-inline-end:6px;z-index:45;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:min(320px,calc(100vw - 20px));
+  background:var(--panel);border:1px solid var(--line2);border-radius:12px;
+  box-shadow:0 18px 50px rgba(0,0,0,.6);padding:10px}
+.tooloverflow[hidden]{display:none}
+.tooloverflow button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;
+  min-height:54px;min-width:44px;font-size:17px;cursor:pointer;font-family:inherit;padding:6px 2px;line-height:1.15}
+.tooloverflow button:hover{background:var(--panel3);color:var(--bright)}
+.tooloverflow button.active{background:var(--blue-tint);border-color:var(--blue);color:var(--blue2)}
+.tooloverflow button:disabled{opacity:.3}
+.tooloverflow .btnlabel{font-size:10.5px;color:var(--muted)}
 
 /* chart row: LEFT drawing rail | chart | RIGHT watchlist (TV) */
-.chartrow{display:flex;align-items:stretch;min-height:0;direction:ltr}
+.chartrow{display:flex;align-items:stretch;min-height:0;direction:ltr;position:relative}
 .chartcol{flex:1;min-width:0;display:flex;flex-direction:column}
-.drawrail{display:flex;flex-direction:column;gap:2px;padding:6px 4px;
-  background:var(--panel2);border-right:1px solid var(--line);
-  overflow-y:auto;flex-shrink:0;width:54px}
+/* Desktop: full rail in two columns — every tool visible, no scrolling
+   (17 buttons in one column overflowed even a 560px chart). Phone:
+   6 primary buttons + flyout (see phone media query). */
+.drawrail{display:grid;grid-template-columns:46px 46px;gap:2px;padding:6px 4px;
+  align-content:start;background:var(--panel2);border-right:1px solid var(--line);
+  overflow-y:auto;flex-shrink:0;width:102px;scrollbar-width:thin}
 .drawrail button{display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:1px;background:transparent;color:var(--text);border:1px solid transparent;
   border-radius:6px;width:46px;min-height:48px;font-size:16px;cursor:pointer;
@@ -222,17 +254,43 @@ label{font-size:12.5px;color:var(--muted);display:inline-flex;flex-direction:col
 .drawrail button:hover{background:var(--panel3);color:var(--bright)}
 .drawrail button.active{background:var(--blue-tint);border-color:var(--blue);color:var(--blue2)}
 .drawrail button.active::after{color:var(--blue2)}
-.railsep{height:1px;background:var(--line2);margin:6px 4px;flex-shrink:0}
+.railsep{height:1px;background:var(--line2);margin:6px 4px;flex-shrink:0;grid-column:1/-1}
+.drawrail .railmore{display:none;position:relative}
+.railbadge{position:absolute;top:1px;inset-inline-end:1px;font-size:10px;line-height:1;
+  background:rgba(201,162,75,.9);border-radius:6px;padding:1px 3px;pointer-events:none}
+.railbadge[hidden]{display:none}
+/* phone flyout: all tools <=2 taps, grouped, visible scroll affordance */
+.railflyout{position:absolute;top:6px;left:56px;z-index:40;width:min(296px,calc(100vw - 72px));
+  max-height:min(78dvh,560px);overflow-y:auto;overscroll-behavior:contain;
+  background:var(--panel);border:1px solid var(--line2);border-radius:12px;
+  box-shadow:0 18px 50px rgba(0,0,0,.6);padding:10px;direction:rtl;
+  scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.railflyout[hidden]{display:none}
+.railflyout::-webkit-scrollbar{width:5px}
+.railflyout::-webkit-scrollbar-thumb{background:var(--line2);border-radius:3px}
+.railfly-head{font-size:11.5px;font-weight:700;color:var(--muted);margin:8px 2px 6px}
+.railfly-head:first-child{margin-top:0}
+.railfly-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;direction:ltr}
+.railfly-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;background:var(--panel2);color:var(--text);border:1px solid var(--line);
+  border-radius:8px;min-height:54px;font-size:17px;cursor:pointer;line-height:1.15;
+  font-family:inherit;padding:5px 2px;transition:background .12s,border-color .12s}
+.railfly-grid button::after{content:attr(data-label);font-size:10px;font-weight:600;
+  color:var(--muted);line-height:1.1;text-align:center}
+.railfly-grid button:hover{background:var(--panel3);color:var(--bright)}
+.railfly-grid button.active{background:var(--blue-tint);border-color:var(--blue);color:var(--blue2)}
+.railfly-grid button.active::after{color:var(--blue2)}
+.railfly-grid button:disabled{opacity:.3;cursor:default}
 #tvwrap{position:relative;height:560px;background:var(--bg);flex:1}
 #tvchart{position:absolute;inset:0;touch-action:none}
 #tvchart canvas{cursor:crosshair}
 #tvOverlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
 /* legend: one compact line, never wraps over candles */
 #tvLegend{position:absolute;top:8px;left:10px;z-index:4;font-size:11.5px;color:var(--text);
-  font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap;
-  overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 96px);
-  background:rgba(19,23,34,.72);border-radius:4px;padding:3px 8px;line-height:1.45}
-#tvLegend br{display:none}
+  font-variant-numeric:tabular-nums;pointer-events:none;white-space:normal;
+  overflow:hidden;max-width:calc(100% - 96px);
+  background:rgba(19,23,34,.72);border-radius:4px;padding:3px 8px;line-height:1.5}
+#tvLegend .lg-ind{font-weight:600;white-space:nowrap}
 #tvLegend .lg-sym{font-weight:700;color:var(--bright);font-size:12.5px}
 #tvLegend .lg-k{color:var(--muted);font-size:10.5px}
 #tvLegend .lg-measure{color:var(--gold2);font-weight:600}
@@ -246,7 +304,18 @@ label{font-size:12.5px;color:var(--muted);display:inline-flex;flex-direction:col
   transition:background .15s,transform .1s}
 .fsbig:hover{background:var(--panel3)}
 .fsbig:active{transform:scale(.95)}
-#rsipane,#macdpane{height:110px;background:var(--bg);border-top:1px solid var(--line);position:relative}
+/* While a drawing tool is active the fullscreen button stops eating taps
+   meant as drawing points at the plot's bottom-left. */
+#tvwrap[data-tool]:not([data-tool="cursor"]) .fsbig{opacity:.22;pointer-events:none}
+#rsipane,#macdpane{height:110px;background:var(--bg);border-top:1px solid var(--line);position:relative;flex-shrink:0}
+.paneclose{position:absolute;top:2px;right:6px;z-index:6;width:44px;height:44px;
+  border:none;border-radius:6px;background:transparent;color:var(--muted);
+  font-size:15px;cursor:pointer;font-family:inherit;line-height:1}
+.paneclose:hover{background:var(--panel3);color:var(--bright)}
+.paneresize{position:absolute;top:-6px;left:0;right:0;height:14px;z-index:6;
+  cursor:ns-resize;touch-action:none}
+.paneresize::after{content:"";position:absolute;top:6px;left:50%;transform:translateX(-50%);
+  width:44px;height:3px;border-radius:2px;background:var(--line2)}
 .panelabel{position:absolute;top:5px;left:10px;z-index:4;font-size:11px;font-weight:700;
   color:var(--muted);pointer-events:none;background:rgba(19,23,34,.7);
   border-radius:4px;padding:2px 7px}
@@ -267,7 +336,7 @@ label{font-size:12.5px;color:var(--muted);display:inline-flex;flex-direction:col
 .chartinfo:empty{padding-bottom:6px}
 
 /* floating selection bar for drawings */
-.selbar{position:absolute;z-index:9;display:flex;gap:4px;padding:5px;
+.selbar{position:absolute;z-index:9;display:flex;gap:2px;padding:4px;
   background:var(--panel);border:1px solid var(--line2);border-radius:8px;
   box-shadow:0 8px 28px rgba(0,0,0,.55)}
 .selbar[hidden]{display:none}
@@ -292,7 +361,8 @@ label{font-size:12.5px;color:var(--muted);display:inline-flex;flex-direction:col
   font-family:inherit;font-size:13px;text-align:start;transition:background .12s}
 .watchrow:hover{background:var(--panel3)}
 .watchrow.active{background:var(--blue-tint)}
-.watchrow .wsym{font-weight:600;color:var(--bright);white-space:nowrap}
+.watchrow .wsym{font-weight:600;color:var(--bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.watchrow .wprice{flex-shrink:0}
 .watchrow .wprice{font-variant-numeric:tabular-nums}
 .watchrow .wchg{font-variant-numeric:tabular-nums;font-size:12px;min-width:58px;text-align:end}
 .watchnote{padding:8px 12px;font-size:11px;margin:0}
@@ -374,7 +444,7 @@ body:has(.tvdialog:not([hidden])),body.dialog-open{overflow:hidden}
 .indrow{border-bottom:1px solid rgba(255,255,255,.04);padding:4px 0}
 .indhead{display:flex;align-items:center;gap:9px;color:var(--bright);
   font-size:14.5px;cursor:pointer;min-height:44px}
-.indhead input{width:20px;height:20px;accent-color:var(--blue)}
+.indhead input{width:24px;height:24px;accent-color:var(--blue);flex-shrink:0}
 .indopts{display:flex;gap:14px;flex-wrap:wrap;padding:4px 28px 8px}
 .indopts label{flex-direction:row;align-items:center;gap:6px;min-height:44px}
 .indopts input[type=color]{width:44px;height:44px;border:1px solid var(--line2);
@@ -385,7 +455,16 @@ body:has(.tvdialog:not([hidden])),body.dialog-open{overflow:hidden}
 .setrow>span{flex:1 1 140px;overflow-wrap:anywhere}
 .setrow input[type=color]{width:48px;height:44px;border:1px solid var(--line2);
   border-radius:6px;background:var(--panel2);padding:2px;cursor:pointer}
-.setrow input[type=checkbox]{width:22px;height:22px;accent-color:var(--blue);cursor:pointer}
+.setrow input[type=checkbox]{width:26px;height:26px;accent-color:var(--blue);cursor:pointer;flex-shrink:0}
+.setrow-check{min-height:48px;cursor:pointer;flex-direction:row}
+.setrow-check:active{background:var(--panel3)}
+.tvdialog-headbtns{display:inline-flex;gap:2px}
+.tvdialog.peek{background:transparent;pointer-events:none;align-items:flex-end}
+.tvdialog.peek .tvdialog-box{pointer-events:auto}
+.tvdialog.peek .tvdialog-body{display:none}
+.indhint{color:#ffb4ae;font-size:12.5px;padding:2px 28px 8px}
+.indnote{padding:2px 28px 8px;font-size:12px}
+.indempty{text-align:center;padding:18px 8px}
 .tvtoast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:95;
   background:var(--panel3);color:var(--bright);border:1px solid var(--line2);border-radius:8px;
   padding:12px 20px;font-size:14.5px;box-shadow:0 12px 40px rgba(0,0,0,.55);
@@ -424,6 +503,8 @@ body.chart-immersive .autopanel .decision,.chartwrap:fullscreen .autopanel .deci
   padding:5px;box-shadow:0 10px 34px rgba(0,0,0,.55);
   max-width:calc(100vw - 16px);box-sizing:border-box}
 .immersivebar[hidden]{display:none}
+body.chart-immersive .drawprompt,.chartwrap:fullscreen .drawprompt{
+  top:calc(66px + env(safe-area-inset-top,0px))!important}
 .immbtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;border-radius:8px;
   border:1px solid var(--line2);background:var(--panel3);color:var(--bright);
   font-size:14px;font-weight:700;cursor:pointer;padding:8px 12px;
@@ -464,23 +545,38 @@ body.chart-immersive .autopanel .decision,.chartwrap:fullscreen .autopanel .deci
   .controls::-webkit-scrollbar{display:none}
   .controls label{flex:0 0 auto}
   .controls label>span{display:none}
-  #marketSel{max-width:150px;font-size:16px}
-  .marketsearch{flex:0 0 118px;width:118px}
+  #marketSel{max-width:132px;font-size:16px}
+  .marketsearch{flex:0 0 104px;width:104px}
+  .controls .price{order:3}
+  .controls .badge{order:4}
   #loadBtn{display:none}
   .badge{flex-shrink:0}
   .liveclock{display:none}
   .price{font-size:15px}
-  .tvtoolbar{padding:6px}
-  .autobtn{padding:9px 12px;font-size:13.5px}
+  .tvtoolbar{padding:6px;gap:6px}
+  .autobtn{padding:9px 10px;font-size:13px;max-width:112px;overflow:hidden;text-overflow:ellipsis}
+  .toolgroup{overflow:visible}
   .toolgroup button{padding:8px}
+  .toolgroup .btnlabel{display:none}
+  .toolgroup #indBtn .btnlabel{display:inline}
+  .toolgroup select{max-width:88px;padding:6px 4px}
+  .toolmore{display:inline-flex}
+  .toolmore .btnlabel{font-size:12px;font-weight:600}
   /* cap chart so bottom TF bar also fits the first 640px viewport:
      chrome above chart ~275px + chart + TF bar 53px <= 100dvh */
-  #tvwrap{height:min(54dvh,calc(100dvh - 328px));min-height:300px}
+  #tvwrap{height:min(54dvh,calc(100dvh - 328px - var(--paneTotal,0px)));min-height:300px}
+  body[data-panes="1"] #tvwrap,body[data-panes="2"] #tvwrap{min-height:150px}
+  #rsipane,#macdpane{height:72px}
   #tvLegend{font-size:10.5px;max-width:calc(100% - 84px)}
   .fsbig{width:46px;height:46px;bottom:34px;left:8px}
-  .drawrail{width:50px;padding:5px 2px}
+  /* Phone rail: 6 primary buttons, ALL visible in the 312px chart height
+     (6x47 + gaps + padding = 300px) — no precision scrolling. Everything
+     else is in the flyout behind ⋯ المزيد (chart.js moves the nodes). */
+  .drawrail{display:flex;flex-direction:column;width:50px;padding:5px 2px;overflow:visible}
   .drawrail button{width:44px;min-height:47px;font-size:15px}
-  .watchpanel{position:absolute;inset-inline-end:0;top:0;bottom:0;z-index:11;
+  .drawrail .railmore{display:flex}
+  .drawrail .rail-extra{display:none}
+  .watchpanel{position:absolute;right:0;top:0;bottom:0;z-index:11;
     width:min(250px,82vw);box-shadow:-12px 0 34px rgba(0,0,0,.5)}
   .chartrow{position:relative}
   .autopanel{margin:8px;padding:11px}
@@ -495,13 +591,15 @@ body.chart-immersive .autopanel .decision,.chartwrap:fullscreen .autopanel .deci
   .toolschev{color:var(--muted);transition:transform .2s var(--ease)}
   .tools:has(#toolsToggle:checked) .toolschev{transform:rotate(180deg)}
   .toolsbody{display:none;padding:0 12px 12px}
-  .tools:has(#toolsToggle:checked) .toolsbody{display:block}
+  .tools:has(#toolsToggle:checked) .toolsbody{display:block;max-height:72dvh;
+    overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+    scrollbar-color:var(--line2) transparent}
   /* alert rows + tables wrap at 360px */
   #alertList td,#alertLog td{white-space:normal;overflow-wrap:anywhere}
   .tbl th,.tbl td{padding:8px 7px}
   .tvdialog{padding:10px;align-items:flex-end}
   .tvdialog-box{max-height:88dvh}
-  .immersivebar{width:calc(100vw - 16px)}
+  .immersivebar{width:calc(100% - 16px)}
   .immbtn{padding:8px 10px}
   .immbtn .btnlabel{font-size:12px}
 }

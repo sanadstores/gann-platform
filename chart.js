@@ -7,16 +7,17 @@
    only — this layer never invents a candle.
    v9 (Khaled: «عاوزه نفس شارت TradingView»): hollow/Heikin-Ashi/bars chart
    types, full drawing set (trend/ray/extended/h-line/h-ray/v-line/channel/
-   rectangle/Fib retracement+extension/text/measure) with selection, endpoint
+   rectangle/Fib retracement+extension/measure) with selection, endpoint
    dragging, magnet snap, lock/hide, undo/redo; indicator settings (period/
    color/width); chart settings (colors, grid, scale side, log/% modes,
    crosshair mode); bar-close countdown on the price axis.
    v12: TradingView interaction model — future whitespace bars so Gann
    fans/PTS/square projections live beyond the last candle, drag-to-draw
    AND tap-tap with an on-screen point prompt, return-to-cursor after a
-   drawing (eraser included), pinch always wins over a grabbed drawing,
-   locked drawings never swallow pan, rect/channel/measure grab by their
-   border only, correct Heikin-Ashi live tick, MACD signal seeded from the
+   drawing (eraser stays active until the tool changes, TradingView-style),
+   pinch always wins over a grabbed drawing and zooms even when the first
+   finger already moved, locked drawings never swallow pan, rect/channel/
+   measure grab by border or interior, correct Heikin-Ashi live tick, MACD signal seeded from the
    first real MACD value, markers (with size) on every chart type, and a
    single-rAF overlay with cached DOM nodes + incremental indicator ticks.
    Drawings/tools are anchored in (time, price) data coordinates only —
@@ -62,7 +63,7 @@
       leftPriceScale: { borderColor: '#2a2e39', scaleMargins: { top: 0.08, bottom: 0.08 }, visible: cfg.scaleSide === 'left', mode: cfg.scaleMode },
       // rightOffset + the whitespace future series (below) give Gann
       // projections real timescale room beyond the last candle.
-      timeScale: { borderColor: '#2a2e39', timeVisible: true, secondsVisible: false, rightOffset: 12, barSpacing: 8, minBarSpacing: 0.5 },
+      timeScale: { borderColor: '#2a2e39', timeVisible: true, secondsVisible: false, rightOffset: 12, barSpacing: 8, minBarSpacing: 0.2 },
       handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true },
       handleScale: {
         axisPressedMouseMove: { time: true, price: true },
@@ -70,6 +71,11 @@
         mouseWheel: true, pinch: true,
       },
       kineticScroll: { touch: true, mouse: true },
+      // Crosshair tracking (LWC long-tap at 240ms) must END on touch
+      // release (exitMode 0 = OnTouchEnd). The default OnNextTap left the
+      // chart in tracking after a hold-to-aim tap, so the next pan drag
+      // only moved the crosshair — on a phone that reads as "chart stuck".
+      trackingMode: { exitMode: 0 },
       localization: { locale: 'ar-EG' },
     };
   }
@@ -98,12 +104,12 @@
     ema50:  { period: 50,  color: '#4da3ff', width: 1 },
     ema200: { period: 200, color: '#b07fe5', width: 2 },
     sma20:  { period: 20,  color: '#26a69a', width: 1 },
-    sma50:  { period: 50,  color: '#e8eaf2', width: 1 },
-    bb:     { period: 20,  mult: 2, color: '#4da3ff', width: 1 },
+    sma50:  { period: 50,  color: '#26c6da', width: 1 },
+    bb:     { period: 20,  mult: 2, color: '#7986cb', width: 1 },
     vwap:   { color: '#ff8a65', width: 2 },
-    volume: {},
+    volume: { opacity: 0.45 },
     rsi:    { period: 14,  color: '#b07fe5', width: 1.5 },
-    macd:   { fast: 12, slow: 26, signal: 9 },
+    macd:   { fast: 12, slow: 26, signal: 9, color: '#4da3ff', width: 1.5 },
   };
   let indCfg = JSON.parse(JSON.stringify(IND_DEF));
   try {
@@ -111,6 +117,26 @@
     for (const k in saved) if (indCfg[k]) Object.assign(indCfg[k], saved[k]);
     if (saved.__on) for (const k in saved.__on) if (k in ind) ind[k] = !!saved.__on[k];
   } catch (e) {}
+  // v13: EMA9/SMA50 and EMA50/BB shared default colours, so legend lines
+  // were indistinguishable. Migrate only the old DEFAULT values.
+  if (indCfg.sma50.color === '#e8eaf2') indCfg.sma50.color = '#26c6da';
+  if (indCfg.bb.color === '#4da3ff') indCfg.bb.color = '#7986cb';
+  if (indCfg.volume.opacity == null) indCfg.volume.opacity = 0.45;
+  if (!indCfg.macd.color) indCfg.macd.color = '#4da3ff';
+  if (!indCfg.macd.width) indCfg.macd.width = 1.5;
+  /* RSI/MACD pane heights: phone default 72px (chart shrinks to keep the
+     TF bar in the first viewport), desktop 110px; user drag-resize and
+     close buttons live in ensurePaneChrome(). Persisted per pane. */
+  let paneHeights = { rsi: 0, macd: 0 };
+  try { Object.assign(paneHeights, JSON.parse(localStorage.getItem('gannPaneH') || '{}')); } catch (e) {}
+  function paneHeight(name) {
+    const saved = paneHeights[name];
+    if (saved >= 56 && saved <= 240) return saved;
+    return (window.innerWidth || 900) <= 640 ? 72 : 110;
+  }
+  function savePaneHeights() { try { localStorage.setItem('gannPaneH', JSON.stringify(paneHeights)); } catch (e) {} }
+  /* Last computed indicator arrays, for the TV-style legend values. */
+  let indValues = {};
   function saveIndCfg() {
     try {
       const out = JSON.parse(JSON.stringify(indCfg)); out.__on = Object.assign({}, ind);
@@ -124,7 +150,10 @@
   let tfMs = 86400000;
 
   /* ---------- drawings state ---------- */
-  const TOOL_POINTS = { trend: 2, ray: 2, extline: 2, hline: 1, hray: 1, vline: 1, channel: 3, rect: 2, fib: 2, fibext: 3, text: 1, measure: 2 };
+  const TOOL_POINTS = { trend: 2, ray: 2, extline: 2, hline: 1, hray: 1, vline: 1, channel: 3, rect: 2, fib: 2, fibext: 3, measure: 2 };
+  const TOOL_NAMES = { trend: 'خط اتجاه', ray: 'شعاع', extline: 'خط ممتد', hline: 'خط أفقي',
+    hray: 'شعاع أفقي', vline: 'خط عمودي', channel: 'قناة متوازية', rect: 'مستطيل',
+    fib: 'فيبوناتشي', fibext: 'امتداد فيبوناتشي', measure: 'قياس', eraser: 'ممحاة' };
   let tool = 'cursor';
   /* A corrupt/hand-edited drawing must never throw per overlay frame:
      keep only drawings with a known type and finite anchors. */
@@ -133,7 +162,15 @@
     if (!Array.isArray(list)) return [];
     return list.filter(d => d && typeof d === 'object' && (d.type in TOOL_POINTS) && validAnchor(d.p1) &&
       (TOOL_POINTS[d.type] < 2 || validAnchor(d.p2)) &&
-      (TOOL_POINTS[d.type] < 3 || validAnchor(d.p3)));
+      (TOOL_POINTS[d.type] < 3 || validAnchor(d.p3)))
+      .map(d => {
+        // Heal pre-fix saves: body drags stored fractional-ms anchor times
+        // (and the old renderer collapsed those to x=0). The stored data
+        // position was always the user's intended one — round to whole ms
+        // and let the interpolating renderer (logicalX) place it exactly.
+        for (const k of ['p1', 'p2', 'p3']) if (d[k]) d[k] = { time: Math.round(d[k].time), price: d[k].price };
+        return d;
+      });
   }
   let drawings = [];
   try { drawings = sanitizeDrawings(JSON.parse(localStorage.getItem('gannDrawings') || '[]')); } catch (e) { drawings = []; }
@@ -147,6 +184,7 @@
   let drawGesture = null;      // press-drag-release drawing in progress
   const activePointers = new Map(); // pointerId -> {x,y,type} (pinch guard)
   let pinchActive = false, suppressTapUntil = 0, lastHandledTap = null;
+  let ownPinch = null; // chart.js-owned pinch (first finger had moved)
   let syncing = false;
   let lastIndCalc = 0, indTrailTimer = null, indStateKey = '', indStateLen = -1, indStateTime = 0;
   let symbolKey = '';          // drawings are per-market (TradingView behaviour)
@@ -161,13 +199,14 @@
     undoStack.push(JSON.stringify(drawings));
     if (undoStack.length > 60) undoStack.shift();
     redoStack = [];
+    syncRailChrome();
     if (opts.onDrawingsChange) opts.onDrawingsChange();
   }
   function undo() {
     if (!undoStack.length) return false;
     redoStack.push(JSON.stringify(drawings));
     drawings = sanitizeDrawings(JSON.parse(undoStack.pop()));
-    selectedId = null; saveDrawings(); requestOverlay(); notifySelection();
+    selectedId = null; saveDrawings(); requestOverlay(); notifySelection(); syncRailChrome();
     if (opts.onDrawingsChange) opts.onDrawingsChange();
     return true;
   }
@@ -175,7 +214,7 @@
     if (!redoStack.length) return false;
     undoStack.push(JSON.stringify(drawings));
     drawings = sanitizeDrawings(JSON.parse(redoStack.pop()));
-    selectedId = null; saveDrawings(); requestOverlay(); notifySelection();
+    selectedId = null; saveDrawings(); requestOverlay(); notifySelection(); syncRailChrome();
     if (opts.onDrawingsChange) opts.onDrawingsChange();
     return true;
   }
@@ -333,7 +372,16 @@
       ? { time: sec(candles[i].t), value: arr[i] } : { time: sec(candles[i].t) };
   }
   function refreshIndicators(force) {
-    if (!chart || !candles.length) return;
+    if (!chart) return;
+    if (!candles.length) {
+      // Market/TF load (or load failure): never leave the previous
+      // market's indicator lines/panes on screen. Indicator ON-state is
+      // kept; series are rebuilt when candles arrive (setCandles).
+      for (const name in indSeries) dropSeries(name);
+      indValues = {}; lastRsiArr = null; lastMacdArr = null;
+      refreshPanes(false);
+      return;
+    }
     const now = Date.now();
     if (!force && now - lastIndCalc < 120) {
       if (!indTrailTimer) indTrailTimer = setTimeout(() => { indTrailTimer = null; refreshIndicators(false); }, 130);
@@ -360,9 +408,10 @@
         const existed = !!indSeries[name];
         const s = ensureLine(name, { color: indCfg[name].color, lineWidth: indCfg[name].width });
         const arr = calc();
+        indValues[name] = arr;
         if (incremental && existed) { try { s.update(lastPoint(arr)); } catch (e) { s.setData(toLineData(arr)); } }
         else s.setData(toLineData(arr));
-      } else dropSeries(name);
+      } else { dropSeries(name); delete indValues[name]; }
     }
     if (ind.bb) {
       const per = indCfg.bb.period, mult = indCfg.bb.mult;
@@ -377,6 +426,7 @@
         chart.addLineSeries({ lineStyle: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }),
         chart.addLineSeries({ priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }),
       ];
+      indValues.bb = { up: up, mid: mid, dn: dn };
       const bc = indCfg.bb.color;
       indSeries.bb[0].applyOptions({ color: bc, lineWidth: indCfg.bb.width });
       indSeries.bb[1].applyOptions({ color: bc, lineWidth: indCfg.bb.width });
@@ -390,10 +440,14 @@
       } else {
         indSeries.bb[0].setData(toLineData(up)); indSeries.bb[1].setData(toLineData(mid)); indSeries.bb[2].setData(toLineData(dn));
       }
-    } else dropSeries('bb');
+    } else { dropSeries('bb'); delete indValues.bb; }
     if (volSeries && volSeries._vis !== !!ind.volume) { volSeries._vis = !!ind.volume; volSeries.applyOptions({ visible: !!ind.volume }); }
+    if (force && volSeries) volSeries.setData(volData()); // volume opacity cfg
     indStateKey = key; indStateLen = candles.length; indStateTime = lastT;
     refreshPanes(incremental);
+    // Legend AFTER panes: RSI/MACD values come from refreshPanes, writing
+    // the legend before it showed stale/— pane values for one cycle.
+    updateLegend(candles[candles.length - 1]);
   }
 
   /* ---------- RSI / MACD panes (synced sub-charts) ---------- */
@@ -424,40 +478,63 @@
     // Cached pane boxes; style written only when it actually changes.
     if (!rsiBoxEl) rsiBoxEl = document.getElementById('rsipane');
     if (!macdBoxEl) macdBoxEl = document.getElementById('macdpane');
-    const rd = ind.rsi ? 'block' : 'none', md = ind.macd ? 'block' : 'none';
+    const rd = (ind.rsi && candles.length) ? 'block' : 'none';
+    const md = (ind.macd && candles.length) ? 'block' : 'none';
     if (rsiBoxEl && rsiBoxEl.style.display !== rd) rsiBoxEl.style.display = rd;
     if (macdBoxEl && macdBoxEl.style.display !== md) macdBoxEl.style.display = md;
+    const paneCount = (rd === 'block' ? 1 : 0) + (md === 'block' ? 1 : 0);
+    const paneTotal = (rd === 'block' ? paneHeight('rsi') : 0) + (md === 'block' ? paneHeight('macd') : 0);
+    if (document.body) {
+      document.body.dataset.panes = String(paneCount);
+      document.body.style.setProperty('--paneTotal', paneTotal + 'px');
+    }
+    if (rsiBoxEl) rsiBoxEl.style.height = paneHeight('rsi') + 'px';
+    if (macdBoxEl) macdBoxEl.style.height = paneHeight('macd') + 'px';
+    ensurePaneChrome();
     if (ind.rsi && candles.length) {
       if (!rsiChart) {
-        rsiChart = makePane('rsipane', 110);
+        rsiChart = makePane('rsipane', paneHeight('rsi'));
         if (rsiChart) {
           rsiFuture = paneFuture(rsiChart);
           rsiSeries = rsiChart.addLineSeries({ priceLineVisible: false, lastValueVisible: true,
             autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) });
           for (const lv of [30, 50, 70]) rsiSeries.createPriceLine({ price: lv, color: 'rgba(117,134,150,.5)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '' });
+          subscribePaneCrosshair(rsiChart);
         }
       }
       if (rsiSeries) {
         const ok = indCfg.rsi.color + '|' + indCfg.rsi.width;
         if (rsiSeries._optKey !== ok) { rsiSeries._optKey = ok; rsiSeries.applyOptions({ color: indCfg.rsi.color, lineWidth: indCfg.rsi.width }); }
         lastRsiArr = rsiArr(candles, indCfg.rsi.period);
+        indValues.rsi = lastRsiArr;
+        setPaneLabel('rsipane', 'RSI ' + indCfg.rsi.period, lastRsiArr[candles.length - 1], 1);
         if (incremental) { try { rsiSeries.update(lastPoint(lastRsiArr)); } catch (e) { rsiSeries.setData(toLineData(lastRsiArr)); } }
         else { rsiSeries.setData(toLineData(lastRsiArr)); resizePanes(); syncPane(rsiChart); }
       }
     }
     if (ind.macd && candles.length) {
       if (!macdChart) {
-        macdChart = makePane('macdpane', 110);
+        macdChart = makePane('macdpane', paneHeight('macd'));
         if (macdChart) {
           macdFuture = paneFuture(macdChart);
           macdHist = macdChart.addHistogramSeries({ priceLineVisible: false, lastValueVisible: false });
           macdLine = macdChart.addLineSeries({ color: '#4da3ff', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: true });
           macdSignal = macdChart.addLineSeries({ color: '#ff8a65', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false });
+          subscribePaneCrosshair(macdChart);
         }
       }
       if (macdLine) {
         const m = macdArr(candles.map(c => c.c), indCfg.macd.fast, indCfg.macd.slow, indCfg.macd.signal);
         lastMacdArr = m.macd;
+        indValues.macd = m;
+        const mk = (indCfg.macd.color || '#4da3ff') + '|' + (indCfg.macd.width || 1.5);
+        if (macdLine._optKey !== mk) {
+          macdLine._optKey = mk;
+          macdLine.applyOptions({ color: indCfg.macd.color || '#4da3ff', lineWidth: indCfg.macd.width || 1.5 });
+          if (macdSignal) macdSignal.applyOptions({ lineWidth: indCfg.macd.width || 1.5 });
+        }
+        setPaneLabel('macdpane', 'MACD ' + indCfg.macd.fast + ',' + indCfg.macd.slow + ',' + indCfg.macd.signal,
+          m.macd[candles.length - 1], null);
         const histPt = i => (m.hist[i] != null)
           ? { time: sec(candles[i].t), value: m.hist[i], color: m.hist[i] >= 0 ? 'rgba(38,166,154,.65)' : 'rgba(239,83,80,.65)' }
           : { time: sec(candles[i].t) };
@@ -477,31 +554,128 @@
   }
   function resizePanes() {
     const w = el ? el.clientWidth : 800;
-    if (rsiChart) rsiChart.resize(w, 110);
-    if (macdChart) macdChart.resize(w, 110);
+    if (rsiChart) rsiChart.resize(w, paneHeight('rsi'));
+    if (macdChart) macdChart.resize(w, paneHeight('macd'));
+    if (rsiBoxEl) rsiBoxEl.style.height = paneHeight('rsi') + 'px';
+    if (macdBoxEl) macdBoxEl.style.height = paneHeight('macd') + 'px';
+  }
+  function setPaneLabel(boxId, name, value, digits) {
+    const box = document.getElementById(boxId);
+    const lab = box && box.querySelector('.panelabel');
+    if (!lab) return;
+    const v = (value == null || !isFinite(value)) ? '—'
+      : (digits != null ? value.toFixed(digits) : fmtP(value));
+    const text = name + ' · ' + v;
+    if (lab.textContent !== text) lab.textContent = text;
+  }
+  /* Pane -> main crosshair back-sync: touching a pane moves the main
+     crosshair + legend to that bar (sync was main->pane only). */
+  function subscribePaneCrosshair(pane) {
+    if (!pane || !pane.subscribeCrosshairMove) return;
+    pane.subscribeCrosshairMove(param => {
+      if (syncing || !param || param.time == null || !candles.length) return;
+      const c = byTime.get(param.time);
+      if (!c) return;
+      let lo = 0, hi = candles.length - 1, idx = hi;
+      while (lo <= hi) { const m = (lo + hi) >> 1; if (sec(candles[m].t) === param.time) { idx = m; break; } if (sec(candles[m].t) < param.time) lo = m + 1; else hi = m - 1; }
+      syncing = true;
+      try { chart.setCrosshairPosition(c.c, param.time, candleSeries); } catch (e) {}
+      syncing = false;
+      updateLegend(c, idx);
+    });
+  }
+  /* Pane chrome: close ✕ (turns the indicator off, app syncs its
+     checkboxes via opts.onIndicatorClose / CustomEvent) + a drag handle
+     on the top edge to resize the pane. DOM chrome, never plot text. */
+  function ensurePaneChrome() {
+    for (const [boxId, name] of [['rsipane', 'rsi'], ['macdpane', 'macd']]) {
+      const box = document.getElementById(boxId);
+      if (!box || box.querySelector('.paneclose')) continue;
+      const close = document.createElement('button');
+      close.type = 'button'; close.className = 'paneclose'; close.textContent = '✕';
+      close.setAttribute('aria-label', 'إغلاق لوحة ' + name.toUpperCase() + ' · Close ' + name.toUpperCase() + ' pane');
+      close.addEventListener('click', () => {
+        ind[name] = false; saveIndCfg(); refreshIndicators(true);
+        updateLegend(candles[candles.length - 1]);
+        if (opts.onIndicatorClose) { try { opts.onIndicatorClose(name); } catch (e) {} }
+        try { document.dispatchEvent(new CustomEvent('gann-indicator-close', { detail: { name: name } })); } catch (e) {}
+      });
+      box.appendChild(close);
+      const handle = document.createElement('div');
+      handle.className = 'paneresize';
+      handle.setAttribute('role', 'separator');
+      handle.setAttribute('aria-label', 'تغيير ارتفاع اللوحة · Resize pane');
+      handle.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        const startY = e.clientY, startH = paneHeight(name);
+        const move = ev => {
+          paneHeights[name] = Math.max(56, Math.min(240, Math.round(startH + (ev.clientY - startY))));
+          resizePanes(); refreshPanes(false);
+        };
+        const up = () => {
+          window.removeEventListener('pointermove', move);
+          window.removeEventListener('pointerup', up);
+          savePaneHeights(); refreshPanes(false); requestOverlay();
+        };
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', up);
+      });
+      box.appendChild(handle);
+    }
   }
 
   /* ---------- overlay canvas (Gann tools + drawings) ---------- */
+  /* LWC 4.2.3 logicalToCoordinate() returns 0 for ANY non-integer logical
+     (bundle: if(!isInteger(t)) return 0). Passing a fractional logical —
+     which every body-dragged anchor becomes, since the drag shifts time
+     continuously — collapsed the drawing to x=0 (the left edge) and saved
+     that way. NEVER hand LWC a fractional logical: interpolate linearly
+     between the two neighbouring INTEGER logical coordinates instead.
+     This is the single funnel for fractional logicals (xTimeCoord,
+     helpers.x, fan geometry via H.x). */
+  function logicalX(i) {
+    if (!chart || !isFinite(i)) return -9999;
+    const ts = chart.timeScale();
+    const lo = Math.floor(i), frac = i - lo;
+    const xLo = ts.logicalToCoordinate(lo);
+    if (frac === 0) return xLo == null ? -9999 : xLo;
+    const xHi = ts.logicalToCoordinate(lo + 1);
+    if (xLo == null && xHi == null) return -9999;
+    if (xLo == null) return xHi;
+    if (xHi == null) return xLo;
+    return xLo + frac * (xHi - xLo);
+  }
+  /* Exact inverse of logicalX: fractional logical under pixel px, from the
+     linear mapping of two integer logicals near the visible left edge.
+     (LWC coordinateToLogical is ceil() — up to a whole bar right of the
+     finger; anchors now plant where the finger actually is.) */
+  function logicalAtX(px) {
+    if (!chart) return null;
+    const r = chart.timeScale().getVisibleLogicalRange();
+    const base = r ? Math.floor(r.from) : 0;
+    const x0 = logicalX(base), x1 = logicalX(base + 1);
+    if (x0 === -9999 || x1 === -9999 || x1 === x0) {
+      const v = chart.timeScale().coordinateToLogical
+        ? chart.timeScale().coordinateToLogical(px) : null;
+      return v == null ? null : v;
+    }
+    return base + (px - x0) / (x1 - x0);
+  }
   function xTimeCoord(ms) {
     const ts = chart.timeScale();
     const direct = ts.timeToCoordinate(sec(ms));
     if (direct != null) return direct;
     if (!candles.length) return -9999;
     let lo = 0, hi = candles.length - 1;
-    if (ms <= candles[0].t) {
-      const v = ts.logicalToCoordinate((ms - candles[0].t) / barStepMs());
-      return v == null ? -9999 : v;
-    }
+    if (ms <= candles[0].t) return logicalX((ms - candles[0].t) / barStepMs());
     if (ms >= candles[hi].t) {
       // Future-dated overlays (PTS crossings, astro events, square/fan
       // projections) extrapolate at the true bar step into the whitespace.
-      const v = ts.logicalToCoordinate(hi + (ms - candles[hi].t) / barStepMs());
-      return v == null ? -9999 : v;
+      return logicalX(hi + (ms - candles[hi].t) / barStepMs());
     }
     while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (candles[mid].t <= ms) lo = mid; else hi = mid; }
     const frac = (ms - candles[lo].t) / Math.max(1, candles[hi].t - candles[lo].t);
-    const v = ts.logicalToCoordinate(lo + frac);
-    return v == null ? -9999 : v;
+    return logicalX(lo + frac);
   }
   let scaleWidthCache = null;
   function scaleWidths() {
@@ -534,7 +708,7 @@
     const H = {
       w: el.clientWidth, h: el.clientHeight,
       plotX: sw.lw, plotW: el.clientWidth - sw.lw - sw.rw, plotH: el.clientHeight - 26,
-      x: i => { const v = ts.logicalToCoordinate(i); return v == null ? -9999 : v; },
+      x: logicalX, // interpolates fractional indices (see logicalX)
       xTime: xTimeCoord,
       y: p => { const v = candleSeries.priceToCoordinate(p); return v == null ? -9999 : v; },
       visible: () => ts.getVisibleLogicalRange(),
@@ -574,7 +748,7 @@
   }
   function drawOverlay() {
     if (!chart || !octx) return;
-    const w = el.clientWidth, h = el.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = el.clientWidth, h = el.clientHeight, dpr = Math.min(3, window.devicePixelRatio || 1);
     if (overlay.width !== Math.round(w * dpr) || overlay.height !== Math.round(h * dpr)) {
       overlay.width = Math.round(w * dpr); overlay.height = Math.round(h * dpr);
     }
@@ -583,7 +757,18 @@
     const H = helpers();
     octx.save();
     octx.beginPath(); octx.rect(H.plotX, 0, H.plotW, H.plotH); octx.clip();
-    if (painter && candles.length) { try { painter(octx, H); } catch (e) {} }
+    if (painter && candles.length) {
+      try { painter(octx, H); } catch (e) {
+        // Surface, never swallow (per-tool isolation lives in the app
+        // painter; this is the last-resort net). Throttled: a painter
+        // that throws every frame must not flood the console.
+        const nowMs = Date.now();
+        if (nowMs - (drawOverlay._errAt || 0) > 5000) {
+          drawOverlay._errAt = nowMs;
+          if (window.console && console.error) console.error('[gann] overlay painter failed:', e);
+        }
+      }
+    }
     drawDrawings(H);
     octx.restore();
     lastSig = overlaySig();
@@ -763,13 +948,25 @@
     return Math.hypot(px - (a.x + tt * dx), py - (a.y + tt * dy));
   }
   /* Hit test: returns {d, part, dist, locked} — part p1/p2/p3 or 'body'.
-     Generous where it helps (anchors 30px, trend/ray/channel rails and
-     rect borders 26px, selected 34px), tight where a fat band would block
-     the chart (full-width h/v lines and Fib levels 16px), and rect /
-     channel / measure interiors NEVER grab — border/rails only, so pan
-     and pinch keep the middle of the chart. opts.skipLocked finds the
-     draggable drawing under a locked one. */
-  const HIT_ANCHOR = 30, HIT_BODY = 26, HIT_SELECTED = 34, HIT_LINE = 16;
+     Generous where it helps (anchors 30px, bodies/borders/rails 26px,
+     full-width h/v lines and Fib levels 24px — a fingertip contact patch
+     is ~40px, the old 16px band was unhittable on a phone), selected
+     drawings get a wider band. Scoring is distance-true: an endpoint only
+     beats a body when the finger is genuinely nearer the endpoint (small
+     bonus inside 14px for precise handle grabs). Rect/channel/measure
+     INTERIORS grab too (TradingView behaviour) but at a fixed low
+     priority score, so borders, anchors and nearer drawings win first.
+     opts.skipLocked finds the draggable drawing under a locked one. */
+  const HIT_ANCHOR = 30, HIT_BODY = 26, HIT_SELECTED = 34, HIT_LINE = 24;
+  const HIT_INTERIOR_SCORE = 20; // interior grabs, but loses to any real edge/anchor hit
+  function pointInPoly(px, py, pts) {
+    let inside = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const xi = pts[i].x, yi = pts[i].y, xj = pts[j].x, yj = pts[j].y;
+      if (((yi > py) !== (yj > py)) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
   function isLocked(d) { return !!(d && (d.locked || drawState.lockAll)); }
   function hitTest(px, py, tolScale, opts) {
     if (drawState.hideAll) return null;
@@ -784,20 +981,23 @@
       if (skipLocked && isLocked(d)) continue;
       const selBoost = d.id === selectedId ? HIT_SELECTED - HIT_BODY : 0;
       const a = ptXY(H, d.p1), b = d.p2 ? ptXY(H, d.p2) : null, c3 = d.p3 ? ptXY(H, d.p3) : null;
+      const zBias = (drawings.length - i) * 0.01; // later drawings sit on top
       for (const [part, p] of [['p1', a], ['p2', b], ['p3', c3]]) {
         if (!p) continue;
         const dd = Math.hypot(px - p.x, py - p.y);
         const tol = (HIT_ANCHOR + selBoost) * ts;
-        // anchor score discounted so endpoints beat bodies at similar distance
-        if (dd <= tol && dd * 0.6 < bestScore) { best = { d: d, part: part, dist: dd, locked: isLocked(d) }; bestScore = dd * 0.6; }
+        // Distance-true score; only a finger already ON the handle (<=14px)
+        // gets a small bonus. The old flat x0.6 discount made a grab 20px
+        // from the body / 25px from the endpoint stretch the endpoint.
+        const score = (dd <= 14 ? dd * 0.7 : dd) + zBias;
+        if (dd <= tol && score < bestScore) { best = { d: d, part: part, dist: dd, locked: isLocked(d) }; bestScore = score; }
       }
-      let dd = 999, lineTol = false;
+      let dd = 999, lineTol = false, interior = false;
       if (d.type === 'hline') { dd = Math.abs(py - a.y); lineTol = true; }
       else if (d.type === 'vline') { dd = Math.abs(px - a.x); lineTol = true; }
       else if (d.type === 'hray') { dd = px >= a.x - 8 ? Math.abs(py - a.y) : 999; lineTol = true; }
       else if (b) {
         if (d.type === 'rect' || d.type === 'measure') {
-          // Border only: the interior must stay free for pan/other drawings.
           const x1 = Math.min(a.x, b.x), x2 = Math.max(a.x, b.x);
           const y1 = Math.min(a.y, b.y), y2 = Math.max(a.y, b.y);
           dd = Math.min(
@@ -806,14 +1006,17 @@
             distToSeg(px, py, { x: x2, y: y2 }, { x: x1, y: y2 }),
             distToSeg(px, py, { x: x1, y: y2 }, { x: x1, y: y1 }));
           if (d.type === 'measure') dd = Math.min(dd, distToSeg(px, py, a, b));
+          // Interior is a natural grab target on a phone (TradingView moves
+          // the rect from inside); scored low so edges/anchors win.
+          interior = px >= x1 && px <= x2 && py >= y1 && py <= y2;
         } else if (d.type === 'channel') {
-          // The two rails + end caps only; channel interior pans freely.
           dd = distToSeg(px, py, a, b);
           if (c3) {
             const off = { x: c3.x - a.x, y: c3.y - a.y };
             const a2 = { x: a.x + off.x, y: a.y + off.y }, b2 = { x: b.x + off.x, y: b.y + off.y };
             dd = Math.min(dd, distToSeg(px, py, a2, b2),
               distToSeg(px, py, a, a2), distToSeg(px, py, b, b2));
+            interior = pointInPoly(px, py, [a, b, b2, a2]);
           }
         } else {
           dd = distToSeg(px, py, a, b);
@@ -837,7 +1040,11 @@
         }
       }
       const bodyTol = ((lineTol ? HIT_LINE : HIT_BODY) + selBoost) * ts;
-      if (dd <= bodyTol && dd < bestScore) { best = { d: d, part: 'body', dist: dd, locked: isLocked(d) }; bestScore = dd; }
+      const bodyScore = (interior && dd > bodyTol ? HIT_INTERIOR_SCORE : dd) + zBias;
+      if ((dd <= bodyTol || interior) && bodyScore < bestScore) {
+        best = { d: d, part: 'body', dist: interior && dd > bodyTol ? HIT_INTERIOR_SCORE : dd, locked: isLocked(d) };
+        bestScore = bodyScore;
+      }
     }
     return best;
   }
@@ -845,6 +1052,10 @@
     if (!drawState.magnet || !candles.length || pt.time == null) return pt;
     let lo = 0, hi = candles.length - 1, idx = hi;
     while (lo <= hi) { const m = (lo + hi) >> 1; if (candles[m].t <= pt.time) { idx = m; lo = m + 1; } else hi = m - 1; }
+    // Nearest candle in time, not the floor candle: a finger just left of a
+    // candle must snap to THAT candle, not the previous one.
+    if (idx + 1 < candles.length &&
+        Math.abs(candles[idx + 1].t - pt.time) < Math.abs(pt.time - candles[idx].t)) idx++;
     const c = candles[idx];
     const H = helpers();
     let best = pt.price, bestD = 14;
@@ -884,9 +1095,51 @@
     measureText = '📏 ' + (dp >= 0 ? '+' : '') + fmtP(dp) + ' (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%) • ' + bars + ' bars';
     updateLegend(candles[candles.length - 1]);
   }
-  function updateLegend(c) {
+  function indicatorLegendHtml(idx) {
+    // TV-style indicator legend: name + live/crosshair value per active
+    // indicator, in the legend area (DOM) — zero text on the plot stays.
+    const parts = [];
+    const val = arr => {
+      const v = arr ? arr[idx] : null;
+      return (v == null || !isFinite(v)) ? '—' : fmtP(v);
+    };
+    const chip = (name, label, text) => {
+      const col = (indCfg[name] && indCfg[name].color) || '#d1d4dc';
+      parts.push('<span class="lg-ind" style="color:' + col + '">' + label + ' ' + text + '</span>');
+    };
+    for (const name of ['ema9', 'ema20', 'ema50', 'ema200', 'sma20', 'sma50']) {
+      if (ind[name]) chip(name, name.toUpperCase().replace(/(\d+)$/, ' $1') +
+        (indCfg[name].period !== IND_DEF[name].period ? '(' + indCfg[name].period + ')' : ''),
+        val(indValues[name]));
+    }
+    if (ind.bb) {
+      const b = indValues.bb || {};
+      chip('bb', 'BB ' + indCfg.bb.period + ',' + indCfg.bb.mult,
+        val(b.up) + ' / ' + val(b.mid) + ' / ' + val(b.dn));
+    }
+    if (ind.vwap) chip('vwap', 'VWAP', val(indValues.vwap));
+    if (ind.rsi) {
+      const v = indValues.rsi ? indValues.rsi[idx] : null;
+      chip('rsi', 'RSI ' + indCfg.rsi.period,
+        (v == null || !isFinite(v)) ? '—' : v.toFixed(1));
+    }
+    if (ind.macd) {
+      const m = indValues.macd || {};
+      chip('macd', 'MACD', val(m.macd) + ' / ' + val(m.signal));
+    }
+    return parts.length ? '<br>' + parts.join(' ') : '';
+  }
+  function updateLegend(c, idx) {
     if (!legendEl) return;
     if (!c) { if (lastLegendHtml !== '') { lastLegendHtml = ''; legendEl.innerHTML = ''; } return; }
+    if (idx == null || idx < 0 || idx >= candles.length) {
+      idx = candles.length - 1;
+      // Crosshair candle: find its index so indicator values follow it.
+      if (c !== candles[idx]) {
+        const found = candles.findIndex(x => x.t === c.t);
+        if (found >= 0) idx = found;
+      }
+    }
     const chg = c.o ? (c.c - c.o) / c.o * 100 : 0;
     const abs = c.c - c.o;
     const col = c.c >= c.o ? cfg.upColor : cfg.downColor;
@@ -903,6 +1156,7 @@
       ' <span class="lg-k">C</span> <span style="color:' + col + '">' + fmtP(c.c) + '</span>' +
       ' <span style="color:' + col + '">' + (abs >= 0 ? '+' : '') + fmtP(abs) + ' (' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%)</span>' +
       (c.v ? ' <span class="lg-k">Vol</span> <span>' + Number(c.v).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '</span>' : '') +
+      indicatorLegendHtml(idx) +
       (measureText ? '<br><span class="lg-measure">' + measureText + '</span>' : '');
     // Crosshair/tick storms re-ask for the same legend; write DOM once.
     if (html !== lastLegendHtml) { lastLegendHtml = html; legendEl.innerHTML = html; }
@@ -972,7 +1226,13 @@
     if (barSeries) barSeries.applyOptions({ upColor: cfg.upColor, downColor: cfg.downColor, priceScaleId: side, priceLineVisible: cfg.lastPriceLine });
     if (lineSeries) lineSeries.applyOptions({ priceScaleId: side, priceLineVisible: cfg.lastPriceLine });
     for (const name in indSeries) for (const s of indSeries[name]) { try { s.applyOptions({ priceScaleId: side }); } catch (e) {} }
-    for (const pane of [rsiChart, macdChart]) if (pane) pane.applyOptions({ layout: th.layout, grid: th.grid });
+    for (const pane of [rsiChart, macdChart]) if (pane) pane.applyOptions({
+      layout: th.layout, grid: th.grid,
+      rightPriceScale: { visible: side === 'right' },
+      leftPriceScale: { visible: side === 'left' },
+    });
+    for (const s of [rsiSeries, macdLine, macdSignal, macdHist])
+      if (s) { try { s.applyOptions({ priceScaleId: side }); } catch (e) {} }
     const wrap = document.getElementById('tvwrap');
     if (wrap) wrap.style.background = cfg.bg;
     updateLegend(candles[candles.length - 1]);
@@ -984,7 +1244,7 @@
     return candles.map(c => ({ time: sec(c.t), open: c.o, high: c.h, low: c.l, close: c.c }));
   }
   function volData() {
-    return candles.map(c => ({ time: sec(c.t), value: c.v || 0, color: c.c >= c.o ? 'rgba(38,166,154,.45)' : 'rgba(239,83,80,.45)' }));
+    return candles.map(c => ({ time: sec(c.t), value: c.v || 0, color: c.c >= c.o ? 'rgba(38,166,154,' + (indCfg.volume.opacity || 0.45) + ')' : 'rgba(239,83,80,' + (indCfg.volume.opacity || 0.45) + ')' }));
   }
   function pushMainData() {
     const isCandle = ['candles', 'hollow', 'heikin'].includes(chartType);
@@ -1016,8 +1276,28 @@
     }
     return out;
   }
+  /* Default visible width. On a phone plot (~210-240px) the old fixed
+     180 bars meant ~1.2px/bar: endpoints sat inside each other's touch
+     radius and precise drawing was impossible. Phone opens at 60-80 bars
+     (~3.2px/bar, TradingView-mobile-like); desktop keeps 180. */
+  function defaultViewWidth() {
+    const w = el ? el.clientWidth : 900;
+    if (w <= 480) {
+      const H = helpers();
+      return Math.max(60, Math.min(80, Math.round(H.plotW / 3.2)));
+    }
+    return 180;
+  }
   function setCandles(cs, o) {
     o = o || {};
+    // Capture the outgoing view BEFORE replacing data: a same-market TF
+    // switch must keep the user's zoom width, and if a drawing is selected
+    // (the user is working on it) the new view centres on it instead of
+    // stranding it hundreds of bars off-screen at the realtime edge.
+    const prevRange = (chart && candles.length) ? chart.timeScale().getVisibleLogicalRange() : null;
+    const prevWidth = prevRange ? prevRange.to - prevRange.from : 0;
+    const sel = drawings.find(d => d.id === selectedId &&
+      (!d.sym || !symbolKey || d.sym === symbolKey));
     candles = dedupeSecs((cs || []).slice());
     byTime = new Map(candles.map(c => [sec(c.t), c]));
     barStepCache = 0; indStateLen = -1;
@@ -1029,9 +1309,32 @@
     pushFutureWhitespace();
     if (o.fit !== false && candles.length) {
       const n = candles.length;
-      // ~20 future bars visible on open so fans/projections have room,
-      // TradingView-style, without squeezing the candles.
-      chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 160), to: n + 20 });
+      const phone = el && el.clientWidth <= 480;
+      const future = phone ? 8 : 20; // projection room, TradingView-style
+      let width = defaultViewWidth();
+      // Same-market reload/TF switch (selection or pending survived, or a
+      // sane user zoom exists): keep the width the user chose.
+      if (o.reset && prevWidth >= 20 && prevWidth <= 600 && (sel || pending.length)) {
+        width = Math.round(prevWidth);
+      }
+      let to = n - 1 + future;
+      const maxWidth = Math.max(40, Math.floor(helpers().plotW / 0.22));
+      width = Math.min(width, maxWidth);
+      if (sel && o.reset) {
+        // Centre on the selected drawing, widening only if its span needs it.
+        const idx = ['p1', 'p2', 'p3'].filter(k => sel[k])
+          .map(k => helpers().indexAtTime(sel[k].time));
+        if (idx.length) {
+          const loI = Math.min(...idx), hiI = Math.max(...idx);
+          width = Math.max(width, Math.min(maxWidth, Math.ceil((hiI - loI) * 1.7) + 16));
+          const centre = (loI + hiI) / 2;
+          to = centre + width / 2;
+          // Never centre so far back that the drawing hugs the right edge
+          // with no context, and never past the future whitespace.
+          to = Math.min(to, n - 1 + FUTURE_BARS);
+        }
+      }
+      chart.timeScale().setVisibleLogicalRange({ from: Math.max(-20, to - width), to: to });
     }
     updateLegend(candles[candles.length - 1]);
     refreshIndicators(true);
@@ -1088,7 +1391,7 @@
     } else if (chartType === 'bars' && barSeries) {
       barSeries.update({ time: sec(c.t), open: c.o, high: c.h, low: c.l, close: c.c });
     } else if (lineSeries) lineSeries.update({ time: sec(c.t), value: c.c });
-    volSeries.update({ time: sec(c.t), value: c.v || 0, color: c.c >= c.o ? 'rgba(38,166,154,.45)' : 'rgba(239,83,80,.45)' });
+    volSeries.update({ time: sec(c.t), value: c.v || 0, color: c.c >= c.o ? 'rgba(38,166,154,' + (indCfg.volume.opacity || 0.45) + ')' : 'rgba(239,83,80,' + (indCfg.volume.opacity || 0.45) + ')' });
     if (newBar) pushFutureWhitespace(); // roll the future window forward (bar close only, never per tick)
     updateLegend(candles[candles.length - 1]);
     refreshIndicators(trimmed);
@@ -1154,7 +1457,10 @@
     promptEl.id = 'tvDrawPrompt';
     promptEl.className = 'drawprompt';
     promptEl.setAttribute('role', 'status');
-    promptEl.style.cssText = 'position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:11;' +
+    // z-index 30 + immersive top offset (updatePrompt): the fullscreen
+    // immersive bar (z12, top:8, full width on phone) used to cover the
+    // prompt AND its cancel button completely.
+    promptEl.style.cssText = 'position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:30;' +
       'display:none;align-items:center;gap:10px;pointer-events:none;' +
       'background:rgba(30,34,45,.94);color:#d1d4dc;border:1px solid #363a45;border-radius:10px;' +
       'padding:6px 8px 6px 14px;font-size:13px;font-family:-apple-system,\'Segoe UI\',Tahoma,Arial,sans-serif;' +
@@ -1178,11 +1484,16 @@
     const box = ensurePrompt();
     if (!box) return;
     let text = '';
-    if (tool === 'eraser') text = 'انقر رسمًا لحذفه';
+    if (tool === 'eraser') text = 'ممحاة — انقر أو مرّر على رسم لحذفه';
     else if (tool !== 'cursor') {
       const n = Math.min(pending.length, (TOOL_POINTS[tool] || 2) - 1);
-      text = 'انقر النقطة ' + (POINT_WORDS[n] || POINT_WORDS[0]);
+      // Name the tool, not just the point: on a phone the active rail
+      // button may be in the flyout, the prompt is the visible evidence.
+      text = (TOOL_NAMES[tool] || tool) + ' — انقر النقطة ' + (POINT_WORDS[n] || POINT_WORDS[0]);
     }
+    const immersive = document.body && document.body.classList.contains('chart-immersive');
+    const top = immersive ? 'calc(66px + env(safe-area-inset-top,0px))' : '8px';
+    if (box.style.top !== top) box.style.top = top;
     if (text === promptSig) return;
     promptSig = text;
     if (!text) { box.style.display = 'none'; return; }
@@ -1199,7 +1510,7 @@
       toastEl.id = 'tvToast';
       toastEl.className = 'charttoast';
       toastEl.setAttribute('role', 'status');
-      toastEl.style.cssText = 'position:absolute;bottom:36px;left:50%;transform:translateX(-50%);z-index:12;' +
+      toastEl.style.cssText = 'position:absolute;bottom:36px;left:50%;transform:translateX(-50%);z-index:31;' +
         'background:rgba(30,34,45,.95);color:#d1d4dc;border:1px solid #363a45;border-radius:10px;' +
         'padding:10px 16px;font-size:13px;pointer-events:none;opacity:0;transition:opacity .25s;' +
         'font-family:-apple-system,\'Segoe UI\',Tahoma,Arial,sans-serif;white-space:nowrap';
@@ -1216,23 +1527,46 @@
       handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true },
       handleScale: { axisPressedMouseMove: { time: true, price: true }, axisDoubleClickReset: { time: true, price: true }, mouseWheel: true, pinch: true },
     };
+    if (ownPinch) {
+      // chart.js owns this pinch (first finger had already moved, so LWC
+      // would never start its own): LWC must not also pan/scale under it.
+      chart.applyOptions({ handleScroll: false,
+        handleScale: { axisPressedMouseMove: { time: false, price: false },
+          axisDoubleClickReset: { time: true, price: true }, mouseWheel: true, pinch: false } });
+      return;
+    }
     if (pinchActive || tool === 'cursor' && !drag) { chart.applyOptions(full); return; }
     // Drawing tool active or a drawing grabbed: one finger draws/drags,
-    // but pinch + wheel zoom stay alive (TradingView behaviour).
+    // pinch + wheel zoom stay alive, but axis-drag scaling is OFF so a
+    // point planted near/on the price axis draws instead of rescaling.
     chart.applyOptions({
       handleScroll: false,
       handleScale: {
-        axisPressedMouseMove: { time: !drag, price: !drag },
+        axisPressedMouseMove: { time: false, price: false },
         axisDoubleClickReset: { time: true, price: true },
         mouseWheel: true, pinch: true,
       },
     });
+  }
+  /* Stop a kinetic fling dead: re-asserting the current range cancels
+     LWC's kinetic animation. Called when a tool is tapped so the first
+     planted point never lands on a still-moving chart. */
+  function freezeKinetic() {
+    if (!chart) return;
+    try {
+      const r = chart.timeScale().getVisibleLogicalRange();
+      if (r) chart.timeScale().setVisibleLogicalRange({ from: r.from, to: r.to });
+    } catch (e) {}
   }
   function setToolInternal(next, reason) {
     const prev = tool;
     tool = next || 'cursor';
     pending = [];
     drawGesture = null;
+    if (tool !== 'cursor') freezeKinetic();
+    const wrap = document.getElementById('tvwrap');
+    if (wrap) wrap.dataset.tool = tool;
+    syncRailChrome();
     // A just-placed measure keeps its readout briefly (timer in
     // completeDrawing); every other transition clears it immediately.
     if (!(prev === 'measure' && reason === 'done')) clearMeasure();
@@ -1296,7 +1630,17 @@
     }
     return true;
   }
-  function eraseAt(px, py) {
+  let lastEraseToast = 0;
+  function eraseToast(msg) {
+    const now = Date.now();
+    if (now - lastEraseToast < 900) return;
+    lastEraseToast = now;
+    showToast(msg);
+  }
+  /* Eraser STAYS ACTIVE until the user changes tool (TradingView): erase
+     several drawings in a row, swipe across them, a miss costs nothing.
+     Locked drawings are protected AND say so. Returns 'erased'|'locked'|'miss'. */
+  function eraseAt(px, py, quiet) {
     const hit = hitTest(px, py, 1.3, { skipLocked: true }); // locked = protected
     if (hit) {
       pushUndo();
@@ -1305,12 +1649,17 @@
       saveDrawings();
       notifySelection();
       if (opts.onDrawingsChange) opts.onDrawingsChange();
+      if (!quiet) eraseToast('🧽 تم حذف الرسم — الممحاة ما زالت فعالة');
+      requestOverlay();
+      return 'erased';
     }
-    // Eraser is one-shot like every other tool: back to cursor either way.
-    const doneTool = tool;
-    setToolInternal('cursor', 'done');
-    if (opts.onDrawingDone) { try { opts.onDrawingDone(doneTool); } catch (e) {} }
-    return !!hit;
+    const lockedHit = hitTest(px, py, 1.3);
+    if (lockedHit && isLocked(lockedHit.d)) {
+      if (!quiet) eraseToast('🔒 الرسم مقفول — افتح القفل أولًا');
+      return 'locked';
+    }
+    if (!quiet) eraseToast('لا يوجد رسم هنا — الممحاة ما زالت فعالة');
+    return 'miss';
   }
 
   /* ---------- pointer interaction: select / drag drawings ---------- */
@@ -1321,9 +1670,8 @@
   }
   function pointToAnchor(px, py) {
     const price = candleSeries.coordinateToPrice(py);
-    const ts = chart.timeScale();
     let timeMs = null;
-    const logical = ts.coordinateToLogical ? ts.coordinateToLogical(px) : null;
+    const logical = logicalAtX(px);
     if (logical != null && candles.length) {
       const lastI = candles.length - 1;
       if (logical >= lastI) {
@@ -1367,6 +1715,17 @@
     const H = helpers();
     return p.x >= H.plotX && p.x <= H.plotX + H.plotW && p.y >= 0 && p.y <= H.plotH;
   }
+  /* Drawing gestures may also use the price-axis strip: an hline's segment
+     there must be grabbable and a point may be planted at the latest
+     candles, instead of the strip being dead for drawings (it is ~29% of
+     a phone chart's width). Axis-drag scaling is disabled while a tool or
+     grab is active (applyInteractivity), and an empty-axis tap in cursor
+     mode still falls through to LWC axis scaling. */
+  function inDrawArea(p) {
+    if (!chart || !el) return false;
+    const H = helpers();
+    return p.x >= H.plotX && p.x <= el.clientWidth && p.y >= 0 && p.y <= H.plotH;
+  }
   function beginDrag(hit, p, pointerId) {
     const d = hit.d;
     selectDrawing(d.id);
@@ -1374,7 +1733,16 @@
     // pixel -> data conversion factors, frozen at grab time for smoothness
     const a1 = pointToAnchor(p.x, p.y);
     const a2 = pointToAnchor(p.x + 40, p.y + 40);
-    drag = { id: d.id, part: hit.part, start: p, pointerId: pointerId,
+    // Endpoint grab offset: the handle must follow the finger's DELTA,
+    // not teleport to the finger centroid (a grab 20px off the handle
+    // used to jump the endpoint 20px on the first move).
+    let grabOff = { x: 0, y: 0 };
+    if (hit.part !== 'body' && d[hit.part]) {
+      const hp = ptXY(helpers(), d[hit.part]);
+      grabOff = { x: p.x - hp.x, y: p.y - hp.y };
+    }
+    drag = { id: d.id, part: hit.part, start: p, pointerId: pointerId, grabOff: grabOff,
+      pointerType: downInfo ? downInfo.pointerType : 'touch',
       orig: JSON.parse(JSON.stringify({ p1: d.p1, p2: d.p2, p3: d.p3 })),
       msPerPx: (a1 && a2) ? (a2.time - a1.time) / 40 : barStepMs() / 8,
       pricePerPx: (a1 && a2) ? (a2.price - a1.price) / 40 : 0,
@@ -1407,40 +1775,73 @@
   function enterPinch() {
     pinchActive = true;
     suppressTapUntil = Date.now() + 600;
+    // LWC only starts its pinch if the first touch has NOT moved. If the
+    // first finger already dragged (drawing/drag/pan in progress), LWC
+    // will never zoom — chart.js owns the pinch instead: cancel the
+    // gesture (reverting a half-moved drawing) and zoom by finger spread.
+    const pts = [...activePointers.values()];
+    const firstMoved = pts.some(q => Math.hypot(q.x - q.startX, q.y - q.startY) > 10);
     cancelDragGesture();
     if (el && el.releasePointerCapture) {
       for (const id of activePointers.keys()) {
         try { el.releasePointerCapture(id); } catch (err) {}
       }
     }
-    applyInteractivity(); // full scroll+scale: LWC owns the pinch now
+    if (firstMoved && pts.length >= 2 && chart) {
+      const r = chart.timeScale().getVisibleLogicalRange();
+      const cx = (pts[0].x + pts[1].x) / 2;
+      if (r) ownPinch = {
+        d0: Math.max(24, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)),
+        w0: r.to - r.from, cx0: cx, cLogical: logicalAtX(cx),
+      };
+    }
+    applyInteractivity(); // LWC pinch from rest, or own-pinch lockout
     requestOverlay();
   }
   function trackPointer(e, p) {
     if (e.pointerId == null) return;
-    activePointers.set(e.pointerId, { x: p.x, y: p.y, type: e.pointerType || 'mouse' });
+    activePointers.set(e.pointerId, { x: p.x, y: p.y, startX: p.x, startY: p.y, type: e.pointerType || 'mouse' });
     if (activePointers.size >= 2 && !pinchActive) enterPinch();
   }
   function untrackPointer(e) {
     if (e.pointerId != null) activePointers.delete(e.pointerId);
     if (pinchActive && activePointers.size < 2) {
       pinchActive = false;
+      ownPinch = null;
       suppressTapUntil = Date.now() + 350;
       applyInteractivity();
       requestOverlay();
     }
+  }
+  function updateOwnPinch() {
+    const pts = [...activePointers.values()];
+    if (!ownPinch || pts.length < 2 || !chart) return;
+    const d = Math.max(12, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+    const cx = (pts[0].x + pts[1].x) / 2;
+    const H = helpers();
+    let width = ownPinch.w0 * ownPinch.d0 / d;
+    width = Math.max(10, Math.min(1500, width));
+    // The logical bar under the initial centre stays under the moving
+    // centre: spread zooms, centre drift pans, in one gesture.
+    const spacing = H.plotW / width;
+    let from = ownPinch.cLogical - (cx - H.plotX) / spacing;
+    const maxTo = candles.length - 1 + FUTURE_BARS + 12;
+    from = Math.max(-20, Math.min(from, maxTo - width));
+    try { chart.timeScale().setVisibleLogicalRange({ from: from, to: from + width }); } catch (e) {}
+    requestOverlay();
   }
   function onPointerDown(e) {
     if (e.button != null && e.button !== 0) return;
     const p = eventPoint(e);
     trackPointer(e, p);
     if (pinchActive) return; // second finger: pinch, never a tap/drag
-    if (!inPlot(p)) return;  // price/time axis: LWC axis-drag owns it
+    if (!inDrawArea(p)) return; // time axis / outside: LWC owns it
     if (tool !== 'cursor') {
       const anchor = pointToAnchor(p.x, p.y);
       if (!anchor) return;
-      drawGesture = { pointerId: e.pointerId, start: p, anchor: anchor,
-        pendingBefore: pending.slice(), moved: false, tool: tool };
+      drawGesture = { pointerId: e.pointerId, start: p, last: p, anchor: anchor,
+        pointerType: e.pointerType || 'mouse',
+        pendingBefore: pending.slice(), moved: false, tool: tool, erasedAny: false };
       hoverPt = { x: p.x, y: p.y, time: anchor.time, price: anchor.price };
       try { el.setPointerCapture(e.pointerId); } catch (err) {}
       e.preventDefault();
@@ -1448,6 +1849,7 @@
       return;
     }
     downInfo = { x: p.x, y: p.y, t: Date.now(), pointerId: e.pointerId, pointerType: e.pointerType || 'mouse', hit: null };
+    if (!inPlot(p) && !hitTest(p.x, p.y)) return; // empty price axis: LWC axis scaling
     const hitDrag = hitTest(p.x, p.y, 1, { skipLocked: true });
     if (hitDrag) {
       downInfo.hit = hitDrag;
@@ -1460,8 +1862,11 @@
     downInfo.hit = hitAny;
     if (hitAny && isLocked(hitAny.d)) {
       // Locked drawing: select it (selbar can unlock) but let the gesture
-      // through untouched — pan/pinch must not be swallowed.
+      // through untouched — pan/pinch must not be swallowed. Say WHY it
+      // won't drag, or it reads as "the tool is broken" (lockAll persists
+      // across sessions).
       selectDrawing(hitAny.d.id);
+      eraseToast('🔒 الرسم مقفول — افتح القفل من الشريط أو قائمة الأدوات');
       return;
     }
     // No direct hit: arm long-press select (touch/pen) with a bigger target.
@@ -1478,9 +1883,33 @@
         } else {
           const lpLocked = hitTest(downInfo.x, downInfo.y, 1.6);
           if (lpLocked) selectDrawing(lpLocked.d.id);
+          else showCrosshairAt(downInfo.x, downInfo.y);
         }
       }, 450);
     }
+  }
+  /* App-level long-press crosshair: hold on empty plot -> crosshair +
+     legend (OHLC + indicator values) at that bar; drag to scrub. Pan is
+     untouched for normal drags (this only arms after a 450ms hold with
+     no drawing hit, matching LWC's own tracking-mode behaviour). */
+  function showCrosshairAt(x, y) {
+    if (!chart || !candles.length) return;
+    const logical = logicalAtX(x);
+    if (logical == null) return;
+    const idx = Math.max(0, Math.min(candles.length - 1, Math.round(logical)));
+    const c = candles[idx];
+    const price = candleSeries.coordinateToPrice(y);
+    hoverPt = { x: x, y: y, time: c.t, price: price != null ? price : c.c };
+    if (downInfo) downInfo.crosshair = true;
+    try { chart.setCrosshairPosition(price != null ? price : c.c, sec(c.t), candleSeries); } catch (e) {}
+    if (rsiChart && rsiSeries && lastRsiArr && lastRsiArr[idx] != null) {
+      try { rsiChart.setCrosshairPosition(lastRsiArr[idx], sec(c.t), rsiSeries); } catch (e) {}
+    }
+    if (macdChart && macdLine && lastMacdArr && lastMacdArr[idx] != null) {
+      try { macdChart.setCrosshairPosition(lastMacdArr[idx], sec(c.t), macdLine); } catch (e) {}
+    }
+    updateLegend(c, idx);
+    if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
   }
   let lastHoverCheck = { x: -999, y: -999, t: 0 };
   function scheduleHover(p) {
@@ -1498,16 +1927,36 @@
   function onPointerMove(e) {
     const p = eventPoint(e);
     if (e.pointerId != null && activePointers.has(e.pointerId)) {
-      activePointers.set(e.pointerId, { x: p.x, y: p.y, type: e.pointerType || 'mouse' });
+      const q = activePointers.get(e.pointerId);
+      q.x = p.x; q.y = p.y; // startX/startY preserved for pinch decision
     }
-    if (pinchActive) return;
+    if (pinchActive) { if (ownPinch) updateOwnPinch(); return; }
+    if (downInfo && downInfo.crosshair && !drag) { showCrosshairAt(p.x, p.y); return; }
     if (downInfo && !drag && Math.hypot(p.x - downInfo.x, p.y - downInfo.y) > 9) {
       clearTimeout(longPressTimer); // finger is panning, not long-pressing
     }
     if (drawGesture && (drawGesture.pointerId == null || e.pointerId == null || e.pointerId === drawGesture.pointerId)) {
       const anchor = pointToAnchor(p.x, p.y);
       if (anchor) hoverPt = { x: p.x, y: p.y, time: anchor.time, price: anchor.price };
-      if (!drawGesture.moved && Math.hypot(p.x - drawGesture.start.x, p.y - drawGesture.start.y) > 8) {
+      // Touch drag-to-draw threshold is 18px: a tap's finger-roll is
+      // routinely 10-15px, and the old 8px threshold turned an intended
+      // tap-tap point 1 into a completed near-zero drawing.
+      const drawThresh = drawGesture.pointerType === 'mouse' ? 8 : 18;
+      if (tool === 'eraser') {
+        // Swipe-erase: sample along the finger path, not just release.
+        const step = Math.hypot(p.x - drawGesture.last.x, p.y - drawGesture.last.y);
+        if (step >= 10) {
+          const n = Math.min(8, Math.floor(step / 10));
+          for (let i = 1; i <= n; i++) {
+            const qx = drawGesture.last.x + (p.x - drawGesture.last.x) * i / n;
+            const qy = drawGesture.last.y + (p.y - drawGesture.last.y) * i / n;
+            if (eraseAt(qx, qy, true) === 'erased') drawGesture.erasedAny = true;
+          }
+          drawGesture.last = p;
+          if (drawGesture.erasedAny) drawGesture.moved = true;
+        }
+      }
+      if (!drawGesture.moved && Math.hypot(p.x - drawGesture.start.x, p.y - drawGesture.start.y) > drawThresh) {
         drawGesture.moved = true;
         // Drag-to-draw preview: planted start point + live ghost to finger.
         if (tool !== 'eraser' && (TOOL_POINTS[tool] || 2) >= 2 &&
@@ -1537,11 +1986,13 @@
     const d = drawings.find(x => x.id === drag.id);
     if (!d) return;
     const dx = p.x - drag.start.x, dy = p.y - drag.start.y;
-    if (!drag.moved && Math.hypot(dx, dy) < 2) return;
+    // Select-tap jitter must not move the drawing at all: touch drags
+    // start at 7px (a tap rolls 2-4px), mouse at 3px.
+    if (!drag.moved && Math.hypot(dx, dy) < (drag.pointerType === 'mouse' ? 3 : 7)) return;
     if (!drag.undoPushed) { pushUndo(); drag.undoPushed = true; }
     drag.moved = true;
     if (drag.part !== 'body') {
-      const anchor = pointToAnchor(p.x, p.y);
+      const anchor = pointToAnchor(p.x - drag.grabOff.x, p.y - drag.grabOff.y);
       if (!anchor) return;
       // hline/hray move in price only; vline in time only — feels natural.
       if (d.type === 'hline' || d.type === 'hray') d[drag.part] = { time: drag.orig[drag.part].time, price: anchor.price };
@@ -1552,8 +2003,8 @@
       for (const k of ['p1', 'p2', 'p3']) {
         if (!drag.orig[k]) continue;
         if (d.type === 'hline') d[k] = { time: drag.orig[k].time, price: drag.orig[k].price + dPrice };
-        else if (d.type === 'vline') d[k] = { time: drag.orig[k].time + dTime, price: drag.orig[k].price };
-        else d[k] = { time: drag.orig[k].time + dTime, price: drag.orig[k].price + dPrice };
+        else if (d.type === 'vline') d[k] = { time: Math.round(drag.orig[k].time + dTime), price: drag.orig[k].price };
+        else d[k] = { time: Math.round(drag.orig[k].time + dTime), price: drag.orig[k].price + dPrice };
       }
     }
     requestOverlay();
@@ -1573,12 +2024,17 @@
       hoverPt = { x: p.x, y: p.y, time: anchorUp.time, price: anchorUp.price };
       if (tool === 'eraser') {
         pending = g.pendingBefore.slice();
-        eraseAt(p.x, p.y);
+        const r = eraseAt(p.x, p.y, g.erasedAny);
+        if (r === 'erased' || g.erasedAny) eraseToast('🧽 تم حذف الرسم — الممحاة ما زالت فعالة');
+        // Eraser stays active (see eraseAt); prompt stays up.
       } else if ((TOOL_POINTS[tool] || 2) === 1) {
         pending = [];
         addPendingPoint(anchorUp);
-      } else if (g.moved) {
+      } else if (g.moved && Math.hypot(p.x - g.start.x, p.y - g.start.y) >=
+                 (g.pointerType === 'mouse' ? 12 : 24)) {
         // Press-drag-release: start point + release point in one gesture.
+        // A shorter drag is finger-roll on a tap: plant ONE point (below),
+        // never a completed near-zero drawing.
         // (Channel/Fib-ext: first drag plants p1-p2, prompt asks for p3;
         // a drag on the last point plants just that point at release.)
         const remaining = (TOOL_POINTS[tool] || 2) - g.pendingBefore.length;
@@ -1590,9 +2046,10 @@
           addPendingPoint(anchorUp);
         }
       } else {
-        // Tap-tap: one planted point per tap.
+        // Tap-tap (or finger-roll): one planted point per tap, at the
+        // press point so roll does not shift the anchor.
         pending = g.pendingBefore.slice();
-        addPendingPoint(anchorUp);
+        addPendingPoint(g.moved ? g.anchor : anchorUp);
       }
       applyInteractivity();
       requestOverlay();
@@ -1665,17 +2122,34 @@
       return;
     }
     if (!chart || !el) return;
+    if (drag || drawGesture) { // never cover the finger mid-gesture
+      if (selBarSig !== 'hidden') { selBarSig = 'hidden'; bar.hidden = true; }
+      return;
+    }
     H = H || helpers();
     const pts = ['p1', 'p2', 'p3'].filter(k => d[k]).map(k => ptXY(H, d[k]));
     if (!pts.length) return;
     const minX = Math.min(...pts.map(p => p.x)), maxX = Math.max(...pts.map(p => p.x));
-    const minY = Math.min(...pts.map(p => p.y));
-    const bw = 196, bh = 52;
-    let left = (minX + maxX) / 2 - bw / 2;
-    left = Math.max(6, Math.min(left, el.clientWidth - bw - 6));
-    let top = minY - bh - 16;
-    if (top < 6) top = Math.max(...pts.map(p => p.y)) + 18;
-    top = Math.max(6, Math.min(top, el.clientHeight - bh - 6));
+    const minY = Math.min(...pts.map(p => p.y)), maxY = Math.max(...pts.map(p => p.y));
+    const bw = 190, bh = 52;
+    // Candidate spots (above / below / bottom-of-chart); pick the first
+    // that covers neither an anchor handle nor the drawing's centre, so
+    // the next tap on the drawing hits the drawing, not the bar. On a
+    // 294px phone chart the bar is 65% of the width — placement matters.
+    const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+    const clampL = v => Math.max(6, Math.min(v, el.clientWidth - bw - 6));
+    const clampT = v => Math.max(6, Math.min(v, el.clientHeight - bh - 6));
+    const cands = [
+      { left: clampL(cx - bw / 2), top: clampT(minY - bh - 18) },
+      { left: clampL(cx - bw / 2), top: clampT(maxY + 18) },
+      { left: clampL(cx - bw / 2), top: clampT(el.clientHeight - bh - 32) },
+      { left: clampL(cx - bw / 2), top: clampT(6) },
+    ];
+    const covers = c => pts.some(q => q.x >= c.left - 14 && q.x <= c.left + bw + 14 &&
+                                     q.y >= c.top - 14 && q.y <= c.top + bh + 14) ||
+      (cx >= c.left && cx <= c.left + bw && cy >= c.top && cy <= c.top + bh);
+    const spot = cands.find(c => !covers(c)) || cands[0];
+    const left = spot.left, top = spot.top;
     const locked = isLocked(d);
     const sig = [d.id, Math.round(left), Math.round(top), locked ? 1 : 0].join('|');
     if (sig === selBarSig) return;
@@ -1723,6 +2197,113 @@
     selectedId = copy.id;
     saveDrawings(); requestOverlay(); notifySelection();
     return copy;
+  }
+
+  /* ---------- drawing rail chrome (phone flyout) ----------
+     Phone rail shows 6 primary buttons (cursor/trend/hline/fib/eraser/
+     more) — all visible, no precision scrolling of a 50px rail. Every
+     other tool + magnet/lock/hide/clear + undo/redo lives in a flyout
+     panel (<=2 taps to anything, TradingView-mobile grouped-tools model).
+     The more-button mirrors the active flyout tool (icon+label+active)
+     and carries a state badge (lock/hide/magnet) so a persisted state is
+     never invisible. Desktop keeps the full two-column rail. Buttons are
+     MOVED between rail and flyout across the breakpoint; app.js onclick
+     bindings ride along with the nodes. */
+  let railFlyout = null, railMoreBtn = null, railBadge = null, railUndoBtn = null, railRedoBtn = null;
+  let railPhoneMode = null;
+  const RAIL_PRIMARY = ['cursor', 'trend', 'hline', 'fib', 'eraser'];
+  function railIsPhone() { return (window.innerWidth || 900) <= 640; }
+  function syncRailChrome() {
+    document.querySelectorAll('button[data-tool]').forEach(b => {
+      const on = b.dataset.tool === tool;
+      if (b.classList.contains('active') !== on) b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    if (railMoreBtn) {
+      const activeBtn = document.querySelector('#drawTools button[data-tool="' + tool + '"], #railFlyout button[data-tool="' + tool + '"]');
+      const inFlyout = tool !== 'cursor' && !RAIL_PRIMARY.includes(tool);
+      if (inFlyout && activeBtn) {
+        railMoreBtn.firstChild.textContent = activeBtn.firstChild ? activeBtn.firstChild.textContent : '⋯';
+        railMoreBtn.dataset.label = activeBtn.dataset.label || 'المزيد';
+        railMoreBtn.classList.add('active');
+        railMoreBtn.setAttribute('aria-pressed', 'true');
+      } else {
+        railMoreBtn.firstChild.textContent = '⋯';
+        railMoreBtn.dataset.label = 'المزيد';
+        railMoreBtn.classList.remove('active');
+        railMoreBtn.setAttribute('aria-pressed', 'false');
+      }
+    }
+    if (railBadge) {
+      const badges = (drawState.lockAll ? '🔒' : '') + (drawState.hideAll ? '🙈' : '') +
+        (drawState.magnet ? '🧲' : '');
+      railBadge.textContent = badges;
+      railBadge.hidden = !badges;
+    }
+    if (railUndoBtn) railUndoBtn.disabled = !undoStack.length;
+    if (railRedoBtn) railRedoBtn.disabled = !redoStack.length;
+  }
+  function closeRailFlyout() {
+    if (railFlyout && !railFlyout.hidden) {
+      railFlyout.hidden = true;
+      if (railMoreBtn) railMoreBtn.setAttribute('aria-expanded', 'false');
+    }
+  }
+  function layoutRail() {
+    const rail = document.getElementById('drawTools');
+    if (!rail || !railFlyout) return;
+    const phone = railIsPhone();
+    if (phone === railPhoneMode) return;
+    railPhoneMode = phone;
+    const extras = [...document.querySelectorAll('#drawTools .rail-extra, #railFlyout .rail-extra')];
+    if (phone) {
+      const grid = railFlyout.querySelector('.railfly-grid');
+      const stateGrid = railFlyout.querySelector('.railfly-state');
+      for (const b of extras) {
+        if (b.classList.contains('railsep')) { b.remove(); continue; }
+        (b.dataset.tool ? grid : stateGrid).appendChild(b);
+      }
+    } else {
+      closeRailFlyout();
+      for (const b of extras) rail.appendChild(b);
+    }
+    syncRailChrome();
+  }
+  function initRailChrome() {
+    railMoreBtn = document.getElementById('railMoreBtn');
+    railFlyout = document.getElementById('railFlyout');
+    if (!railMoreBtn || !railFlyout) return;
+    railBadge = document.getElementById('railStateBadge');
+    railUndoBtn = document.getElementById('railUndoBtn');
+    railRedoBtn = document.getElementById('railRedoBtn');
+    railMoreBtn.addEventListener('click', () => {
+      const open = railFlyout.hidden;
+      railFlyout.hidden = !open;
+      railMoreBtn.setAttribute('aria-expanded', String(open));
+      if (open) {
+        syncRailChrome();
+        const active = railFlyout.querySelector('button.active, button[data-tool="' + tool + '"]');
+        if (active && active.scrollIntoView) {
+          try { active.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+        }
+      }
+    });
+    // Choosing a tool closes the flyout; state/undo/redo keep it open so
+    // the user sees the state they just toggled.
+    railFlyout.addEventListener('click', e => {
+      const b = e.target.closest ? e.target.closest('button[data-tool]') : null;
+      if (b) closeRailFlyout();
+    });
+    document.addEventListener('pointerdown', e => {
+      if (railFlyout.hidden) return;
+      if (!railFlyout.contains(e.target) && !railMoreBtn.contains(e.target)) closeRailFlyout();
+    }, true);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeRailFlyout(); });
+    if (railUndoBtn) railUndoBtn.addEventListener('click', () => { undo(); });
+    if (railRedoBtn) railRedoBtn.addEventListener('click', () => { redo(); });
+    layoutRail();
+    window.addEventListener('resize', layoutRail);
+    syncRailChrome();
   }
 
   /* ---------- public API ---------- */
@@ -1773,13 +2354,15 @@
         if (pending.length && inPlot(param.point)) { hoverPt = Object.assign({}, hoverPt, pointToAnchor(param.point.x, param.point.y) || {}); requestOverlay(); }
       }
       const c = (param && param.time != null && byTime.get(param.time)) || candles[candles.length - 1];
-      updateLegend(c);
+      let crossIdx = candles.length - 1;
       if (param && param.time != null && c && byTime.has(param.time)) {
         let lo = 0, hi = candles.length - 1, idx = hi;
         while (lo <= hi) { const m = (lo + hi) >> 1; if (sec(candles[m].t) === param.time) { idx = m; break; } if (sec(candles[m].t) < param.time) lo = m + 1; else hi = m - 1; }
+        crossIdx = idx;
         if (rsiChart && rsiSeries && lastRsiArr && lastRsiArr[idx] != null) { try { rsiChart.setCrosshairPosition(lastRsiArr[idx], param.time, rsiSeries); } catch (e) {} }
         if (macdChart && macdLine && lastMacdArr && lastMacdArr[idx] != null) { try { macdChart.setCrosshairPosition(lastMacdArr[idx], param.time, macdLine); } catch (e) {} }
       }
+      if (!syncing) updateLegend(c, crossIdx);
     });
     chart.subscribeClick(param => {
       if (!param || !param.point || drag || drawGesture || pinchActive) return;
@@ -1810,6 +2393,8 @@
     ensureSelBar();
     ensurePrompt();
     updatePrompt();
+    initRailChrome();
+    if (wrap) wrap.dataset.tool = tool;
     applyInteractivity();
     if (window.ResizeObserver) {
       new ResizeObserver(() => {
@@ -1888,7 +2473,18 @@
     // cancelDrawing also leaves the tool (the prompt's ✕ إلغاء button).
     cancelPending: () => { pending = []; drawGesture = null; clearMeasure(); updatePrompt(); requestOverlay(); },
     cancelDrawing: cancelDrawing,
-    setSymbolKey: k => { symbolKey = k || ''; pending = []; drawGesture = null; selectedId = null; clearMeasure(); updatePrompt(); requestOverlay(); notifySelection(); },
+    setSymbolKey: k => {
+      k = k || '';
+      if (k === symbolKey) {
+        // Same market (timeframe switch / source fallback): the user's
+        // selection and planted points are data-coordinate anchors and
+        // stay valid — clearing them stranded the drawing they were
+        // editing. Only a real market change resets the drawing session.
+        updatePrompt(); requestOverlay(); return;
+      }
+      symbolKey = k; pending = []; drawGesture = null; selectedId = null;
+      clearMeasure(); updatePrompt(); requestOverlay(); notifySelection();
+    },
     /* Clear-all with a confirmation HOOK: if init opts.confirmClear (or
        opts.onConfirmClear) is a function it is called with the count and
        may return false / a Promise<boolean> to abort. opts.confirmClear
@@ -1927,7 +2523,20 @@
     undo: undo, redo: redo,
     canUndo: () => undoStack.length > 0, canRedo: () => redoStack.length > 0,
     getDrawState: () => Object.assign({}, drawState),
-    setDrawState: patch => { Object.assign(drawState, patch); saveDrawState(); requestOverlay(); updateSelBar(); },
+    setDrawState: patch => {
+      const prev = Object.assign({}, drawState);
+      Object.assign(drawState, patch); saveDrawState();
+      // Lock/hide/magnet persist across sessions: toggling must be VISIBLE
+      // (toast + rail badge), never a silent state discovered next session.
+      if (patch.lockAll != null && !!patch.lockAll !== !!prev.lockAll)
+        showToast(drawState.lockAll ? '🔒 الرسومات مقفولة — لن تتحرك أو تُحذف' : '🔓 تم فتح قفل الرسومات');
+      if (patch.hideAll != null && !!patch.hideAll !== !!prev.hideAll)
+        showToast(drawState.hideAll ? '🙈 الرسومات مخفية' : '👁️ الرسومات ظاهرة');
+      if (patch.magnet != null && !!patch.magnet !== !!prev.magnet)
+        showToast(drawState.magnet ? '🧲 المغناطيس يعمل — النقاط تلتصق بالشموع' : 'المغناطيس متوقف');
+      syncRailChrome();
+      requestOverlay(); updateSelBar();
+    },
     addDrawing: d => {
       if (!d || !(d.type in TOOL_POINTS) || !validAnchor(d.p1) ||
           (TOOL_POINTS[d.type] >= 2 && !validAnchor(d.p2)) ||
@@ -1994,7 +2603,10 @@
       getDrawings: () => drawings.slice(), getSymbolKey: () => symbolKey,
       setDrawingsForTest: ds => { drawings = sanitizeDrawings(ds); selBarSig = ''; requestOverlay(); },
       isDragging: () => !!drag, getDrag: () => drag, getSelectedId: () => selectedId,
-      HIT_ANCHOR: HIT_ANCHOR, HIT_BODY: HIT_BODY, HIT_LINE: HIT_LINE, duplicateSelected: duplicateSelected,
+      HIT_ANCHOR: HIT_ANCHOR, HIT_BODY: HIT_BODY, HIT_LINE: HIT_LINE, HIT_SELECTED: HIT_SELECTED,
+      logicalX: logicalX, logicalAtX: logicalAtX, xTimeCoord: xTimeCoord,
+      defaultViewWidth: defaultViewWidth, isOwnPinch: () => !!ownPinch,
+      duplicateSelected: duplicateSelected,
       anchorXY: (i, price) => { const H = helpers(); return { x: H.x(i), y: H.y(price) }; },
       getHaArr: () => haArr.slice(), getMarkers: () => lastMarkers.slice(),
       getPending: () => pending.slice(), getTool: () => tool,
