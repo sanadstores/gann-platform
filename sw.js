@@ -1,5 +1,5 @@
-const CACHE = 'gann-free-v14';
-const ASSETS = ['./', './index.html', './style.css', './astro.js', './lightweight-charts.js', './chart.js', './app.js',
+const CACHE = 'gann-free-v15';
+const ASSETS = ['./', './index.html', './style.css?v=10', './astro.js?v=10', './lightweight-charts.js?v=10', './chart.js?v=10', './app.js?v=10',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 // Install: precache the shell for offline use, then take over immediately —

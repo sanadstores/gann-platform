@@ -2163,7 +2163,7 @@ function openSettings() {
     row(tt('lastLine'), checkInp('lastPriceLine'));
     const reset = document.createElement('button'); reset.className = 'btn'; reset.textContent = tt('reset');
     reset.onclick = () => {
-      GannChart.setSettings({ bg: '#131722', gridColor: 'rgba(42,46,57,.55)', gridVisible: true,
+      GannChart.setSettings({ bg: '#0b0b1e', gridColor: 'rgba(124,92,255,.14)', gridVisible: true,
         upColor: '#26a69a', downColor: '#ef5350', wickVisible: true, borderVisible: true,
         scaleSide: 'right', scaleMode: 0, crosshairMode: 1, lastPriceLine: true, countdown: true });
       closeDialog(); openSettings();
@@ -2368,12 +2368,77 @@ if ($('undoBtn')) $('undoBtn').onclick = () => { GannChart.undo(); syncRailState
 if ($('redoBtn')) $('redoBtn').onclick = () => { GannChart.redo(); syncRailState(); };
 setInterval(syncRailState, 1200);
 syncRailState();
-if ($('fsBtn')) $('fsBtn').onclick = () => {
+/* ---------- fullscreen chart (v10) ----------
+   Big obvious ⛶ button. Native Fullscreen API where available; CSS
+   immersive mode ALWAYS applied too (essential on iPhone Safari, where
+   element fullscreen is limited) — chart fills the whole screen, all
+   panels/toolbars hidden except a minimal floating bar (exit + timeframe
+   + auto-analysis). Exit restores the layout. */
+let immersive = false;
+function syncImmersiveBar() {
+  const bar = $('immersiveBar'); if (!bar) return;
+  bar.hidden = !immersive;
+  const tfBox = $('immTf');
+  if (tfBox && !tfBox.children.length) {
+    document.querySelectorAll('#tfBar button[data-tf]').forEach(b => {
+      const c = document.createElement('button');
+      c.textContent = b.textContent; c.dataset.tf = b.dataset.tf;
+      c.onclick = () => { b.click(); syncImmersiveBar(); };
+      tfBox.appendChild(c);
+    });
+  }
+  if (tfBox) [...tfBox.children].forEach(c => {
+    const orig = document.querySelector('#tfBar button[data-tf="' + c.dataset.tf + '"]');
+    c.classList.toggle('active', !!(orig && orig.classList.contains('active')));
+    c.disabled = !!(orig && orig.disabled);
+  });
+  const immAuto = $('immAuto'), autoBtn = $('autoBtn');
+  if (immAuto && autoBtn) {
+    immAuto.classList.toggle('active', autoBtn.classList.contains('active'));
+    immAuto.setAttribute('aria-pressed', autoBtn.getAttribute('aria-pressed') || 'false');
+  }
+}
+function setImmersive(on) {
+  immersive = !!on;
+  document.body.classList.toggle('chart-immersive', immersive);
+  syncImmersiveBar();
+  // Chart must re-measure after layout change (ResizeObserver also fires).
+  [60, 300, 650].forEach(ms => setTimeout(() => {
+    window.dispatchEvent(new Event('resize'));
+    GannChart.requestOverlay();
+  }, ms));
+}
+async function enterFullscreenChart() {
+  setImmersive(true);
   const wrap = document.querySelector('.chartwrap');
-  if (document.fullscreenElement) document.exitFullscreen();
-  else if (wrap && wrap.requestFullscreen) wrap.requestFullscreen().catch(() => {});
+  try {
+    if (wrap && wrap.requestFullscreen && !document.fullscreenElement)
+      await wrap.requestFullscreen();
+    else if (wrap && wrap.webkitRequestFullscreen && !document.webkitFullscreenElement)
+      wrap.webkitRequestFullscreen();
+  } catch (e) { /* CSS immersive fallback already active */ }
   setTimeout(() => GannChart.requestOverlay(), 350);
-};
+}
+function exitFullscreenChart() {
+  setImmersive(false);
+  try {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+  } catch (e) {}
+}
+function toggleFullscreenChart() { if (immersive) exitFullscreenChart(); else enterFullscreenChart(); }
+if ($('fsBtn')) $('fsBtn').onclick = toggleFullscreenChart;
+if ($('fsBigBtn')) $('fsBigBtn').onclick = toggleFullscreenChart;
+if ($('immExit')) $('immExit').onclick = exitFullscreenChart;
+if ($('immAuto')) $('immAuto').onclick = () => { if ($('autoBtn')) $('autoBtn').click(); syncImmersiveBar(); };
+document.addEventListener('fullscreenchange', () => {
+  // User left native fullscreen (Esc / swipe): leave immersive too.
+  if (!document.fullscreenElement && immersive && !window.__immCssOnly) setImmersive(false);
+  setTimeout(() => GannChart.requestOverlay(), 300);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && immersive && !document.fullscreenElement) exitFullscreenChart();
+});
 
 /* ---------- keyboard shortcuts (TradingView-style) ---------- */
 document.addEventListener('keydown', e => {

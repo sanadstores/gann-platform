@@ -18,7 +18,7 @@
 
   /* ---------- persisted chart settings ---------- */
   const CFG_DEF = {
-    bg: '#131722', gridColor: 'rgba(42,46,57,.55)', gridVisible: true,
+    bg: '#0b0b1e', gridColor: 'rgba(124,92,255,.14)', gridVisible: true,
     upColor: UP, downColor: DOWN, wickVisible: true, borderVisible: true,
     scaleSide: 'right', scaleMode: 0, // 0 normal, 1 log, 2 percentage
     crosshairMode: 1, // 1 magnet, 0 normal
@@ -26,6 +26,9 @@
   };
   let cfg = Object.assign({}, CFG_DEF);
   try { Object.assign(cfg, JSON.parse(localStorage.getItem('gannChartSettings') || '{}')); } catch (e) {}
+  /* v10 redesign migration: if the user never changed the old default chart
+     background, move them to the new identity so the redesign is visible. */
+  if (cfg.bg === '#131722') { cfg.bg = CFG_DEF.bg; cfg.gridColor = CFG_DEF.gridColor; }
   function saveCfg() { try { localStorage.setItem('gannChartSettings', JSON.stringify(cfg)); } catch (e) {} }
 
   function theme() {
@@ -125,7 +128,7 @@
     if (!undoStack.length) return false;
     redoStack.push(JSON.stringify(drawings));
     drawings = JSON.parse(undoStack.pop());
-    selectedId = null; saveDrawings(); requestOverlay();
+    selectedId = null; saveDrawings(); requestOverlay(); notifySelection();
     if (opts.onDrawingsChange) opts.onDrawingsChange();
     return true;
   }
@@ -133,7 +136,7 @@
     if (!redoStack.length) return false;
     undoStack.push(JSON.stringify(drawings));
     drawings = JSON.parse(redoStack.pop());
-    selectedId = null; saveDrawings(); requestOverlay();
+    selectedId = null; saveDrawings(); requestOverlay(); notifySelection();
     if (opts.onDrawingsChange) opts.onDrawingsChange();
     return true;
   }
@@ -378,6 +381,7 @@
     octx.restore();
     lastSig = overlaySig();
     positionCountdown();
+    updateSelBar();
   }
   let lastSig = '';
   function overlaySig() {
@@ -413,11 +417,11 @@
     const edgeX = toRight ? H.plotX + H.plotW : H.plotX;
     return { x: edgeX, y: a.y + dy * ((edgeX - a.x) / dx) };
   }
-  function drawOne(ctx, H, d, preview) {
+  function drawOne(ctx, H, d, preview, boost) {
     const color = d.color || DRAW_COLORS[d.type] || '#4da3ff';
     const a = ptXY(H, d.p1);
     const seg = (p, q, col, dash, w) => {
-      ctx.strokeStyle = col || color; ctx.lineWidth = w || 1.6; ctx.setLineDash(dash || []);
+      ctx.strokeStyle = col || color; ctx.lineWidth = (w || 1.6) + (boost ? 1.6 : 0); ctx.setLineDash(dash || []);
       ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); ctx.setLineDash([]);
     };
     const dot = (p, r) => {
@@ -488,12 +492,26 @@
     for (const d of drawings) {
       if (d.hidden) continue;
       if (d.sym && symbolKey && d.sym !== symbolKey) continue;
-      if (d.id === selectedId) {
-        ctx.save(); ctx.globalAlpha = 0.35;
+      const isSel = d.id === selectedId;
+      if (isSel) {
+        ctx.save(); ctx.globalAlpha = 0.4;
         const halo = Object.assign({}, d, { color: '#ffffff' });
-        drawOne(ctx, H, halo); ctx.restore();
+        drawOne(ctx, H, halo, false, true); ctx.restore();
       }
-      drawOne(ctx, H, d);
+      drawOne(ctx, H, d, false, isSel);
+      if (isSel) { // big touch handles on every anchor
+        for (const k of ['p1', 'p2', 'p3']) {
+          if (!d[k]) continue;
+          const hp = ptXY(H, d[k]);
+          ctx.beginPath(); ctx.arc(hp.x, hp.y, 11, 0, 7);
+          ctx.fillStyle = 'rgba(124,92,255,.35)'; ctx.fill();
+          ctx.beginPath(); ctx.arc(hp.x, hp.y, 7, 0, 7);
+          ctx.fillStyle = '#ffffff'; ctx.fill();
+          ctx.lineWidth = 2.5; ctx.strokeStyle = '#7c5cff'; ctx.stroke();
+          ctx.beginPath(); ctx.arc(hp.x, hp.y, 2.6, 0, 7);
+          ctx.fillStyle = '#7c5cff'; ctx.fill();
+        }
+      }
     }
     if (pending.length && hoverPt) {
       const ghost = { type: tool, p1: pending[0], p2: pending[1] || { time: hoverPt.time, price: hoverPt.price },
@@ -512,47 +530,65 @@
     let tt = ((px - a.x) * dx + (py - a.y) * dy) / L2; tt = Math.max(0, Math.min(1, tt));
     return Math.hypot(px - (a.x + tt * dx), py - (a.y + tt * dy));
   }
-  /* Hit test: returns {d, part} — part p1/p2/p3 (anchor) or 'body'. */
-  function hitTest(px, py) {
+  /* Hit test: returns {d, part} — part p1/p2/p3 (anchor) or 'body'.
+     v10 (Khaled: drawings were hard to move): LARGE touch targets —
+     anchors grab within 30px, bodies within 26px (selected drawing 34px),
+     nearest candidate wins so overlapping drawings stay predictable. */
+  const HIT_ANCHOR = 30, HIT_BODY = 26, HIT_SELECTED = 34;
+  function hitTest(px, py, tolScale) {
     if (drawState.hideAll) return null;
     const H = helpers();
-    let best = null, bestD = 14;
+    const ts = tolScale || 1;
+    let best = null, bestScore = Infinity;
     for (let i = drawings.length - 1; i >= 0; i--) {
       const d = drawings[i];
       if (d.hidden) continue;
       if (d.sym && symbolKey && d.sym !== symbolKey) continue;
+      const selBoost = d.id === selectedId ? HIT_SELECTED - HIT_BODY : 0;
       const a = ptXY(H, d.p1), b = d.p2 ? ptXY(H, d.p2) : null, c3 = d.p3 ? ptXY(H, d.p3) : null;
       for (const [part, p] of [['p1', a], ['p2', b], ['p3', c3]]) {
         if (!p) continue;
         const dd = Math.hypot(px - p.x, py - p.y);
-        if (dd < 12 && dd < bestD + 4) { best = { d: d, part: part }; bestD = dd; }
+        const tol = (HIT_ANCHOR + selBoost) * ts;
+        // anchor score discounted so endpoints beat bodies at similar distance
+        if (dd <= tol && dd * 0.6 < bestScore) { best = { d: d, part: part, dist: dd }; bestScore = dd * 0.6; }
       }
-      if (best && best.d === d) continue;
       let dd = 999;
       if (d.type === 'hline') dd = Math.abs(py - a.y);
       else if (d.type === 'vline') dd = Math.abs(px - a.x);
-      else if (d.type === 'hray') dd = py >= 0 && px >= a.x - 4 ? Math.abs(py - a.y) : 999;
+      else if (d.type === 'hray') dd = px >= a.x - 8 ? Math.abs(py - a.y) : 999;
       else if (b) {
         dd = distToSeg(px, py, a, b);
         if (d.type === 'ray') dd = Math.min(dd, distToSeg(px, py, a, extPoint(H, a, b, b.x >= a.x)));
         if (d.type === 'extline') dd = distToSeg(px, py, extPoint(H, a, b, false), extPoint(H, a, b, true));
         if (d.type === 'rect' || d.type === 'measure') {
-          const inX = px >= Math.min(a.x, b.x) && px <= Math.max(a.x, b.x);
-          const inY = py >= Math.min(a.y, b.y) && py <= Math.max(a.y, b.y);
-          if (inX && inY) dd = Math.min(dd, 6);
+          const inX = px >= Math.min(a.x, b.x) - 6 && px <= Math.max(a.x, b.x) + 6;
+          const inY = py >= Math.min(a.y, b.y) - 6 && py <= Math.max(a.y, b.y) + 6;
+          if (inX && inY) dd = Math.min(dd, 4);
         }
         if (d.type === 'channel' && c3) {
           const off = { x: c3.x - a.x, y: c3.y - a.y };
           dd = Math.min(dd, distToSeg(px, py, { x: a.x + off.x, y: a.y + off.y }, { x: b.x + off.x, y: b.y + off.y }));
+          const inX = px >= Math.min(a.x, b.x, a.x + off.x, b.x + off.x) && px <= Math.max(a.x, b.x, a.x + off.x, b.x + off.x);
+          const inY = py >= Math.min(a.y, b.y, a.y + off.y, b.y + off.y) && py <= Math.max(a.y, b.y, a.y + off.y, b.y + off.y);
+          if (inX && inY) dd = Math.min(dd, 8);
         }
         if (d.type === 'fib') {
           for (const f of FIB_LEVELS) {
             const y = H.y(d.p1.price + (d.p2.price - d.p1.price) * f);
-            if (px >= Math.min(a.x, b.x) - 4 && px <= Math.max(a.x, b.x) + 4) dd = Math.min(dd, Math.abs(py - y));
+            if (px >= Math.min(a.x, b.x) - 8 && px <= Math.max(a.x, b.x) + 8) dd = Math.min(dd, Math.abs(py - y));
+          }
+        }
+        if (d.type === 'fibext' && c3) {
+          const base = d.p2.price - d.p1.price;
+          for (const f of FIB_EXT) {
+            const y = H.y(d.p3.price + base * f);
+            if (px >= c3.x - 8) dd = Math.min(dd, Math.abs(py - y));
           }
         }
       }
-      if (dd < 10 && dd < bestD) { best = { d: d, part: 'body' }; bestD = dd; }
+      const bodyTol = (HIT_BODY + selBoost) * ts;
+      if (dd <= bodyTol && dd < bestScore) { best = { d: d, part: 'body', dist: dd }; bestScore = dd; }
     }
     return best;
   }
@@ -808,49 +844,208 @@
       handleScale: on ? { axisPressedMouseMove: { time: true, price: true }, axisDoubleClickReset: { time: true, price: true }, mouseWheel: true, pinch: true } : false,
     });
   }
+  /* v10 drag engine: capture-phase pointer handling so a grabbed drawing
+     ALWAYS wins over chart pan/zoom; pointer capture keeps the drag glued
+     to the finger; body moves use pixel-delta conversion (no snapping
+     jumps); long-press (450ms, touch) selects with an even larger target. */
+  let downInfo = null;   // {x,y,t,hit,pointerId,pointerType}
+  let longPressTimer = null;
+  function notifySelection() {
+    updateSelBar();
+    if (opts.onSelectionChange) opts.onSelectionChange(drawings.find(d => d.id === selectedId) || null);
+  }
+  function selectDrawing(id) {
+    if (selectedId !== id) { selectedId = id; }
+    requestOverlay(); notifySelection();
+  }
+  function beginDrag(hit, p, pointerId) {
+    const d = hit.d;
+    selectDrawing(d.id);
+    if (d.locked || drawState.lockAll) return false;
+    // pixel -> data conversion factors, frozen at grab time for smoothness
+    const H = helpers();
+    const a1 = pointToAnchor(p.x, p.y);
+    const a2 = pointToAnchor(p.x + 40, p.y + 40);
+    drag = { id: d.id, part: hit.part, start: p, pointerId: pointerId,
+      orig: JSON.parse(JSON.stringify({ p1: d.p1, p2: d.p2, p3: d.p3 })),
+      msPerPx: (a1 && a2) ? (a2.time - a1.time) / 40 : tfMs / 8,
+      pricePerPx: (a1 && a2) ? (a2.price - a1.price) / 40 : 0,
+      moved: false, undoPushed: false };
+    setChartInteractive(false);
+    if (el) el.style.cursor = 'grabbing';
+    return true;
+  }
   function onPointerDown(e) {
-    if (tool !== 'cursor' || drawState.lockAll) return;
+    if (tool !== 'cursor') return;
+    if (e.button != null && e.button !== 0) return;
     const p = eventPoint(e);
+    downInfo = { x: p.x, y: p.y, t: Date.now(), pointerId: e.pointerId, pointerType: e.pointerType || 'mouse', hit: null };
     const hit = hitTest(p.x, p.y);
-    if (!hit) { if (selectedId) { selectedId = null; requestOverlay(); } return; }
-    selectedId = hit.d.id;
-    if (!hit.d.locked) {
-      drag = { id: hit.d.id, part: hit.part, start: p,
-        orig: JSON.parse(JSON.stringify({ p1: hit.d.p1, p2: hit.d.p2, p3: hit.d.p3 })),
-        moved: false, undoPushed: false };
-      setChartInteractive(false);
+    downInfo.hit = hit;
+    if (hit) {
+      // Drawing wins: stop the event before Lightweight Charts pans.
+      e.stopPropagation(); e.preventDefault();
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      beginDrag(hit, p, e.pointerId);
+      return;
     }
-    requestOverlay();
+    // No direct hit: arm long-press select (touch/pen) with a bigger target.
+    if (downInfo.pointerType !== 'mouse') {
+      clearTimeout(longPressTimer);
+      longPressTimer = setTimeout(() => {
+        if (!downInfo || drag) return;
+        const lpHit = hitTest(downInfo.x, downInfo.y, 1.6);
+        if (lpHit) {
+          try { el.setPointerCapture(downInfo.pointerId); } catch (err) {}
+          if (beginDrag(lpHit, { x: downInfo.x, y: downInfo.y }, downInfo.pointerId)) {
+            if (navigator.vibrate) { try { navigator.vibrate(18); } catch (err) {} }
+          }
+        }
+      }, 450);
+    }
   }
   function onPointerMove(e) {
-    if (!drag) return;
     const p = eventPoint(e);
+    if (downInfo && !drag && Math.hypot(p.x - downInfo.x, p.y - downInfo.y) > 9) {
+      clearTimeout(longPressTimer); // finger is panning, not long-pressing
+    }
+    if (!drag) {
+      // Desktop hover cursor feedback (mouse only, cheap hit test).
+      if ((e.pointerType || 'mouse') === 'mouse' && tool === 'cursor' && el) {
+        const hit = hitTest(p.x, p.y);
+        el.style.cursor = hit ? (hit.part === 'body' ? 'grab' : 'move') : '';
+      }
+      return;
+    }
+    if (drag.pointerId != null && e.pointerId != null && e.pointerId !== drag.pointerId) return;
+    e.stopPropagation(); e.preventDefault();
     const d = drawings.find(x => x.id === drag.id);
     if (!d) return;
-    if (!drag.moved && Math.hypot(p.x - drag.start.x, p.y - drag.start.y) < 3) return;
+    const dx = p.x - drag.start.x, dy = p.y - drag.start.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 2) return;
     if (!drag.undoPushed) { pushUndo(); drag.undoPushed = true; }
     drag.moved = true;
-    const anchor = pointToAnchor(p.x, p.y);
-    if (!anchor) return;
     if (drag.part !== 'body') {
-      d[drag.part] = anchor;
+      const anchor = pointToAnchor(p.x, p.y);
+      if (!anchor) return;
+      // hline/hray move in price only; vline in time only — feels natural.
+      if (d.type === 'hline' || d.type === 'hray') d[drag.part] = { time: drag.orig[drag.part].time, price: anchor.price };
+      else if (d.type === 'vline') d[drag.part] = { time: anchor.time, price: drag.orig[drag.part].price };
+      else d[drag.part] = anchor;
     } else {
-      const startAnchor = pointToAnchor(drag.start.x, drag.start.y);
-      if (!startAnchor) return;
-      const dTime = anchor.time - startAnchor.time, dPrice = anchor.price - startAnchor.price;
+      const dTime = dx * drag.msPerPx, dPrice = dy * drag.pricePerPx;
       for (const k of ['p1', 'p2', 'p3']) {
-        if (drag.orig[k]) d[k] = { time: drag.orig[k].time + dTime, price: drag.orig[k].price + dPrice };
+        if (!drag.orig[k]) continue;
+        if (d.type === 'hline') d[k] = { time: drag.orig[k].time, price: drag.orig[k].price + dPrice };
+        else if (d.type === 'vline') d[k] = { time: drag.orig[k].time + dTime, price: drag.orig[k].price };
+        else d[k] = { time: drag.orig[k].time + dTime, price: drag.orig[k].price + dPrice };
       }
     }
     requestOverlay();
   }
-  function onPointerUp() {
-    if (!drag) return;
-    const wasMoved = drag.moved;
-    drag = null;
-    setChartInteractive(true);
-    if (wasMoved) { saveDrawings(); if (opts.onDrawingsChange) opts.onDrawingsChange(); }
-    requestOverlay();
+  function onPointerUp(e) {
+    clearTimeout(longPressTimer);
+    if (drag && (drag.pointerId == null || e.pointerId == null || e.pointerId === drag.pointerId)) {
+      const wasMoved = drag.moved;
+      drag = null;
+      setChartInteractive(true);
+      if (el) el.style.cursor = '';
+      if (wasMoved) { saveDrawings(); if (opts.onDrawingsChange) opts.onDrawingsChange(); }
+      requestOverlay(); notifySelection();
+      downInfo = null;
+      return;
+    }
+    // Tap on empty chart deselects (pan does not).
+    if (downInfo && !downInfo.hit && tool === 'cursor') {
+      const p = eventPoint(e);
+      if (Math.hypot(p.x - downInfo.x, p.y - downInfo.y) < 7 && Date.now() - downInfo.t < 450) {
+        if (selectedId) { selectedId = null; requestOverlay(); notifySelection(); }
+      }
+    }
+    downInfo = null;
+  }
+  function onPointerCancel() {
+    clearTimeout(longPressTimer);
+    if (drag) { drag = null; setChartInteractive(true); if (el) el.style.cursor = ''; requestOverlay(); }
+    downInfo = null;
+  }
+
+  /* ---------- floating selection bar (duplicate / delete / lock) ---------- */
+  let selBar = null;
+  function ensureSelBar() {
+    if (selBar) return selBar;
+    const wrap = document.getElementById('tvwrap');
+    if (!wrap) return null;
+    selBar = document.createElement('div');
+    selBar.id = 'selBar'; selBar.className = 'selbar'; selBar.hidden = true;
+    selBar.innerHTML =
+      '<button type="button" data-act="dup" title="نسخ / Duplicate">⧉</button>' +
+      '<button type="button" data-act="lock" title="قفل / Lock">🔓</button>' +
+      '<button type="button" data-act="del" title="حذف / Delete">🗑️</button>' +
+      '<button type="button" data-act="close" title="إغلاق / Deselect">✕</button>';
+    selBar.addEventListener('pointerdown', e => e.stopPropagation());
+    selBar.addEventListener('click', e => {
+      const btn = e.target.closest ? e.target.closest('button[data-act]') : null;
+      if (!btn) return;
+      const act = btn.getAttribute('data-act');
+      if (act === 'dup') duplicateSelected();
+      else if (act === 'del') { deleteSelectedInternal(); }
+      else if (act === 'lock') { toggleSelectedLockInternal(); updateSelBar(); requestOverlay(); }
+      else if (act === 'close') { selectedId = null; requestOverlay(); notifySelection(); }
+      if (opts.onDrawingsChange) opts.onDrawingsChange();
+    });
+    wrap.appendChild(selBar);
+    return selBar;
+  }
+  function updateSelBar() {
+    const bar = ensureSelBar();
+    if (!bar) return;
+    const d = drawings.find(x => x.id === selectedId);
+    if (!d || drawState.hideAll || (d.sym && symbolKey && d.sym !== symbolKey)) { bar.hidden = true; return; }
+    const lockBtn = bar.querySelector('[data-act="lock"]');
+    if (lockBtn) lockBtn.textContent = d.locked ? '🔒' : '🔓';
+    bar.hidden = false;
+    if (!chart || !el) return;
+    const H = helpers();
+    const pts = ['p1', 'p2', 'p3'].filter(k => d[k]).map(k => ptXY(H, d[k]));
+    if (!pts.length) return;
+    const minX = Math.min(...pts.map(p => p.x)), maxX = Math.max(...pts.map(p => p.x));
+    const minY = Math.min(...pts.map(p => p.y));
+    const bw = 196, bh = 52;
+    let left = (minX + maxX) / 2 - bw / 2;
+    left = Math.max(6, Math.min(left, el.clientWidth - bw - 6));
+    let top = minY - bh - 16;
+    if (top < 6) top = Math.max(...pts.map(p => p.y)) + 18;
+    top = Math.max(6, Math.min(top, el.clientHeight - bh - 6));
+    bar.style.left = left + 'px'; bar.style.top = top + 'px';
+  }
+  function deleteSelectedInternal() {
+    if (!selectedId) return false;
+    pushUndo();
+    drawings = drawings.filter(d => d.id !== selectedId);
+    selectedId = null; saveDrawings(); requestOverlay(); notifySelection();
+    return true;
+  }
+  function toggleSelectedLockInternal() {
+    const d = drawings.find(x => x.id === selectedId);
+    if (d) { d.locked = !d.locked; saveDrawings(); }
+    return d ? !!d.locked : false;
+  }
+  function duplicateSelected() {
+    const d = drawings.find(x => x.id === selectedId);
+    if (!d) return null;
+    pushUndo();
+    const copy = JSON.parse(JSON.stringify(d));
+    copy.id = 'd' + Date.now().toString(36) + Math.floor(Math.random() * 1e4);
+    copy.locked = false;
+    // Offset the copy visibly: +6 bars in time, +1.2% in price.
+    for (const k of ['p1', 'p2', 'p3']) {
+      if (copy[k]) copy[k] = { time: copy[k].time + 6 * tfMs, price: copy[k].price * 1.012 };
+    }
+    drawings.push(copy);
+    selectedId = copy.id;
+    saveDrawings(); requestOverlay(); notifySelection();
+    return copy;
   }
 
   /* ---------- public API ---------- */
@@ -899,7 +1094,7 @@
     chart.subscribeClick(param => {
       if (!param || !param.point || drag) return;
       if (tool === 'eraser') {
-        const hit = hitTest(param.point.x, param.point.y);
+        const hit = hitTest(param.point.x, param.point.y, 1.3);
         if (hit) { pushUndo(); drawings = drawings.filter(d => d.id !== hit.d.id); if (selectedId === hit.d.id) selectedId = null; saveDrawings(); requestOverlay(); if (opts.onDrawingsChange) opts.onDrawingsChange(); }
         return;
       }
@@ -928,9 +1123,11 @@
         if (idx >= 0) opts.onBarClick(idx);
       }
     });
-    el.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('pointerup', onPointerUp);
+    el.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('pointermove', onPointerMove, { passive: false, capture: true });
+    window.addEventListener('pointerup', onPointerUp, true);
+    window.addEventListener('pointercancel', onPointerCancel, true);
+    ensureSelBar();
     if (window.ResizeObserver) {
       new ResizeObserver(() => {
         if (!el.clientWidth) return;
@@ -982,23 +1179,19 @@
     setDrawingTool: t => { tool = t; pending = []; measureText = ''; if (el) el.style.cursor = t === 'cursor' ? '' : 'crosshair'; requestOverlay(); },
     getDrawingTool: () => tool,
     cancelPending: () => { pending = []; measureText = ''; requestOverlay(); },
-    setSymbolKey: k => { symbolKey = k || ''; pending = []; selectedId = null; requestOverlay(); },
+    setSymbolKey: k => { symbolKey = k || ''; pending = []; selectedId = null; requestOverlay(); notifySelection(); },
     clearDrawings: () => { pushUndo(); drawings = drawings.filter(d => d.sym && symbolKey && d.sym !== symbolKey); pending = []; selectedId = null; saveDrawings(); requestOverlay(); if (opts.onDrawingsChange) opts.onDrawingsChange(); },
     drawingsCount: () => drawings.filter(d => !d.sym || !symbolKey || d.sym === symbolKey).length,
-    deleteSelected: () => {
-      if (!selectedId) return false;
-      pushUndo();
-      drawings = drawings.filter(d => d.id !== selectedId);
-      selectedId = null; saveDrawings(); requestOverlay();
-      if (opts.onDrawingsChange) opts.onDrawingsChange();
-      return true;
-    },
+    deleteSelected: () => { const r = deleteSelectedInternal(); if (r && opts.onDrawingsChange) opts.onDrawingsChange(); return r; },
+    duplicateSelected: () => { const c = duplicateSelected(); if (c && opts.onDrawingsChange) opts.onDrawingsChange(); return c; },
+    selectDrawing: id => selectDrawing(id),
+    deselect: () => { selectedId = null; requestOverlay(); notifySelection(); },
     getSelected: () => drawings.find(d => d.id === selectedId) || null,
-    toggleSelectedLock: () => { const d = drawings.find(x => x.id === selectedId); if (d) { d.locked = !d.locked; saveDrawings(); } return d ? !!d.locked : false; },
+    toggleSelectedLock: () => { const r = toggleSelectedLockInternal(); updateSelBar(); return r; },
     undo: undo, redo: redo,
     canUndo: () => undoStack.length > 0, canRedo: () => redoStack.length > 0,
     getDrawState: () => Object.assign({}, drawState),
-    setDrawState: patch => { Object.assign(drawState, patch); saveDrawState(); requestOverlay(); },
+    setDrawState: patch => { Object.assign(drawState, patch); saveDrawState(); requestOverlay(); updateSelBar(); },
     addDrawing: d => { pushUndo(); d.id = d.id || 'd' + Date.now().toString(36); d.sym = symbolKey; drawings.push(d); saveDrawings(); requestOverlay(); return d; },
     panBars: n => {
       const r = chart.timeScale().getVisibleLogicalRange();
@@ -1039,6 +1232,8 @@
       drawOverlay: drawOverlay, helpers: helpers, overlaySig: overlaySig,
       getDrawings: () => drawings.slice(), getSymbolKey: () => symbolKey,
       setDrawingsForTest: ds => { drawings = ds; requestOverlay(); },
+      isDragging: () => !!drag, getDrag: () => drag, getSelectedId: () => selectedId,
+      HIT_ANCHOR: HIT_ANCHOR, HIT_BODY: HIT_BODY, duplicateSelected: duplicateSelected,
       anchorXY: (i, price) => { const H = helpers(); return { x: H.x(i), y: H.y(price) }; } },
   };
 })();

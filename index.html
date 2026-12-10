@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>منصة جان المجانية — Free Gann Platform</title>
 <meta name="description" content="منصة تحليل فلكي وزمني بأدوات وليام جان — مجانية بالكامل ولأغراض تعليمية / Free Gann astro-timing platform, educational only">
-<meta name="theme-color" content="#0d1017">
+<meta name="theme-color" content="#0b0b1e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,14 +13,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <header class="topbar">
   <div class="brand">
     <img src="icon-192.png" alt="" class="logo">
     <div>
-      <h1 data-i18n="appTitle">منصة جان المجانية</h1>
+      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v10 ✨ جديد</span></h1>
       <p class="tag" data-i18n="appTag">أدوات جان الفلكية والزمنية — تعليمي فقط</p>
     </div>
   </div>
@@ -185,10 +185,10 @@
           <button id="redoBtn" title="إعادة">↪️</button>
           <button id="tplBtn" title="قوالب">💾</button>
           <button id="watchBtn" title="قائمة المراقبة">👁️</button>
-          <button id="fsBtn" title="ملء الشاشة">⛶</button>
+          <button id="fsBtn" class="fsbtn" title="ملء الشاشة / Fullscreen">⛶ <span>ملء الشاشة</span></button>
           <button id="gearBtn" title="إعدادات الشارت">⚙️</button>
           <button id="logBtn" data-i18n-title="logScale" aria-pressed="false">Log</button>
-          <button id="fitBtn" data-i18n-title="fitAll">⛶</button>
+          <button id="fitBtn" data-i18n-title="fitAll" title="احتواء الكل">⇤⇥</button>
           <button id="rtBtn" data-i18n-title="goRealtime">⏭️</button>
           <button id="shotBtn" data-i18n-title="screenshot">📷</button>
         </div>
@@ -219,6 +219,12 @@
         <div id="tvchart"></div>
         <canvas id="tvOverlay"></canvas>
         <div id="tvLegend"></div>
+        <button id="fsBigBtn" class="fsbig" title="تكبير الشارت لملء الشاشة / Fullscreen chart" aria-label="Fullscreen chart">⛶</button>
+        <div id="immersiveBar" class="immersivebar" hidden>
+          <button id="immExit" class="immbtn immexit" title="خروج / Exit">✕ خروج</button>
+          <div id="immTf" class="immtf" role="group" aria-label="Timeframe"></div>
+          <button id="immAuto" class="immbtn immauto" aria-pressed="false">⚡ التحليل الآلي</button>
+        </div>
         <div id="chartLoading" class="chartloading" hidden>
           <div class="spinner" aria-hidden="true"></div>
           <p data-i18n="loadingChart">جارٍ تحميل بيانات السوق الحقيقية…</p>
@@ -357,12 +363,23 @@
   <p class="sigfoot" data-i18n="sigDisclaimer">⚠️ علامات الشراء/البيع على الشارت إشارات تعليمية ناتجة عن التقاء الأدوات (SMC + دايفرجنس RSI + المستويات الكوكبية) لدراسة الأساليب تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.</p>
 </footer>
 
-<script src="lightweight-charts.js"></script>
-<script src="astro.js"></script>
-<script src="chart.js"></script>
-<script src="app.js"></script>
+<script src="lightweight-charts.js?v=10"></script>
+<script src="astro.js?v=10"></script>
+<script src="chart.js?v=10"></script>
+<script src="app.js?v=10"></script>
 <script>
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(reg => { try { reg.update(); } catch (e) {} }).catch(()=>{});
+  // When a NEW service worker takes control (new version deployed), reload
+  // once so the phone never keeps running the old design/code.
+  let swReloaded = false;
+  try { swReloaded = sessionStorage.getItem('gannSwReload') === '10'; } catch (e) {}
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (swReloaded) return;
+    try { sessionStorage.setItem('gannSwReload', '10'); } catch (e) {}
+    location.reload();
+  });
+}
 let deferredPrompt;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; document.getElementById('installBtn').hidden = false; });
 document.getElementById('installBtn').onclick = async () => { if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; } };
