@@ -42,6 +42,8 @@
   let hoverPt = null;          // {x,y,time,price}
   let syncing = false;
   let lastIndCalc = 0;
+  let symbolKey = '';          // drawings are per-market (TradingView behaviour)
+  let lastRsiArr = null, lastMacdArr = null; // for exact pane crosshair values
 
   const sec = ms => Math.floor(ms / 1000);
   function fmtP(p) { if (p == null || !isFinite(p)) return '—'; return p >= 1000 ? p.toFixed(2) : p >= 10 ? p.toFixed(3) : p >= 1 ? p.toFixed(4) : p.toFixed(5); }
@@ -87,13 +89,15 @@
   }
   function vwapArr() {
     const out = new Array(candles.length).fill(null);
-    let pv = 0, vv = 0, day = null;
+    let pv = 0, vv = 0, anchor = null;
     const intraday = candles.length > 1 && (candles[1].t - candles[0].t) < 86400000;
     for (let i = 0; i < candles.length; i++) {
       const c = candles[i];
-      const d = Math.floor(c.t / 86400000);
-      if (intraday && day !== null && d !== day) { pv = 0; vv = 0; } // session anchor = UTC day
-      day = d;
+      // Session anchor: UTC day intraday; calendar year on daily/weekly
+      // (a since-forever cumulative VWAP on daily bars is meaningless).
+      const a = intraday ? Math.floor(c.t / 86400000) : new Date(c.t).getUTCFullYear();
+      if (anchor !== null && a !== anchor) { pv = 0; vv = 0; }
+      anchor = a;
       const tp = (c.h + c.l + c.c) / 3;
       pv += tp * (c.v || 0); vv += (c.v || 0);
       out[i] = vv > 0 ? pv / vv : null;
@@ -168,11 +172,12 @@
       if (!rsiChart) {
         rsiChart = makePane('rsipane', 110);
         if (rsiChart) {
-          rsiSeries = rsiChart.addLineSeries({ color: '#b07fe5', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: true });
+          rsiSeries = rsiChart.addLineSeries({ color: '#b07fe5', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: true,
+            autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) });
           for (const lv of [30, 50, 70]) rsiSeries.createPriceLine({ price: lv, color: 'rgba(117,134,150,.5)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '' });
         }
       }
-      if (rsiSeries) { rsiSeries.setData(toLineData(rsiArr(candles))); resizePanes(); syncPane(rsiChart); }
+      if (rsiSeries) { lastRsiArr = rsiArr(candles); rsiSeries.setData(toLineData(lastRsiArr)); resizePanes(); syncPane(rsiChart); }
     }
     if (ind.macd && candles.length) {
       if (!macdChart) {
@@ -190,6 +195,7 @@
         const sigIn = macd.map(v => v == null ? 0 : v);
         const sigRaw = emaArr(sigIn, 9);
         const sig = macd.map((v, i) => v == null ? null : sigRaw[i]);
+        lastMacdArr = macd;
         macdLine.setData(toLineData(macd)); macdSignal.setData(toLineData(sig));
         const hist = [];
         for (let i = 0; i < candles.length; i++) {
@@ -302,6 +308,7 @@
     };
     const dot = (a, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(a.x, a.y, 3.5, 0, 7); ctx.fill(); };
     for (const d of drawings) {
+      if (d.sym && symbolKey && d.sym !== symbolKey) continue; // per-market drawings
       const a = ptXY(H, d.p1);
       if (d.type === 'hline') {
         seg({ x: 0, y: a.y }, { x: H.plotW, y: a.y }, '#f0c86e');
@@ -316,7 +323,10 @@
         } else if (d.type === 'measure') {
           seg(a, b, '#ffd166', [5, 4]); dot(a, '#ffd166'); dot(b, '#ffd166');
           const dp = d.p2.price - d.p1.price, pct = d.p1.price ? dp / d.p1.price * 100 : 0;
-          const bars = Math.round(Math.abs((H.xTime(d.p2.time) - H.xTime(d.p1.time)) / Math.max(1, chart.timeScale().options().barSpacing || 8)));
+          const idxOf = ms => { let lo = 0, hi = candles.length - 1; if (!candles.length) return 0;
+            if (ms <= candles[0].t) return 0; if (ms >= candles[hi].t) return hi;
+            while (hi - lo > 1) { const m = (lo + hi) >> 1; if (candles[m].t <= ms) lo = m; else hi = m; } return lo; };
+          const bars = Math.abs(idxOf(d.p2.time) - idxOf(d.p1.time));
           const label = (dp >= 0 ? '+' : '') + fmtP(dp) + ' (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%) • ' + bars + ' bars';
           ctx.fillStyle = 'rgba(19,23,34,.9)';
           const tw = ctx.measureText(label).width + 12;
@@ -347,8 +357,12 @@
     const chg = c.o ? (c.c - c.o) / c.o * 100 : 0;
     const col = c.c >= c.o ? UP : DOWN;
     const sym = opts.symbolLabel ? opts.symbolLabel() : '';
+    const dt = new Date(c.t);
+    const pad2 = n => String(n).padStart(2, '0');
+    const dateStr = dt.getUTCFullYear() + '-' + pad2(dt.getUTCMonth() + 1) + '-' + pad2(dt.getUTCDate()) +
+      ' ' + pad2(dt.getUTCHours()) + ':' + pad2(dt.getUTCMinutes());
     legendEl.innerHTML =
-      '<span class="lg-sym">' + sym + '</span>' +
+      '<span class="lg-sym">' + sym + '</span> <span class="lg-k">' + dateStr + ' UTC</span><br>' +
       ' <span class="lg-k">O</span> <span style="color:' + col + '">' + fmtP(c.o) + '</span>' +
       ' <span class="lg-k">H</span> <span style="color:' + col + '">' + fmtP(c.h) + '</span>' +
       ' <span class="lg-k">L</span> <span style="color:' + col + '">' + fmtP(c.l) + '</span>' +
@@ -390,10 +404,12 @@
       }
       const c = (param && param.time != null && byTime.get(param.time)) || candles[candles.length - 1];
       updateLegend(c);
-      // crosshair sync to panes
+      // crosshair sync to panes (exact indicator values at that bar)
       if (param && param.time != null && c && byTime.has(param.time)) {
-        if (rsiChart && rsiSeries) { try { rsiChart.setCrosshairPosition(50, param.time, rsiSeries); } catch (e) {} }
-        if (macdChart && macdLine) { try { macdChart.setCrosshairPosition(0, param.time, macdLine); } catch (e) {} }
+        let lo = 0, hi = candles.length - 1, idx = hi;
+        while (lo <= hi) { const m = (lo + hi) >> 1; if (sec(candles[m].t) === param.time) { idx = m; break; } if (sec(candles[m].t) < param.time) lo = m + 1; else hi = m - 1; }
+        if (rsiChart && rsiSeries && lastRsiArr && lastRsiArr[idx] != null) { try { rsiChart.setCrosshairPosition(lastRsiArr[idx], param.time, rsiSeries); } catch (e) {} }
+        if (macdChart && macdLine && lastMacdArr && lastMacdArr[idx] != null) { try { macdChart.setCrosshairPosition(lastMacdArr[idx], param.time, macdLine); } catch (e) {} }
       }
     });
     chart.subscribeClick(param => {
@@ -402,16 +418,17 @@
       const timeMs = param.time != null ? param.time * 1000 : null;
       if (tool !== 'cursor' && tool !== 'eraser' && price != null && timeMs != null) {
         const p = { time: timeMs, price: price };
-        if (tool === 'hline') { drawings.push({ type: 'hline', p1: p }); saveDrawings(); }
+        if (tool === 'hline') { drawings.push({ type: 'hline', p1: p, sym: symbolKey }); saveDrawings(); }
         else if (!pending) { pending = p; }
-        else { drawings.push({ type: tool, p1: pending, p2: p }); pending = null; saveDrawings(); }
+        else { drawings.push({ type: tool, p1: pending, p2: p, sym: symbolKey }); pending = null; saveDrawings(); }
         requestOverlay();
         return;
       }
       if (tool === 'eraser') {
         const H = helpers();
-        let best = -1, bestD = 14;
+        let best = -1, bestD = 26; // touch-friendly eraser radius
         drawings.forEach((d, i) => {
+          if (d.sym && symbolKey && d.sym !== symbolKey) return;
           const a = ptXY(H, d.p1);
           const dd = d.type === 'hline' ? Math.abs(param.point.y - a.y)
             : d.p2 ? distToSeg(param.point.x, param.point.y, a, ptXY(H, d.p2)) : 999;
@@ -467,7 +484,8 @@
     byTime = new Map(candles.map(c => [sec(c.t), c]));
     // Avoid a stale visible range pointing far beyond a shorter new dataset
     // (TF/market switch): reset the time scale before swapping data.
-    try { chart.timeScale().resetTimeScale(); } catch (e) {}
+    // ONLY on explicit reset — polling refreshes must never steal user zoom.
+    if (o.reset) { try { chart.timeScale().resetTimeScale(); } catch (e) {} }
     applyPriceFormat();
     candleSeries.setData(chartType === 'candles' ? seriesData() : []);
     if (lineSeries) lineSeries.setData(chartType === 'candles' ? [] : candles.map(c => ({ time: sec(c.t), value: c.c })));
@@ -482,7 +500,9 @@
   }
   function prependCandles(all, added) {
     const r = chart.timeScale().getVisibleLogicalRange();
+    const oldLen = candles.length;
     candles = dedupeSecs(all.slice());
+    added = Math.max(0, candles.length - oldLen); // dedupe may shrink the page
     byTime = new Map(candles.map(c => [sec(c.t), c]));
     candleSeries.setData(chartType === 'candles' ? seriesData() : []);
     if (lineSeries) lineSeries.setData(chartType === 'candles' ? [] : candles.map(c => ({ time: sec(c.t), value: c.c })));
@@ -559,18 +579,35 @@
     setLogScale: on => chart.priceScale('right').applyOptions({ mode: on ? 1 : 0 }),
     setChartType: setChartType,
     setDrawingTool: t => { tool = t; pending = null; if (el) el.style.cursor = t === 'cursor' ? '' : 'crosshair'; requestOverlay(); },
-    clearDrawings: () => { drawings = []; pending = null; saveDrawings(); requestOverlay(); },
-    drawingsCount: () => drawings.length,
+    setSymbolKey: k => { symbolKey = k || ''; pending = null; requestOverlay(); },
+    clearDrawings: () => { drawings = drawings.filter(d => d.sym && symbolKey && d.sym !== symbolKey); pending = null; saveDrawings(); requestOverlay(); },
+    drawingsCount: () => drawings.filter(d => !d.sym || !symbolKey || d.sym === symbolKey).length,
     screenshot: () => {
-      const cv = chart.takeScreenshot();
+      // Composite: main chart + Gann overlay canvas + RSI/MACD panes, so the
+      // exported PNG shows exactly what the trader sees.
+      const main = chart.takeScreenshot();
+      const panes = [];
+      if (ind.rsi && rsiChart) panes.push(rsiChart.takeScreenshot());
+      if (ind.macd && macdChart) panes.push(macdChart.takeScreenshot());
+      const W = main.width;
+      const H = main.height + panes.reduce((s, p) => s + p.height, 0);
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const cx = cv.getContext('2d');
+      cx.fillStyle = '#131722'; cx.fillRect(0, 0, W, H);
+      cx.drawImage(main, 0, 0);
+      if (overlay && overlay.width) cx.drawImage(overlay, 0, 0, W, main.height);
+      let y = main.height;
+      for (const p of panes) { cx.drawImage(p, 0, y, W, p.height); y += p.height; }
       const a = document.createElement('a');
       a.href = cv.toDataURL('image/png');
       a.download = 'gann-chart-' + Date.now() + '.png';
       a.click();
+      return { width: W, height: H, panes: panes.length };
     },
     visibleRange: () => chart.timeScale().getVisibleLogicalRange(),
-    _test: { emaArr, smaArr, rsiArr, getCandles: () => candles, getChart: () => chart,
+    _test: { emaArr, smaArr, rsiArr, vwapArr, getCandles: () => candles, getChart: () => chart,
       drawOverlay: drawOverlay, helpers: helpers, overlaySig: overlaySig,
+      getDrawings: () => drawings.slice(), getSymbolKey: () => symbolKey,
       anchorXY: (i, price) => { const H = helpers(); return { x: H.x(i), y: H.y(price) }; } },
   };
 })();

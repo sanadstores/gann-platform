@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>منصة جان المجانية — Free Gann Platform</title>
 <meta name="description" content="منصة تحليل فلكي وزمني بأدوات وليام جان — مجانية بالكامل ولأغراض تعليمية / Free Gann astro-timing platform, educational only">
-<meta name="theme-color" content="#0a0e18">
+<meta name="theme-color" content="#0d1017">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="جان المجانية">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -40,6 +44,7 @@
 <!-- ============ CHART TAB ============ -->
 <section id="tab-chart" class="tabpage active">
   <div class="controls card">
+    <input type="search" id="marketSearch" class="marketsearch" placeholder="ابحث عن سوق…" autocomplete="off" aria-label="Search markets">
     <label><span data-i18n="market">السوق</span>
       <select id="marketSel">
         <optgroup label="Crypto (Binance)" id="ogCrypto">
@@ -107,7 +112,8 @@
         <label class="chk"><input type="checkbox" data-ind="macd"> MACD</label>
       </div>
       <hr>
-      <h3 data-i18n="toolsTitle">الأدوات (16+)</h3>
+      <h3 data-i18n="toolsTitle">أدوات جان (18)</h3>
+      <div class="grp" data-i18n="grpGann">أدوات جان</div>
       <label class="chk"><input type="checkbox" id="tGPL"> <span data-i18n="tGPL">خطوط جان الكوكبية GPL</span></label>
       <div class="sub">
         <select id="gplPlanet"></select>
@@ -151,8 +157,10 @@
       <label class="chk"><input type="checkbox" id="tFan"> <span data-i18n="tFan">مروحة جان</span></label>
       <label class="chk"><input type="checkbox" id="tAstroFan"> <span data-i18n="tAstroFan">مروحة جان الفلكية</span></label>
       <div class="sub"><select id="fanPlanet"></select></div>
+      <div class="grp" data-i18n="grpStructure">بنية السوق</div>
       <label class="chk"><input type="checkbox" id="tSquare"> <span data-i18n="tSquare">تربيع السعر والزمن</span></label>
       <label class="chk"><input type="checkbox" id="tSMC"> <span data-i18n="tSMC">الأموال الذكية SMC</span></label>
+      <div class="grp" data-i18n="grpAstro">فلكي</div>
       <label class="chk"><input type="checkbox" id="tEvents"> <span data-i18n="tEvents">أحداث فلكية على الشارت</span></label>
       <label class="chk"><input type="checkbox" id="tMoon"> <span data-i18n="tMoon">أطوار القمر</span></label>
       <label class="chk"><input type="checkbox" id="tElliott"> <span data-i18n="tElliott">موجات إليوت (ترقيم مساعد)</span></label>
@@ -167,32 +175,36 @@
     </aside>
     <div class="chartwrap card">
       <div class="tvtoolbar">
-        <button id="autoBtn" class="autobtn" data-i18n="autoBtn">⚡ التحليل الآلي</button>
+        <button id="autoBtn" class="autobtn" data-i18n="autoBtn" aria-pressed="false">⚡ التحليل الآلي</button>
         <div class="toolgroup" id="drawTools">
-          <button data-tool="cursor" class="active" title="Cursor">🖱️</button>
-          <button data-tool="trend" title="Trendline">📈</button>
-          <button data-tool="hline" title="Horizontal line">➖</button>
-          <button data-tool="ray" title="Ray">↗️</button>
-          <button data-tool="measure" title="Measure">📏</button>
-          <button data-tool="eraser" title="Eraser (click a drawing)">🧽</button>
-          <button id="clearDrawBtn" title="Clear all drawings">🗑️</button>
+          <button data-tool="cursor" class="active" data-i18n-title="toolCursor" aria-pressed="true">🖱️</button>
+          <button data-tool="trend" data-i18n-title="toolTrend" aria-pressed="false">📈</button>
+          <button data-tool="hline" data-i18n-title="toolHline" aria-pressed="false">➖</button>
+          <button data-tool="ray" data-i18n-title="toolRay" aria-pressed="false">↗️</button>
+          <button data-tool="measure" data-i18n-title="toolMeasure" aria-pressed="false">📏</button>
+          <button data-tool="eraser" data-i18n-title="toolEraser" aria-pressed="false">🧽</button>
+          <button id="clearDrawBtn" data-i18n-title="toolClear">🗑️</button>
         </div>
         <div class="toolgroup">
-          <select id="chartTypeSel" title="Chart type">
-            <option value="candles">🕯️ Candles</option>
-            <option value="line">Line</option>
-            <option value="area">Area</option>
+          <select id="chartTypeSel" data-i18n-title="chartType">
+            <option value="candles" data-i18n="chartCandles">🕯️ شموع</option>
+            <option value="line" data-i18n="chartLine">خط</option>
+            <option value="area" data-i18n="chartArea">مساحة</option>
           </select>
-          <button id="logBtn" title="Log scale">Log</button>
-          <button id="fitBtn" title="Fit all">⛶</button>
-          <button id="rtBtn" title="Go to realtime">⏭️</button>
-          <button id="shotBtn" title="Screenshot PNG">📷</button>
+          <button id="logBtn" data-i18n-title="logScale" aria-pressed="false">Log</button>
+          <button id="fitBtn" data-i18n-title="fitAll">⛶</button>
+          <button id="rtBtn" data-i18n-title="goRealtime">⏭️</button>
+          <button id="shotBtn" data-i18n-title="screenshot">📷</button>
         </div>
       </div>
       <div id="tvwrap" dir="ltr">
         <div id="tvchart"></div>
         <canvas id="tvOverlay"></canvas>
         <div id="tvLegend"></div>
+        <div id="chartLoading" class="chartloading" hidden>
+          <div class="spinner" aria-hidden="true"></div>
+          <p data-i18n="loadingChart">جارٍ تحميل بيانات السوق الحقيقية…</p>
+        </div>
         <div id="chartError" class="charterror" hidden>
           <p data-i18n="connErr">تعذر الاتصال بالبورصة — أعد المحاولة</p>
           <button id="retryBtn" class="btn gold" data-i18n="retry">إعادة المحاولة</button>
@@ -309,6 +321,7 @@
   </div>
 </section>
 
+<button id="backChartBtn" class="backchart" data-i18n="backToChart" hidden>📈 الشارت</button>
 <footer>
   <p data-i18n="footer">منصة جان المجانية — مشروع تعليمي. البيانات: Binance (مباشر عبر WebSocket) وStooq (قد تكون متأخرة). لا توجد أي بيانات تجريبية أو مولّدة في أي مكان. الحسابات الفلكية تقريبية بدقة تعليمية.</p>
   <p class="sigfoot" data-i18n="sigDisclaimer">⚠️ علامات الشراء/البيع على الشارت إشارات تعليمية ناتجة عن التقاء الأدوات (SMC + دايفرجنس RSI + المستويات الكوكبية) لدراسة الأساليب تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.</p>

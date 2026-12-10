@@ -1,6 +1,6 @@
-const CACHE = 'gann-free-v8';
+const CACHE = 'gann-free-v9';
 const ASSETS = ['./', './index.html', './style.css', './astro.js', './lightweight-charts.js', './chart.js', './app.js',
-  './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+  './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 // Install: precache the shell for offline use, then take over immediately —
 // never wait for old tabs to close before the fixed worker activates.

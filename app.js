@@ -17,7 +17,17 @@ const I18N = {
     tabChart: '📈 الشارت والأدوات', tabCalendar: '🗓️ التقويم الفلكي',
     tabScanner: '🔍 سكانر الدايفرجنس', tabCalc: '🧮 الحاسبات', tabBrief: '📰 الموجز اليومي', tabAlerts: '🔔 التنبيهات',
     market: 'السوق', timeframe: 'الإطار الزمني', loadChart: 'تحميل الشارت',
-    toolsTitle: 'الأدوات (16+)', indTitle: 'المؤشرات', indVol: 'الحجم',
+    toolsTitle: 'أدوات جان (18)', indTitle: 'المؤشرات', indVol: 'الحجم',
+    grpGann: 'أدوات جان', grpStructure: 'بنية السوق', grpAstro: 'فلكي',
+    marketSearch: 'ابحث عن سوق…', stale: 'بيانات قديمة — جارٍ إعادة الاتصال',
+    toolCursor: 'المؤشر', toolTrend: 'خط اتجاه', toolHline: 'خط أفقي', toolRay: 'شعاع',
+    toolMeasure: 'قياس', toolEraser: 'ممحاة (انقر على رسم)', toolClear: 'مسح رسومات هذا السوق',
+    chartCandles: '🕯️ شموع', chartLine: 'خط', chartArea: 'مساحة', chartType: 'نوع الشارت',
+    logScale: 'مقياس لوغاريتمي', fitAll: 'ملاءمة الكل', goRealtime: 'العودة للسعر الحي', screenshot: 'لقطة شاشة PNG',
+    backToChart: '📈 الشارت', needNumber: 'أدخل رقمًا صحيحًا أولًا.',
+    cycOther: 'لا عبور قادم لهذا الكوكب ضمن النطاق — هذه عبورات كواكب أخرى:',
+    autoDist: 'البعد عن السعر', autoRsi: 'RSI الحالي', autoVol: 'الحجم النسبي',
+    loadingChart: 'جارٍ تحميل بيانات السوق الحقيقية…',
     tGPL: 'خطوط جان الكوكبية GPL', tSO9: 'مربع التسعة (مستويات)', tGSq: 'مربعات جان — Gann Squares', tFan: 'مروحة جان', tAstroFan: 'مروحة جان الفلكية',
     gsqModeN: 'مربع N من نقطة ارتكاز', gsqModeRange: 'مربع المدى + النجمة (آخر موجة)',
     gsqCustom: 'مخصص…', gsqUnitAuto: 'وحدة تلقائية', gsqGrid4: 'شبكة 4×4', gsqGridFib: 'شبكة فيبوناتشي',
@@ -91,7 +101,17 @@ const I18N = {
     tabChart: '📈 Chart & Tools', tabCalendar: '🗓️ Astro Calendar',
     tabScanner: '🔍 Divergence Scanner', tabCalc: '🧮 Calculators', tabBrief: '📰 Daily Brief', tabAlerts: '🔔 Alerts',
     market: 'Market', timeframe: 'Timeframe', loadChart: 'Load chart',
-    toolsTitle: 'Tools (16+)', indTitle: 'Indicators', indVol: 'Volume',
+    toolsTitle: 'Gann Tools (18)', indTitle: 'Indicators', indVol: 'Volume',
+    grpGann: 'Gann tools', grpStructure: 'Market structure', grpAstro: 'Astro',
+    marketSearch: 'Search markets…', stale: 'Stale data — reconnecting',
+    toolCursor: 'Cursor', toolTrend: 'Trendline', toolHline: 'Horizontal line', toolRay: 'Ray',
+    toolMeasure: 'Measure', toolEraser: 'Eraser (click a drawing)', toolClear: 'Clear this market\'s drawings',
+    chartCandles: '🕯️ Candles', chartLine: 'Line', chartArea: 'Area', chartType: 'Chart type',
+    logScale: 'Log scale', fitAll: 'Fit all', goRealtime: 'Go to realtime', screenshot: 'Screenshot PNG',
+    backToChart: '📈 Chart', needNumber: 'Enter a valid number first.',
+    cycOther: 'No upcoming crossing for this planet in range — crossings of other planets:',
+    autoDist: 'Distance from price', autoRsi: 'Current RSI', autoVol: 'Relative volume',
+    loadingChart: 'Loading real market data…',
     tGPL: 'Gann Planetary Lines (GPL)', tSO9: 'Square of 9 (levels)', tGSq: 'Gann Squares', tFan: 'Gann Fan', tAstroFan: 'Astro Gann Fan',
     gsqModeN: 'Square of N from a pivot', gsqModeRange: 'Range Square + Star (last swing)',
     gsqCustom: 'Custom…', gsqUnitAuto: 'Auto unit', gsqGrid4: '4×4 grid', gsqGridFib: 'Fibonacci grid',
@@ -169,8 +189,13 @@ function setLang(lang) {
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); el.setAttribute('aria-label', t(el.dataset.i18nTitle)); });
+  const ms = $('marketSearch'); if (ms) ms.placeholder = t('marketSearch');
   $('langBtn').textContent = lang === 'ar' ? 'English' : 'العربية';
-  fillPlanetSelects(); renderPositions(); if (window.GannChart) GannChart.setLang(lang); if (STATE.candles.length) { setLiveBadge(); tickClock(); drawChart(); fillPivotSelect(); } if (typeof AUTO !== 'undefined' && AUTO.on) { $('autoBtn').textContent = t('autoOn'); runAutoAnalysis(); }
+  fillPlanetSelects(); renderPositions(); renderAlerts();
+  if (window.GannChart) GannChart.setLang(lang);
+  if (STATE.candles.length) { setLiveBadge(); tickClock(); drawChart(); fillPivotSelect(); }
+  if (typeof AUTO !== 'undefined' && AUTO.on) { $('autoBtn').textContent = t('autoOn'); runAutoAnalysis(); }
 }
 $('langBtn').onclick = () => setLang(LANG === 'ar' ? 'en' : 'ar');
 
@@ -186,17 +211,28 @@ const STATE = {
 };
 const PLANET_LIST = [...BODIES, 'Node'];
 function fillPlanetSelects() {
+  const defaults = { gplPlanet: 'Jupiter', fanPlanet: 'Saturn', scanPlanet: 'Mars', cycPlanet: 'Jupiter', alertPlanet: 'Mars' };
   for (const id of ['gplPlanet', 'fanPlanet', 'scanPlanet', 'cycPlanet', 'alertPlanet']) {
     const sel = $(id); if (!sel) continue;
     const cur = sel.value;
-    sel.innerHTML = PLANET_LIST.filter(b => b !== 'Moon' || id !== 'gplPlanet' ? true : true)
-      .map(b => `<option value="${b}">${planetName(b)}</option>`).join('');
-    if (cur) sel.value = cur;
+    // Moon races 13°/day — meaningless as a GPL/fan line; exclude it there.
+    const list = (id === 'gplPlanet' || id === 'fanPlanet') ? PLANET_LIST.filter(b => b !== 'Moon') : PLANET_LIST;
+    sel.innerHTML = list.map(b => `<option value="${b}">${planetName(b)}</option>`).join('');
+    sel.value = (cur && list.includes(cur)) ? cur : defaults[id];
   }
-  if ($('gplPlanet') && !$('gplPlanet').value) $('gplPlanet').value = 'Jupiter';
-  if ($('fanPlanet')) $('fanPlanet').value = 'Saturn';
-  if ($('scanPlanet')) $('scanPlanet').value = 'Mars';
-  if ($('cycPlanet')) $('cycPlanet').value = 'Jupiter';
+}
+/* Memoized planetary longitude: overlay/signals ask for the same
+   (planet, bar-time) thousands of times while dragging/recomputing. */
+const _geoCache = new Map();
+function geoLonC(planet, ms) {
+  const key = planet + ':' + ms;
+  let v = _geoCache.get(key);
+  if (v === undefined) {
+    if (_geoCache.size > 20000) _geoCache.clear();
+    v = geoLongitude(planet, new Date(ms));
+    _geoCache.set(key, v);
+  }
+  return v;
 }
 
 /* ================= Live data pipeline =================
@@ -211,6 +247,7 @@ const LIVE = {
   connected: false, // WebSocket currently open
   mode: '',         // 'ws' | 'poll' | 'stooq' | ''
   lastUpdate: 0,    // ms epoch of the last real data applied to the chart
+  lastWsMsg: 0,     // ms epoch of the last WebSocket frame (watchdog)
 };
 function stopWS() {
   if (LIVE.ws) {
@@ -231,9 +268,13 @@ function tickClock() {
   if (!LIVE.lastUpdate || !STATE.candles.length) { el.textContent = ''; return; }
   const d = new Date(LIVE.lastUpdate);
   const hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0'), ss = String(d.getSeconds()).padStart(2, '0');
-  el.textContent = STATE.kind === 'binance'
-    ? '● ' + t('liveWord') + ' ' + hh + ':' + mm + ':' + ss
-    : t('lastUpdate') + ' ' + hh + ':' + mm + ':' + ss;
+  const stale = STATE.kind === 'binance' && Date.now() - LIVE.lastUpdate > 30000 && !STATE.loading;
+  el.textContent = stale
+    ? '⚠ ' + t('stale') + ' (' + hh + ':' + mm + ':' + ss + ')'
+    : STATE.kind === 'binance'
+      ? '● ' + t('liveWord') + ' ' + hh + ':' + mm + ':' + ss
+      : t('lastUpdate') + ' ' + hh + ':' + mm + ':' + ss;
+  el.classList.toggle('stale', !!stale);
 }
 function setLiveBadge() {
   if (STATE.kind === 'binance') { $('dataBadge').textContent = '● ' + t('liveWord') + ' • Binance'; $('dataBadge').className = 'badge real'; }
@@ -241,6 +282,7 @@ function setLiveBadge() {
 }
 function showChartError() { const el = $('chartError'); if (el) el.hidden = false; }
 function hideChartError() { const el = $('chartError'); if (el) el.hidden = true; }
+function showLoading(on) { const el = $('chartLoading'); if (el) el.hidden = !on; }
 function updateLastPrice() {
   const last = STATE.candles[STATE.candles.length - 1];
   if (last) $('lastPrice').textContent = STATE.symbol + '  ' + fmtPrice(last.c);
@@ -250,7 +292,8 @@ function applyCandles(candles) {
   STATE.viewEnd = candles.length;
   LIVE.lastUpdate = Date.now();
   computeIndicators(); fillPivotSelect();
-  GannChart.setCandles(candles);
+  GannChart.setSymbolKey(STATE.kind + ':' + STATE.symbol);
+  GannChart.setCandles(candles, { reset: true });
   drawChart(); updateLastPrice(); tickClock();
   if (AUTO.on) runAutoAnalysis(); // recompute on market/timeframe change
 }
@@ -291,24 +334,25 @@ async function fetchBinance30s(symbol, endTime, pagesOverride) {
   return aggregate30s(ones);
 }
 /* Scroll-back: load the next older page of REAL history and prepend it. */
-let loadingOlder = false;
+let loadingOlder = false, olderCooldownUntil = 0;
 async function loadOlder() {
   if (loadingOlder || STATE.loading || STATE.kind !== 'binance' || !STATE.candles.length) return;
-  if (STATE.candles.length >= 6000) return;
+  if (STATE.candles.length >= 6000 || Date.now() < olderCooldownUntil) return;
   loadingOlder = true;
   const seq = LIVE.seq, sym0 = STATE.symbol, tf0 = STATE.tf;
   try {
     const older = await fetchBinance(sym0, tf0, STATE.candles[0].t - 1);
-    if (seq !== LIVE.seq || STATE.symbol !== sym0 || STATE.tf !== tf0 || STATE.loading || !older.length) return;
+    if (seq !== LIVE.seq || STATE.symbol !== sym0 || STATE.tf !== tf0 || STATE.loading || !older.length) { olderCooldownUntil = Date.now() + 30000; return; }
     const firstT = STATE.candles[0].t;
     const fresh = older.filter(c => c.t < firstT);
-    if (!fresh.length) return;
+    if (!fresh.length) { olderCooldownUntil = Date.now() + 60000; return; }
     STATE.candles = fresh.concat(STATE.candles);
     if (STATE.gsqPivotIdx != null) STATE.gsqPivotIdx += fresh.length;
     computeIndicators(); fillPivotSelect();
     GannChart.prependCandles(STATE.candles, fresh.length);
     drawChart();
-  } catch (e) { /* older history unavailable right now — chart keeps working */ }
+    if (AUTO.on) runAutoAnalysis();
+  } catch (e) { olderCooldownUntil = Date.now() + 30000; /* older history unavailable right now — chart keeps working */ }
   finally { loadingOlder = false; }
 }
 async function fetchStooq(sym) {
@@ -336,10 +380,11 @@ async function loadMarket() {
   if (kind === 'stooq' && INTRADAY_TFS.includes(STATE.tf)) { STATE.tf = '1d'; $('tfSel').value = '1d'; }
   syncTfButtons();
   GannChart.setTimeframe(STATE.tf);
+  savePrefs();
   stopLive();
   STATE.loading = true;
   const seq = ++LIVE.seq;
-  hideChartError();
+  hideChartError(); showLoading(true);
   $('dataBadge').textContent = t('loading'); $('dataBadge').className = 'badge';
   $('chartInfo').textContent = '';
   STATE.candles = []; STATE.rsi = []; STATE.pivots = []; STATE.smc = null; STATE.divergences = []; STATE.signals = []; STATE.gsqPivotIdx = null;
@@ -348,18 +393,18 @@ async function loadMarket() {
     if (kind === 'binance') {
       const cs = await fetchBinance(sym, STATE.tf);
       if (seq !== LIVE.seq) return;
-      STATE.source = 'Binance'; STATE.loading = false; applyCandles(cs); setLiveBadge();
+      STATE.source = 'Binance'; STATE.loading = false; showLoading(false); applyCandles(cs); setLiveBadge();
       startBinanceLive(sym, STATE.tf, seq);
     } else if (kind === 'stooq') {
       let cs = await fetchStooq(sym);
       if (seq !== LIVE.seq) return;
       if (STATE.tf === '1w') cs = resampleWeekly(cs);
-      STATE.source = 'Stooq'; STATE.loading = false; applyCandles(cs); setLiveBadge();
+      STATE.source = 'Stooq'; STATE.loading = false; showLoading(false); applyCandles(cs); setLiveBadge();
       startStooqRefresh(sym, seq);
     } else { throw new Error('unknown market kind: ' + kind); }
   } catch (e) {
     if (seq !== LIVE.seq) return;
-    STATE.loading = false;
+    STATE.loading = false; showLoading(false);
     STATE.candles = []; STATE.source = '';
     $('lastPrice').textContent = '';
     $('dataBadge').textContent = t('noConn'); $('dataBadge').className = 'badge err';
@@ -383,12 +428,13 @@ function openWS(sym, tf, seq) {
   LIVE.ws = ws;
   ws.onopen = () => {
     if (seq !== LIVE.seq) { try { ws.close(); } catch (e) {} return; }
-    LIVE.connected = true; LIVE.mode = 'ws';
+    LIVE.connected = true; LIVE.mode = 'ws'; LIVE.lastWsMsg = Date.now();
     stopPolling();
     if (LIVE.wsTimer) { clearTimeout(LIVE.wsTimer); LIVE.wsTimer = null; }
   };
   ws.onmessage = ev => {
     if (seq !== LIVE.seq) return;
+    LIVE.lastWsMsg = Date.now();
     try {
       const msg = JSON.parse(ev.data); const k = msg && msg.k; if (!k) return;
       applyKline({ t: k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v });
@@ -571,7 +617,7 @@ function pricePerDegree(manual) {
   return ppd;
 }
 function gplPriceAt(planet, date, ppd, refPrice, refLon) {
-  const lon = geoLongitude(planet, date);
+  const lon = geoLonC(planet, date.getTime());
   const k = Math.round((refPrice / ppd - refLon) / 360);
   return (lon + 360 * k) * ppd;
 }
@@ -650,6 +696,27 @@ function paintOverlays(ctx, H) {
   const info = [];
   const last = cs[cs.length - 1];
   const ppd = pricePerDegree($('gplScale').value);
+  /* Readable label pill (phone-first): dark backing, clamped inside plot. */
+  const label = (txt, x, y, color, alignRight) => {
+    ctx.font = 'bold 11px Tahoma, sans-serif';
+    const w = ctx.measureText(txt).width + 10;
+    let lx = alignRight ? x - w : x;
+    lx = Math.max(2, Math.min(lx, plotW - w - 2));
+    const ly = Math.max(2, Math.min(y - 9, plotH - 20));
+    ctx.fillStyle = 'rgba(13,16,23,.82)';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(lx, ly, w, 17, 4); else ctx.rect(lx, ly, w, 17);
+    ctx.fill();
+    ctx.fillStyle = color; ctx.fillText(txt, lx + 5, ly + 12.5);
+  };
+  /* Nearest bar index to a timestamp (binary search — overlay repaints per frame) */
+  const idxNear = ms => {
+    let lo = 0, hi = cs.length - 1;
+    if (ms <= cs[0].t) return 0;
+    if (ms >= cs[hi].t) return hi;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cs[m].t <= ms) lo = m; else hi = m; }
+    return (ms - cs[lo].t) < (cs[hi].t - ms) ? lo : hi;
+  };
   /* --- GPL --- */
   if ($('tGPL').checked) {
     const planet = $('gplPlanet').value;
@@ -665,8 +732,9 @@ function paintOverlays(ctx, H) {
       }
       ctx.stroke();
     }
-    ctx.fillStyle = '#f0c86e'; ctx.font = '11px Tahoma';
-    ctx.fillText('GPL ' + planetName(planet), 8, 14);
+    // Label at the line's right end (never under the OHLC legend, top-left)
+    const gpEnd = gplPriceAt(planet, new Date(last.t), ppd, last.c, refLon);
+    label('GPL ' + planetName(planet), plotW - 4, Y(gpEnd) - 12, '#f0c86e', true);
   }
   /* --- Square of 9 --- */
   const pivots = STATE.pivots;
@@ -678,7 +746,7 @@ function paintOverlays(ctx, H) {
         if (p > mn && p < mx) {
           ctx.strokeStyle = col + 'aa'; ctx.setLineDash([5, 4]);
           ctx.beginPath(); ctx.moveTo(0, Y(p)); ctx.lineTo(plotW, Y(p)); ctx.stroke(); ctx.setLineDash([]);
-          ctx.fillStyle = col; ctx.fillText('Sq9 ' + lv.ang + '° ' + fmtPrice(p), 6, Y(p) - 3);
+          label('Sq9 ' + lv.ang + '° ' + fmtPrice(p), 6, Y(p) - 12, col);
         }
       }
     }
@@ -689,7 +757,7 @@ function paintOverlays(ctx, H) {
      «أسرار التربيع: تربيع القمة والقاع» (zGjkHPB9fek). */
   if ($('tGSq').checked) {
     const gridSel = $('gsqGrid').value;
-    const drawSquare = (x0i, p0, x1i, p1, label, alpha) => {
+    const drawSquare = (x0i, p0, x1i, p1, caption, alpha) => {
       ctx.save(); ctx.globalAlpha = alpha;
       const xa = X(x0i), xb = X(x1i), ya = Y(p0), yb = Y(p1);
       const xMn = Math.min(xa, xb), xMx = Math.max(xa, xb), yMn = Math.min(ya, yb), yMx = Math.max(ya, yb);
@@ -725,9 +793,8 @@ function paintOverlays(ctx, H) {
       // 50% price × 50% time centre = the strongest zone (§2-أ, source zGjkHPB9fek)
       ctx.fillStyle = '#ffd166';
       ctx.beginPath(); ctx.arc(cxm, cym, 4, 0, 7); ctx.fill();
-      ctx.font = '10px Tahoma';
-      ctx.fillText(t('gsqCenter'), cxm + 7, cym - 6);
-      if (label) ctx.fillText(label, xMn + 4, Math.max(10, yMn - 4));
+      label(t('gsqCenter'), cxm + 8, cym - 14, '#ffd166');
+      if (caption) label(caption, xMn + 4, Math.max(12, yMn - 22), '#ffd166');
       ctx.restore();
     };
     if ($('gsqMode').value === 'range') {
@@ -768,7 +835,7 @@ function paintOverlays(ctx, H) {
   }
   /* --- Gann fan + astro fan --- */
   const atrV = atr(cs) || (mx - mn) / 50;
-  function drawFan(anchor, dir, unit, col, label) {
+  function drawFan(anchor, dir, unit, col, caption) {
     const slopes = [0.125, 0.25, 0.5, 1, 2, 4, 8];
     ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1;
     for (const s of slopes) {
@@ -776,7 +843,7 @@ function paintOverlays(ctx, H) {
       ctx.lineTo(X(end - 1), Y(anchor.price + dir * unit * s * (end - 1 - anchor.i)));
       ctx.stroke();
     }
-    ctx.font = '10px Tahoma'; ctx.fillText(label, X(anchor.i) + 4, Y(anchor.price) + (dir > 0 ? 12 : -6));
+    if (caption) label(caption, X(anchor.i) + 6, Y(anchor.price) + (dir > 0 ? 6 : -24), col);
   }
   const lows = pivots.filter(p => p.type === 'L'), highs = pivots.filter(p => p.type === 'H');
   if ($('tFan').checked) {
@@ -800,11 +867,11 @@ function paintOverlays(ctx, H) {
     STATE.lastCrossings = crossings;
     ctx.font = '10px Tahoma';
     for (const cr of crossings) {
-      const idx = cs.findIndex(c => Math.abs(c.t - cr.date.getTime()) < (daysPerBar() * 86400000 * 0.75));
-      if (idx >= start && idx < end) {
+      const idx = idxNear(cr.date.getTime());
+      if (Math.abs(cs[idx].t - cr.date.getTime()) < (daysPerBar() * 86400000 * 0.75) && idx >= start && idx < end) {
         ctx.strokeStyle = 'rgba(240,200,110,.35)';
         ctx.beginPath(); ctx.moveTo(X(idx), 0); ctx.lineTo(X(idx), plotH); ctx.stroke();
-        ctx.fillText(planetName(cr.planet), X(idx) + 2, 26);
+        label(planetName(cr.planet), X(idx) + 3, 30, '#f0c86e');
       }
     }
     info.push(t('sqInfo') + ': ' + deg.toFixed(1) + '° — ' + crossings.slice(0, 6).map(c => planetName(c.planet) + ' ' + fmtDate(c.date.getTime())).join(' • '));
@@ -812,25 +879,32 @@ function paintOverlays(ctx, H) {
   /* --- SMC --- */
   if ($('tSMC').checked && STATE.smc) {
     const { events, obs, fvgs } = STATE.smc;
+    /* Zones end where price mitigates them (trades through) or after 80 bars —
+       extending every old zone to the right edge is clutter and misleading. */
+    const zoneEndX = (fromI, top, bot) => {
+      const cap = Math.min(cs.length - 1, fromI + 80);
+      for (let j = fromI + 1; j <= cap; j++) {
+        if (cs[j].l <= top && cs[j].h >= bot && j > fromI + 2) return X(j);
+      }
+      return cap >= cs.length - 1 ? plotW : X(cap);
+    };
     for (const ob of obs.slice(-8)) {
       if (ob.i < start) continue;
       ctx.fillStyle = ob.dir > 0 ? 'rgba(47,191,113,.16)' : 'rgba(229,83,75,.16)';
-      ctx.fillRect(X(ob.i) - bw / 2, Y(ob.top), plotW - X(ob.i), Y(ob.bot) - Y(ob.top));
-      ctx.fillStyle = '#d7e3ff'; ctx.font = '10px Tahoma'; ctx.fillText('OB', X(ob.i), Y(ob.top) - 3);
+      ctx.fillRect(X(ob.i) - bw / 2, Y(ob.top), Math.max(2, zoneEndX(ob.i, ob.top, ob.bot) - X(ob.i)), Y(ob.bot) - Y(ob.top));
+      label('OB', X(ob.i), Y(ob.top) - 20, '#d7e3ff');
     }
     for (const f of fvgs.slice(-8)) {
       if (f.i < start) continue;
       ctx.fillStyle = f.dir > 0 ? 'rgba(77,163,255,.15)' : 'rgba(240,200,110,.15)';
-      ctx.fillRect(X(f.i) - bw / 2, Y(f.top), plotW - X(f.i), Math.max(1, Y(f.bot) - Y(f.top)));
-      ctx.fillStyle = '#d7e3ff'; ctx.font = '10px Tahoma'; ctx.fillText('FVG', X(f.i), Y(f.bot) + 10);
+      ctx.fillRect(X(f.i) - bw / 2, Y(f.top), Math.max(2, zoneEndX(f.i, f.top, f.bot) - X(f.i)), Math.max(1, Y(f.bot) - Y(f.top)));
+      label('FVG', X(f.i), Y(f.bot) + 2, '#d7e3ff');
     }
-    ctx.font = 'bold 10px Tahoma';
     for (const ev of events.slice(-10)) {
       if (ev.i < start) continue;
-      ctx.fillStyle = ev.dir > 0 ? '#2fbf71' : '#e5534b';
-      ctx.fillText(ev.kind, X(ev.i) - 10, ev.dir > 0 ? Y(ev.price) + 14 : Y(ev.price) - 6);
-      ctx.strokeStyle = ctx.fillStyle; ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = ev.dir > 0 ? '#2fbf71' : '#e5534b'; ctx.setLineDash([3, 3]);
       ctx.beginPath(); ctx.moveTo(X(ev.i), Y(ev.price)); ctx.lineTo(plotW, Y(ev.price)); ctx.stroke(); ctx.setLineDash([]);
+      label(ev.kind, X(ev.i) - 4, ev.dir > 0 ? Y(ev.price) + 4 : Y(ev.price) - 24, ev.dir > 0 ? '#2fbf71' : '#e5534b');
     }
   }
   /* --- Astro events + moon --- */
@@ -838,9 +912,10 @@ function paintOverlays(ctx, H) {
     const evs = astroEventsCached(vis[0].t, vis[vis.length - 1].t, 1.0);
     ctx.font = '11px Tahoma';
     for (const ev of evs) {
-      const idx = vis.findIndex(c => Math.abs(c.t - ev.date.getTime()) < daysPerBar() * 86400000 * 0.75);
-      if (idx < 0) continue;
-      const x = X(start + idx);
+      const idx = idxNear(ev.date.getTime());
+      if (Math.abs(cs[idx].t - ev.date.getTime()) >= daysPerBar() * 86400000 * 0.75) continue;
+      if (idx < start || idx >= end) continue;
+      const x = X(idx);
       if (ev.kind === 'moon') {
         if (!$('tMoon').checked) continue;
         ctx.fillStyle = '#e8eaf2'; ctx.fillText(ev.phase === 'new' ? '🌑' : '🌕', x - 6, plotH - 4);
@@ -855,38 +930,55 @@ function paintOverlays(ctx, H) {
   /* --- Elliott --- */
   if ($('tElliott').checked && pivots.length > 3) {
     const zp = pivots.slice(-9);
-    ctx.strokeStyle = 'rgba(232,234,242,.5)'; ctx.beginPath();
-    zp.forEach((p, k) => { const x = X(p.i), y = Y(p.price); if (p.i >= start) { if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); } });
-    ctx.stroke();
-    ctx.fillStyle = '#e8eaf2'; ctx.font = 'bold 11px Tahoma';
+    ctx.strokeStyle = 'rgba(232,234,242,.5)'; ctx.lineWidth = 1.2;
+    for (let k = 1; k < zp.length; k++) {
+      if (zp[k].i < start && zp[k - 1].i < start) continue;
+      ctx.beginPath(); ctx.moveTo(X(zp[k - 1].i), Y(zp[k - 1].price));
+      ctx.lineTo(X(zp[k].i), Y(zp[k].price)); ctx.stroke();
+    }
     const labels = ['1', '2', '3', '4', '5', 'A', 'B', 'C', '…'];
-    zp.forEach((p, k) => { if (p.i >= start) ctx.fillText(labels[k] || '', X(p.i) - 3, Y(p.price) + (p.type === 'H' ? -8 : 16)); });
+    zp.forEach((p, k) => { if (p.i >= start) label(labels[k] || '', X(p.i) - 8, Y(p.price) + (p.type === 'H' ? -26 : 8), '#e8eaf2'); });
+    info.push(t('elliottNote'));
   }
   /* --- Fibonacci --- */
-  if ($('tFib').checked && lows.length && highs.length) {
-    const lo = lows[lows.length - 1], hi = [...highs].reverse().find(x => x.i > lo.i) || highs[highs.length - 1];
-    const a = Math.min(lo.price, hi.price), b = Math.max(lo.price, hi.price);
-    ctx.font = '10px Tahoma';
-    for (const f of [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.618]) {
-      const p = a + (b - a) * f; if (p < mn || p > mx) continue;
-      ctx.strokeStyle = 'rgba(232,234,242,.35)'; ctx.setLineDash([2, 4]);
-      ctx.beginPath(); ctx.moveTo(0, Y(p)); ctx.lineTo(plotW, Y(p)); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = '#e8eaf2'; ctx.fillText((f * 100).toFixed(1) + '% ' + fmtPrice(p), plotW - 118, Y(p) - 3);
+  if ($('tFib').checked && pivots.length >= 2) {
+    // Anchor on the last MAJOR swing (biggest opposite-pivot leg in 160 bars),
+    // not whatever micro low/high happened last.
+    const recent = pivots.filter(p => p.i >= cs.length - 160);
+    let lo = null, hi = null, best = -1;
+    for (const p of recent) {
+      if (p.type === 'L' && (!lo || p.price < lo.price)) lo = p;
+      if (p.type === 'H' && (!hi || p.price > hi.price)) hi = p;
+    }
+    if (lo && hi && lo.price < hi.price) {
+      const a = lo.price, b = hi.price;
+      for (const f of [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.618]) {
+        const p = a + (b - a) * f; if (p < mn || p > mx) continue;
+        ctx.strokeStyle = 'rgba(232,234,242,.35)'; ctx.setLineDash([2, 4]);
+        ctx.beginPath(); ctx.moveTo(0, Y(p)); ctx.lineTo(plotW, Y(p)); ctx.stroke(); ctx.setLineDash([]);
+        label((f * 100).toFixed(1) + '% ' + fmtPrice(p), plotW - 4, Y(p) - 20, '#e8eaf2', true);
+      }
     }
   }
   /* --- Natal transits --- */
   if ($('tNatal').checked && $('natalDate').value) {
-    const natal = new Date($('natalDate').value + 'T12:00:00Z');
-    const lines = [];
-    for (const b of BODIES) {
-      const np = geoLongitude(b, natal);
-      for (const tb of BODIES) {
-        const tp = geoLongitude(tb, new Date(last.t));
-        const sep = aspectBetween(np, tp);
-        for (const asp of ASPECTS) if (Math.abs(sep - asp.angle) <= 3) lines.push(planetName(tb) + ' ' + t('aspects')[asp.name] + ' ' + planetName(b) + ' (' + sep.toFixed(1) + '°)');
+    // Cached per (natal date, today): BODIES² longitudes must not recompute per drag frame.
+    const cacheKey = $('natalDate').value + ':' + fmtDate(Date.now()) + ':' + LANG;
+    if (paintOverlays._natalKey !== cacheKey) {
+      paintOverlays._natalKey = cacheKey;
+      const natal = new Date($('natalDate').value + 'T12:00:00Z');
+      const lines = [];
+      for (const b of BODIES) {
+        const np = geoLonC(b, natal.getTime());
+        for (const tb of BODIES) {
+          const tp = geoLonC(tb, last.t);
+          const sep = aspectBetween(np, tp);
+          for (const asp of ASPECTS) if (Math.abs(sep - asp.angle) <= 3) lines.push(planetName(tb) + ' ' + t('aspects')[asp.name] + ' ' + planetName(b) + ' (' + sep.toFixed(1) + '°)');
+        }
       }
+      paintOverlays._natalLines = lines;
     }
-    info.push(t('natalInfo') + ':\n' + (lines.slice(0, 8).join('\n') || t('none')));
+    info.push(t('natalInfo') + ':\n' + (paintOverlays._natalLines.slice(0, 8).join('\n') || t('none')));
   }
   const infoText = info.join('\n');
   if ($('chartInfo').textContent !== infoText) $('chartInfo').textContent = infoText;
@@ -1006,65 +1098,70 @@ function eventLabel(ev) {
 }
 $('calBtn').onclick = () => {
   const orb = parseFloat($('orbInput').value) || 1.5;
-  const evs = astroEvents(new Date(), new Date(Date.now() + 60 * 86400000), orb);
-  $('calOut').innerHTML = '<table><tr><th>' + t('date') + '</th><th>' + t('event') + '</th></tr>' +
-    evs.map(e => `<tr><td>${fmtDate(e.date.getTime())}</td><td>${eventLabel(e)}</td></tr>`).join('') + '</table>';
+  $('calOut').innerHTML = '<p class="muted">' + t('loading') + '</p>';
+  setTimeout(() => {
+    const evs = astroEvents(new Date(), new Date(Date.now() + 60 * 86400000), orb);
+    $('calOut').innerHTML = '<table><tr><th>' + t('date') + '</th><th>' + t('event') + '</th></tr>' +
+      evs.map(e => `<tr><td>${fmtDate(e.date.getTime())}</td><td>${eventLabel(e)}</td></tr>`).join('') + '</table>';
+  }, 30);
 };
 /* Scanner */
 $('scanBtn').onclick = async () => {
-  $('scanOut').innerHTML = t('scanning');
+  $('scanOut').innerHTML = '<p class="muted">' + t('scanning') + '</p>';
   const planet = $('scanPlanet').value;
   const syms = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT', 'DOGEUSDT', 'BNBUSDT', 'PAXGUSDT'];
-  let rows = '';
-  for (const s of syms) {
+  const rows = await Promise.all(syms.map(async s => {
     try {
       const cs = await fetchBinance(s, '1d');
       const rsi = calcRSI(cs), piv = findPivots(cs), divs = findDivergences(cs, rsi, piv);
       const recent = divs.filter(d => d.i >= cs.length - 12).pop();
-      // GPL touch in last 5 bars
       const last = cs[cs.length - 1];
       const ppd = (() => { let p = last.c / 360; const pw = Math.pow(10, Math.floor(Math.log10(p))); p = Math.max(1, Math.round(p / pw) * pw); while (last.c / p < 360) p /= 2; while (last.c / p > 3600) p *= 2; return p; })();
-      const refLon = geoLongitude(planet, new Date(last.t));
+      const refLon = geoLonC(planet, last.t);
       let touch = false;
       for (let i = cs.length - 5; i < cs.length; i++) {
         const gp = gplPriceAt(planet, new Date(cs[i].t), ppd, last.c, refLon);
         if (gp >= cs[i].l * 0.998 && gp <= cs[i].h * 1.002) touch = true;
       }
-      rows += `<tr><td>${s}</td><td>${recent ? (recent.dir > 0 ? '<span class="up">' + t('bullDiv') + '</span>' : '<span class="down">' + t('bearDiv') + '</span>') + ' — ' + fmtDate(cs[recent.i].t) : t('noDiv')}</td><td>${touch ? '✓ ' + t('gplTouch') + ' (' + planetName(planet) + ')' : '—'}</td></tr>`;
-    } catch (e) { rows += `<tr><td>${s}</td><td colspan="2" class="down">${t('scanFail')}</td></tr>`; }
-  }
-  $('scanOut').innerHTML = `<table><tr><th>${t('symbol')}</th><th>${t('result')}</th><th> GPL</th></tr>${rows}</table>`;
+      const rsiV = rsi[rsi.length - 1];
+      return `<tr><td>${s}</td><td>${fmtPrice(last.c)}</td><td>${rsiV != null ? rsiV.toFixed(1) : '—'}</td><td>${recent ? (recent.dir > 0 ? '<span class="up">' + t('bullDiv') + '</span>' : '<span class="down">' + t('bearDiv') + '</span>') + ' — ' + fmtDate(cs[recent.i].t) : t('noDiv')}</td><td>${touch ? '✓ ' + t('gplTouch') + ' (' + planetName(planet) + ')' : '—'}</td></tr>`;
+    } catch (e) { return `<tr><td>${s}</td><td colspan="4" class="down">${t('scanFail')}</td></tr>`; }
+  }));
+  $('scanOut').innerHTML = `<table><tr><th>${t('symbol')}</th><th>${t('priceCol')}</th><th>RSI</th><th>${t('result')}</th><th>GPL</th></tr>${rows.join('')}</table>`;
 };
 /* Calculators */
 $('so9Btn').onclick = () => {
-  const p = parseFloat($('so9Price').value); if (!p) return;
+  const p = parseFloat($('so9Price').value);
+  if (!p || p <= 0) { $('so9Out').innerHTML = '<p class="muted">' + t('needNumber') + '</p>'; return; }
   $('so9Out').innerHTML = '<table><tr><th>' + t('angle') + '</th><th>▲</th><th>▼</th></tr>' +
     so9Levels(p).map(l => `<tr><td>${l.ang}°</td><td class="up">${fmtPrice(l.up)}</td><td class="down">${fmtPrice(l.down)}</td></tr>`).join('') + '</table>';
 };
 $('p2dBtn').onclick = () => {
   const p = parseFloat($('p2dPrice').value), sc = parseFloat($('p2dScale').value) || 360;
-  if (!p) return;
+  if (!p) { $('p2dOut').innerHTML = '<p class="muted">' + t('needNumber') + '</p>'; return; }
   const deg = rev(p / (sc / 360));
   $('p2dOut').innerHTML = `<p>${fmtPrice(p)} → <b>${deg.toFixed(2)}°</b> — ${signName(deg)} ${degInSign(deg)}</p>`;
 };
 $('fanBtn').onclick = () => {
   const p = parseFloat($('fanP1').value), u = parseFloat($('fanUnit').value);
-  if (!p || !u) return;
+  if (!p || !u) { $('fanOut').innerHTML = '<p class="muted">' + t('needNumber') + '</p>'; return; }
   const lines = [['8×1', 8], ['4×1', 4], ['2×1', 2], ['1×1', 1], ['1×2', 0.5], ['1×4', 0.25], ['1×8', 0.125]];
   $('fanOut').innerHTML = '<table><tr><th>' + t('level') + '</th><th>' + t('angle') + '</th><th>@10</th><th>@50</th><th>@100</th></tr>' +
     lines.map(([n, s]) => `<tr><td>${n}</td><td>${(Math.atan(s) * 180 / Math.PI).toFixed(1)}°</td><td>${fmtPrice(p + u * s * 10)}</td><td>${fmtPrice(p + u * s * 50)}</td><td>${fmtPrice(p + u * s * 100)}</td></tr>`).join('') + '</table>';
 };
 $('cycBtn').onclick = () => {
   const pl = $('cycPlanet').value, deg = parseFloat($('cycDeg').value);
-  if (isNaN(deg)) return;
-  const hits = findCrossings(deg, new Date(), 900).filter(c => c.planet === pl);
-  const all = hits.length ? hits : findCrossings(deg, new Date(), 900);
-  $('cycOut').innerHTML = '<table><tr><th>' + t('date') + '</th><th>' + t('body') + '</th></tr>' +
+  if (isNaN(deg)) { $('cycOut').innerHTML = '<p class="muted">' + t('needNumber') + '</p>'; return; }
+  const allCross = findCrossings(deg, new Date(), 900);
+  const hits = allCross.filter(c => c.planet === pl);
+  const all = hits.length ? hits : allCross;
+  $('cycOut').innerHTML = (hits.length ? '' : '<p class="muted">' + t('cycOther') + '</p>') +
+    '<table><tr><th>' + t('date') + '</th><th>' + t('body') + '</th></tr>' +
     all.slice(0, 10).map(c => `<tr><td>${fmtDate(c.date.getTime())}</td><td>${planetName(c.planet)}</td></tr>`).join('') + '</table>';
 };
 $('fibBtn').onclick = () => {
   const lo = parseFloat($('fibLow').value), hi = parseFloat($('fibHigh').value);
-  if (!lo || !hi) return;
+  if (!lo || !hi || lo === hi) { $('fibOut').innerHTML = '<p class="muted">' + t('needNumber') + '</p>'; return; }
   const a = Math.min(lo, hi), b = Math.max(lo, hi);
   $('fibOut').innerHTML = '<table><tr><th>' + t('level') + '</th><th>' + t('priceCol') + '</th></tr>' +
     [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.618].map(f => `<tr><td>${(f * 100).toFixed(1)}%</td><td>${fmtPrice(a + (b - a) * f)}</td></tr>`).join('') + '</table>';
@@ -1203,7 +1300,19 @@ function buildBrief() {
   return lines.join('\n');
 }
 $('briefBtn').onclick = () => { $('briefOut').textContent = buildBrief(); };
-$('briefCopy').onclick = async () => { await navigator.clipboard.writeText($('briefOut').textContent).catch(() => {}); $('briefCopy').textContent = t('copied'); setTimeout(() => $('briefCopy').textContent = t('briefCopy'), 1500); };
+$('briefCopy').onclick = async () => {
+  const txt = $('briefOut').textContent;
+  let ok = false;
+  try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {}
+  if (!ok) {
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+  }
+  if (ok) { $('briefCopy').textContent = t('copied'); setTimeout(() => $('briefCopy').textContent = t('briefCopy'), 1500); }
+};
 /* ================= Alerts ================= */
 function saveAlerts() { localStorage.setItem('gannAlerts', JSON.stringify(STATE.alerts)); }
 function renderAlerts() {
@@ -1215,6 +1324,7 @@ window.delAlert = k => { STATE.alerts.splice(k, 1); saveAlerts(); renderAlerts()
 $('alertAdd').onclick = () => {
   STATE.alerts.push({ type: $('alertType').value, planet: $('alertPlanet').value, fired: {} });
   saveAlerts(); renderAlerts();
+  if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
 };
 function fireAlert(msg) {
   const row = `<p>🔔 ${new Date().toLocaleString()} — ${msg}</p>`;
@@ -1224,6 +1334,7 @@ function fireAlert(msg) {
 setInterval(() => {
   const now = new Date(); const dayKey = fmtDate(now.getTime());
   for (const a of STATE.alerts) {
+    for (const k of Object.keys(a.fired || {})) if (k < fmtDate(now.getTime() - 7 * 86400000)) delete a.fired[k];
     if (a.fired[dayKey]) continue;
     let hit = null;
     if (a.type === 'moon') { const ph = moonPhase(now); if (ph.elong < 6 || ph.elong > 354 || Math.abs(ph.elong - 180) < 6) hit = t('moonPhases')[moonPhaseKey(ph.elong)]; }
@@ -1251,9 +1362,12 @@ const AUTO = { on: false, saved: null, key: '' };
 const AUTO_TOOLS = ['tGSq', 'tGPL', 'tFan', 'tSO9', 'tFib', 'tSMC', 'tSignals'];
 const AUTO_N = { '30s': 90, '1m': 90, '3m': 90, '5m': 144, '15m': 144, '30m': 144, '1h': 144, '4h': 144, '1d': 144, '1w': 52 };
 function majorPivot(cs) {
+  // Pivot strength scales with timeframe: 30s/1m noise needs stronger swings.
+  const strength = { '30s': 8, '1m': 6, '3m': 5, '5m': 4 }[STATE.tf] || 3;
+  const pivs = strength === 3 ? STATE.pivots : findPivots(cs, strength);
   const win = Math.min(cs.length, 260), from = cs.length - win;
   let hi = null, lo = null;
-  for (const p of STATE.pivots) {
+  for (const p of pivs) {
     if (p.i < from) continue;
     if (p.type === 'H' && (!hi || p.price > hi.price)) hi = p;
     if (p.type === 'L' && (!lo || p.price < lo.price)) lo = p;
@@ -1261,6 +1375,13 @@ function majorPivot(cs) {
   if (!hi && !lo) return null;
   if (!hi) return { pivot: lo, dir: 1, hi: lo, lo };
   if (!lo) return { pivot: hi, dir: -1, hi, lo: hi };
+  // Extremes a few bars apart are one spike, not a leg — fall back to the
+  // strongest pivot at least 10 bars from the other extreme.
+  if (Math.abs(hi.i - lo.i) < 10) {
+    const alt = pivs.filter(p => p.i >= from && Math.abs(p.i - hi.i) >= 10 && p.type === 'L')
+      .sort((x, y) => x.price - y.price)[0];
+    if (alt) lo = alt;
+  }
   // Current leg starts at the older extreme; direction = toward the newer one.
   return lo.i < hi.i ? { pivot: lo, dir: 1, hi, lo } : { pivot: hi, dir: -1, hi, lo };
 }
@@ -1307,13 +1428,19 @@ function runAutoAnalysis() {
   }
   const above = levels.filter(l => l.p > last.c).sort((x, y) => x.p - y.p)[0];
   const below = levels.filter(l => l.p < last.c).sort((x, y) => y.p - x.p)[0];
-  const fmtLv = l => l ? fmtPrice(l.p) + ' (' + l.src + ')' : '—';
+  const fmtLv = l => l ? fmtPrice(l.p) + ' (' + l.src + ') <span class="muted">' +
+    ((l.p - last.c) / last.c * 100 >= 0 ? '+' : '') + ((l.p - last.c) / last.c * 100).toFixed(2) + '%</span>' : '—';
   // Confluence (channel rules inside computeSignals)
   const sig = [...STATE.signals].reverse().find(sg => sg.i >= cs.length - 30);
   const sigHtml = sig
     ? t('autoLastSig') + ': <b class="' + (sig.dir > 0 ? 'up' : 'down') + '">' + (sig.dir > 0 ? t('buySig') : t('sellSig')) +
       '</b> — ' + t('autoScore') + ' ' + sig.score.toFixed(1) + ' (' + sig.comps.join(' + ') + ') — ' + fmtDate(cs[sig.i].t)
     : t('autoNoSig');
+  const scorePct = sig ? Math.min(100, sig.score / 8 * 100) : 0;
+  const rsiV = STATE.rsi[STATE.rsi.length - 1];
+  const vols = cs.slice(-21, -1).map(c => c.v || 0);
+  const avgVol = vols.length ? vols.reduce((s, v) => s + v, 0) / vols.length : 0;
+  const relVol = avgVol > 0 ? (last.v || 0) / avgVol : null;
   // Next Gann time-cycle dates: square centre/end + pivot-degree crossings
   const barMs = daysPerBar() * 86400000;
   const centreT = cs[pivot.i].t + (N / 2) * barMs, endT = cs[pivot.i].t + N * barMs;
@@ -1321,12 +1448,18 @@ function runAutoAnalysis() {
   const crossings = findCrossingsCached(deg, last.t, 730).slice(0, 3);
   panel.innerHTML =
     '<h4>⚡ ' + t('autoTitle') + ' — ' + STATE.symbol + ' • ' + STATE.tf.toUpperCase() + '</h4>' +
-    '<div class="autorow"><span>' + t('autoTrend') + '</span><b class="' + (trend > 0 ? 'up' : trend < 0 ? 'down' : '') + '">' + trendTxt + '</b></div>' +
-    '<div class="autorow"><span>' + t('autoPivot') + '</span><b>' + (pivot.type === 'H' ? t('autoHigh') : t('autoLow')) + ' ' + fmtPrice(pivot.price) + ' — ' + fmtDate(cs[pivot.i].t) + '</b></div>' +
-    '<div class="autorow"><span>' + t('autoSquare') + '</span><b>N=' + N + ' ×' + unit + '</b></div>' +
-    '<div class="autorow"><span>' + t('autoResist') + '</span><b>' + fmtLv(above) + '</b></div>' +
-    '<div class="autorow"><span>' + t('autoSupport') + '</span><b>' + fmtLv(below) + '</b></div>' +
+    '<div class="autogrid">' +
+    '<div class="autocell"><span>' + t('autoTrend') + '</span><b class="' + (trend > 0 ? 'up' : trend < 0 ? 'down' : '') + '">' +
+      (trend > 0 ? '▲ ' : trend < 0 ? '▼ ' : '◆ ') + trendTxt + '</b></div>' +
+    '<div class="autocell"><span>' + t('autoPivot') + '</span><b>' + (pivot.type === 'H' ? t('autoHigh') : t('autoLow')) + ' ' + fmtPrice(pivot.price) + '</b><small>' + fmtDate(cs[pivot.i].t) + '</small></div>' +
+    '<div class="autocell"><span>' + t('autoSquare') + '</span><b>N=' + N + ' ×' + unit + '</b><small>' + fmtPrice(height) + '</small></div>' +
+    '<div class="autocell"><span>' + t('autoRsi') + '</span><b>' + (rsiV != null ? rsiV.toFixed(1) : '—') + '</b>' +
+      (relVol != null ? '<small>' + t('autoVol') + ' ' + relVol.toFixed(2) + '×</small>' : '') + '</div>' +
+    '<div class="autocell wide"><span>' + t('autoResist') + '</span><b>' + fmtLv(above) + '</b></div>' +
+    '<div class="autocell wide"><span>' + t('autoSupport') + '</span><b>' + fmtLv(below) + '</b></div>' +
+    '</div>' +
     '<div class="autorow"><span>' + t('autoScore') + '</span><span>' + sigHtml + '</span></div>' +
+    '<div class="scorebar"><div class="scorefill ' + (sig && sig.dir < 0 ? 'down' : 'up') + '" style="width:' + scorePct.toFixed(0) + '%"></div></div>' +
     '<div class="autorow"><span>' + t('autoCycles') + '</span><span>' +
       t('autoCenter') + ': ' + fmtDate(centreT) + ' • ' + t('autoEnd') + ': ' + fmtDate(endT) +
       (crossings.length ? '<br>' + crossings.map(c => planetName(c.planet) + ' ' + fmtDate(c.date.getTime())).join(' • ') : '') +
@@ -1334,10 +1467,11 @@ function runAutoAnalysis() {
     '<p class="muted">' + t('autoNote') + '</p>';
   panel.hidden = false;
 }
-function setAutoAnalysis(on) {
+function setAutoAnalysis(on, fromUser) {
   AUTO.on = !!on;
   const btn = $('autoBtn');
-  if (btn) { btn.classList.toggle('active', AUTO.on); btn.textContent = AUTO.on ? t('autoOn') : t('autoBtn'); }
+  if (btn) { btn.classList.toggle('active', AUTO.on); btn.textContent = AUTO.on ? t('autoOn') : t('autoBtn'); btn.setAttribute('aria-pressed', String(AUTO.on)); }
+  try { localStorage.setItem('gannAuto', AUTO.on ? '1' : '0'); } catch (e) {}
   if (AUTO.on) {
     if (!AUTO.saved) {
       AUTO.saved = {};
@@ -1345,6 +1479,10 @@ function setAutoAnalysis(on) {
       AUTO.saved.gsqPivotIdx = STATE.gsqPivotIdx;
     }
     runAutoAnalysis();
+    if (fromUser && window.innerWidth <= 900) {
+      const panel = $('autoPanel');
+      if (panel && !panel.hidden) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
   } else {
     if (AUTO.saved) {
       for (const id of AUTO_TOOLS) $(id).checked = !!AUTO.saved[id];
@@ -1355,14 +1493,58 @@ function setAutoAnalysis(on) {
     drawChart(); // manual drawings live in chart.js and are untouched
   }
 }
+/* ================= Preferences (persisted across visits) =================
+   First visit defaults to Auto-Analysis ON so the full capability is visible
+   immediately; after that, the trader's own setup is restored exactly. */
+const TOOL_IDS = ['tGPL', 'tSO9', 'tGSq', 'tFan', 'tAstroFan', 'tSquare', 'tSMC', 'tEvents', 'tMoon', 'tElliott', 'tFib', 'tRSI', 'tSignals', 'tNatal'];
+function savePrefs() {
+  try {
+    const tools = {}; for (const id of TOOL_IDS) tools[id] = !!$(id).checked;
+    const inds = {}; document.querySelectorAll('#indGrid input[data-ind]').forEach(cb => inds[cb.dataset.ind] = cb.checked);
+    localStorage.setItem('gannPrefs', JSON.stringify({
+      market: $('marketSel').value, tf: $('tfSel').value, tools, inds,
+      chartType: $('chartTypeSel').value, log: logOn,
+      gplPlanet: $('gplPlanet').value, gplScale: $('gplScale').value,
+      gsqMode: $('gsqMode').value, gsqN: $('gsqN').value, gsqUnit: $('gsqUnit').value, gsqGrid: $('gsqGrid').value,
+      fanPlanet: $('fanPlanet').value,
+    }));
+  } catch (e) {}
+}
+function restorePrefs() {
+  let p = null;
+  try { p = JSON.parse(localStorage.getItem('gannPrefs') || 'null'); } catch (e) {}
+  if (!p) return false;
+  if (p.market && [...$('marketSel').options].some(o => o.value === p.market)) $('marketSel').value = p.market;
+  if (p.tf && [...$('tfSel').options].some(o => o.value === p.tf)) $('tfSel').value = p.tf;
+  if (p.tools) for (const id of TOOL_IDS) if (id in p.tools) $(id).checked = !!p.tools[id];
+  if (p.inds) document.querySelectorAll('#indGrid input[data-ind]').forEach(cb => {
+    if (cb.dataset.ind in p.inds) { cb.checked = !!p.inds[cb.dataset.ind]; GannChart.setIndicator(cb.dataset.ind, cb.checked); }
+  });
+  for (const id of ['gplPlanet', 'gplScale', 'gsqMode', 'gsqN', 'gsqUnit', 'gsqGrid', 'fanPlanet'])
+    if (p[id] && [...$(id).options].some(o => o.value === p[id])) $(id).value = p[id];
+  $('gsqCustomN').hidden = $('gsqN').value !== 'custom';
+  if (p.chartType) { $('chartTypeSel').value = p.chartType; GannChart.setChartType(p.chartType); }
+  if (p.log) { logOn = true; $('logBtn').classList.add('active'); GannChart.setLogScale(true); }
+  return true;
+}
 /* ================= Wiring & init ================= */
 document.querySelectorAll('#mainTabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#mainTabs button').forEach(x => x.classList.remove('active'));
   document.querySelectorAll('.tabpage').forEach(x => x.classList.remove('active'));
   b.classList.add('active'); $('tab-' + b.dataset.tab).classList.add('active');
   if (b.dataset.tab === 'chart') drawChart();
+  if (b.dataset.tab === 'calc' && STATE.candles.length) {
+    const lastC = STATE.candles[STATE.candles.length - 1].c;
+    if (!$('so9Price').value) $('so9Price').value = lastC;
+    if (!$('p2dPrice').value) $('p2dPrice').value = lastC;
+    if (!$('fanP1').value) $('fanP1').value = lastC;
+    if (!$('fanUnit').value) $('fanUnit').value = atr(STATE.candles).toFixed(4);
+    const mp = majorPivot(STATE.candles);
+    if (mp && !$('fibLow').value) { $('fibLow').value = mp.lo.price; $('fibHigh').value = mp.hi.price; }
+    if (mp && !$('cycDeg').value) $('cycDeg').value = rev(mp.pivot.price / pricePerDegree('auto')).toFixed(1);
+  }
 });
-$('autoBtn').onclick = () => setAutoAnalysis(!AUTO.on);
+$('autoBtn').onclick = () => setAutoAnalysis(!AUTO.on, true);
 $('loadBtn').onclick = loadMarket;
 $('retryBtn').onclick = loadMarket;
 $('marketSel').addEventListener('change', loadMarket);
@@ -1377,28 +1559,65 @@ document.querySelectorAll('#indGrid input[data-ind]').forEach(cb => {
   cb.addEventListener('change', () => {
     GannChart.setIndicator(cb.dataset.ind, cb.checked);
     if (cb.dataset.ind === 'rsi') $('tRSI').checked = cb.checked;
+    savePrefs();
   });
 });
+/* Market search: filter the 26-market list as you type; Enter picks first match */
+if ($('marketSearch')) {
+  $('marketSearch').addEventListener('input', e => {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll('#marketSel option').forEach(o => {
+      o.hidden = !!q && !o.textContent.toLowerCase().includes(q) && !o.value.toLowerCase().includes(q);
+    });
+    document.querySelectorAll('#marketSel optgroup').forEach(g => {
+      g.hidden = ![...g.querySelectorAll('option')].some(o => !o.hidden);
+    });
+  });
+  $('marketSearch').addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const first = [...document.querySelectorAll('#marketSel option')].find(o => !o.hidden);
+    if (first) { $('marketSel').value = first.value; e.target.value = ''; e.target.dispatchEvent(new Event('input')); loadMarket(); }
+  });
+}
 /* Drawing tools */
 document.querySelectorAll('#drawTools button[data-tool]').forEach(b => b.onclick = () => {
-  document.querySelectorAll('#drawTools button[data-tool]').forEach(x => x.classList.remove('active'));
-  b.classList.add('active');
+  document.querySelectorAll('#drawTools button[data-tool]').forEach(x => { x.classList.remove('active'); x.setAttribute('aria-pressed', 'false'); });
+  b.classList.add('active'); b.setAttribute('aria-pressed', 'true');
   GannChart.setDrawingTool(b.dataset.tool);
 });
 $('clearDrawBtn').onclick = () => GannChart.clearDrawings();
-$('chartTypeSel').addEventListener('change', e => GannChart.setChartType(e.target.value));
+$('chartTypeSel').addEventListener('change', e => { GannChart.setChartType(e.target.value); savePrefs(); });
 let logOn = false;
-$('logBtn').onclick = () => { logOn = !logOn; $('logBtn').classList.toggle('active', logOn); GannChart.setLogScale(logOn); };
+$('logBtn').onclick = () => { logOn = !logOn; $('logBtn').classList.toggle('active', logOn); $('logBtn').setAttribute('aria-pressed', String(logOn)); GannChart.setLogScale(logOn); savePrefs(); };
 $('fitBtn').onclick = () => GannChart.fit();
 $('rtBtn').onclick = () => GannChart.goToRealtime();
 $('shotBtn').onclick = () => GannChart.screenshot();
 LIVE.clockTimer = setInterval(tickClock, 1000);
+/* WebSocket silent-death watchdog + auto-analysis live refresh */
+setInterval(() => {
+  if (STATE.kind === 'binance' && LIVE.mode === 'ws' && LIVE.connected &&
+      Date.now() - LIVE.lastWsMsg > 35000 && !STATE.loading) {
+    const seq = LIVE.seq, sym = STATE.symbol, tf = STATE.tf;
+    stopWS(); LIVE.connected = false; LIVE.mode = '';
+    startPolling(sym, tf, seq); scheduleReconnect(sym, tf, seq);
+  }
+}, 5000);
+setInterval(() => { if (AUTO.on && STATE.candles.length && !STATE.loading) runAutoAnalysis(); }, 20000);
+/* Floating back-to-chart button (phone: tools list is long) */
+if ($('backChartBtn') && 'IntersectionObserver' in window) {
+  const btn = $('backChartBtn');
+  new IntersectionObserver(entries => {
+    btn.hidden = entries[0].isIntersecting || !$('tab-chart').classList.contains('active');
+  }, { threshold: 0.05 }).observe($('tvwrap'));
+  btn.onclick = () => $('tvwrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 for (const id of ['tGPL', 'tSO9', 'tGSq', 'gsqMode', 'gsqN', 'gsqUnit', 'gsqGrid', 'gsqCustomN', 'tFan', 'tAstroFan', 'tSquare', 'tSMC', 'tEvents', 'tMoon', 'tElliott', 'tFib', 'tSignals', 'tNatal', 'gplPlanet', 'gplScale', 'fanPlanet', 'natalDate'])
-  $(id).addEventListener('change', () => { if (STATE.candles.length) drawChart(); });
+  $(id).addEventListener('change', () => { savePrefs(); if (STATE.candles.length) drawChart(); });
 $('tRSI').addEventListener('change', () => {
   const cb = document.querySelector('#indGrid input[data-ind="rsi"]');
   if (cb) cb.checked = $('tRSI').checked;
   GannChart.setIndicator('rsi', $('tRSI').checked);
+  savePrefs();
   if (STATE.candles.length) drawChart();
 });
 $('gsqN').addEventListener('change', () => { $('gsqCustomN').hidden = $('gsqN').value !== 'custom'; });
@@ -1411,6 +1630,12 @@ GannChart.init($('tvchart'), {
   symbolLabel: () => STATE.symbol + ' • ' + STATE.tf.toUpperCase(),
 });
 GannChart.setOverlayPainter(paintOverlays);
+const hadPrefs = restorePrefs();
 setLang(LANG);
 renderAlerts();
+/* First visit: Auto-Analysis ON (full capability visible immediately).
+   Returning visit: restore the trader's own on/off choice. */
+let autoPref = null;
+try { autoPref = localStorage.getItem('gannAuto'); } catch (e) {}
+if (autoPref === '1' || (autoPref === null && !hadPrefs)) setAutoAnalysis(true);
 loadMarket();
