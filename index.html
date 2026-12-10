@@ -48,40 +48,34 @@
     <label><span data-i18n="market">السوق</span>
       <select id="marketSel">
         <optgroup label="Crypto (Binance)" id="ogCrypto">
-          <option value="binance:BTCUSDT" selected>BTC/USDT</option>
-          <option value="binance:ETHUSDT">ETH/USDT</option>
-          <option value="binance:SOLUSDT">SOL/USDT</option>
-          <option value="binance:XRPUSDT">XRP/USDT</option>
-          <option value="binance:DOGEUSDT">DOGE/USDT</option>
-          <option value="binance:BNBUSDT">BNB/USDT</option>
-          <option value="binance:PAXGUSDT">PAXG (Gold)</option>
+          <option value="m:btc" selected>BTC/USDT</option>
+          <option value="m:eth">ETH/USDT</option>
+          <option value="m:sol">SOL/USDT</option>
+          <option value="m:xrp">XRP/USDT</option>
+          <option value="m:doge">DOGE/USDT</option>
+          <option value="m:bnb">BNB/USDT</option>
         </optgroup>
-        <optgroup label="Stooq" id="ogStooq">
-          <option value="stooq:xauusd">XAU/USD Gold</option>
-          <option value="stooq:xagusd">XAG/USD Silver</option>
-          <option value="stooq:aapl.us">AAPL</option>
-          <option value="stooq:msft.us">MSFT</option>
-          <option value="stooq:tsla.us">TSLA</option>
-          <option value="stooq:nvda.us">NVDA</option>
-          <option value="stooq:spy.us">SPY (S&amp;P 500)</option>
+        <optgroup label="المعادن والطاقة — Metals &amp; Energy" id="ogMetals">
+          <option value="m:gold">🥇 ذهب XAU/USD Gold</option>
+          <option value="m:silver">🥈 فضة XAG/USD Silver</option>
+          <option value="m:wti">نفط WTI Oil</option>
+          <option value="m:brent">نفط Brent Oil</option>
         </optgroup>
-        <optgroup label="World Indices (Stooq)" id="ogIdx">
-          <option value="stooq:^spx">S&amp;P 500 (^SPX)</option>
-          <option value="stooq:^ndx">Nasdaq 100 (^NDX)</option>
-          <option value="stooq:^dji">Dow Jones (^DJI)</option>
-          <option value="stooq:^dax">DAX — Germany (^DAX)</option>
-          <option value="stooq:^ukx">FTSE 100 — UK (^UKX)</option>
-          <option value="stooq:^cac">CAC 40 — France (^CAC)</option>
-          <option value="stooq:^nkx">Nikkei 225 — Japan (^NKX)</option>
+        <optgroup label="المؤشرات — Indices" id="ogIdx">
+          <option value="m:sp500">S&amp;P 500</option>
+          <option value="m:nasdaq">Nasdaq 100</option>
+          <option value="m:nikkei">Nikkei 225 — Japan</option>
         </optgroup>
-        <optgroup label="Forex (Stooq)" id="ogFx">
-          <option value="stooq:eurusd">EUR/USD</option>
-          <option value="stooq:gbpusd">GBP/USD</option>
-          <option value="stooq:usdjpy">USD/JPY</option>
+        <optgroup label="العملات — Forex" id="ogFx">
+          <option value="m:eurusd">EUR/USD</option>
+          <option value="m:gbpusd">GBP/USD</option>
+          <option value="m:usdjpy">USD/JPY</option>
         </optgroup>
-        <optgroup label="Energy (Stooq)" id="ogEnergy">
-          <option value="stooq:cl.f">WTI Oil (CL.F)</option>
-          <option value="stooq:cb.f">Brent Oil (CB.F)</option>
+        <optgroup label="الأسهم — Stocks" id="ogStocks">
+          <option value="m:aapl">AAPL — Apple</option>
+          <option value="m:msft">MSFT — Microsoft</option>
+          <option value="m:tsla">TSLA — Tesla</option>
+          <option value="m:nvda">NVDA — Nvidia</option>
         </optgroup>
       </select>
     </label>
@@ -323,7 +317,7 @@
 
 <button id="backChartBtn" class="backchart" data-i18n="backToChart" hidden>📈 الشارت</button>
 <footer>
-  <p data-i18n="footer">منصة جان المجانية — مشروع تعليمي. البيانات: Binance (مباشر عبر WebSocket) وStooq (قد تكون متأخرة). لا توجد أي بيانات تجريبية أو مولّدة في أي مكان. الحسابات الفلكية تقريبية بدقة تعليمية.</p>
+  <p data-i18n="footer">منصة جان المجانية — مشروع تعليمي. البيانات حقيقية من Binance وKraken وHyperliquid. لا توجد أي بيانات تجريبية أو مولّدة في أي مكان. الحسابات الفلكية تقريبية بدقة تعليمية.</p>
   <p class="sigfoot" data-i18n="sigDisclaimer">⚠️ علامات الشراء/البيع على الشارت إشارات تعليمية ناتجة عن التقاء الأدوات (SMC + دايفرجنس RSI + المستويات الكوكبية) لدراسة الأساليب تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.</p>
 </footer>
 

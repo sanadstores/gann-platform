@@ -605,6 +605,7 @@
       return { width: W, height: H, panes: panes.length };
     },
     visibleRange: () => chart.timeScale().getVisibleLogicalRange(),
+    setVisibleRange: (from, to) => { try { chart.timeScale().setVisibleLogicalRange({ from, to }); } catch (e) {} },
     _test: { emaArr, smaArr, rsiArr, vwapArr, getCandles: () => candles, getChart: () => chart,
       drawOverlay: drawOverlay, helpers: helpers, overlaySig: overlaySig,
       getDrawings: () => drawings.slice(), getSymbolKey: () => symbolKey,

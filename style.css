@@ -241,3 +241,42 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   .autorow>span:last-child{text-align:start}
   select,input[type=number],input[type=date]{min-height:42px;font-size:15px}
 }
+
+/* ---------- v5: phone polish (Khaled screenshot round) ---------- */
+.topbar{flex-wrap:wrap;row-gap:8px;padding:10px 12px}
+.brand{flex:1 1 auto;min-width:0}
+.brand>div{min-width:0}
+.brand h1{white-space:normal;line-height:1.25}
+.topbtns{flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:640px){
+  .topbar{padding:9px 10px;gap:8px}
+  .logo{width:34px;height:34px;border-radius:9px}
+  .brand{gap:8px}
+  .brand h1{font-size:15.5px}
+  .topbtns{gap:6px}
+  .topbtns .btn{padding:7px 10px;font-size:12.5px;min-height:38px}
+  .disclaimer{font-size:11.5px;padding:6px 10px}
+  .tabs{padding:8px 8px 0}
+  .tabs button{padding:8px 11px;font-size:12.5px}
+  .controls{padding:11px;gap:8px}
+  .marketsearch{flex:1 1 100%;width:auto}
+  .controls label{flex:1 1 100%}
+  .controls select{width:100%}
+  .tfbar{flex:1 1 100%;overflow-x:auto;justify-content:flex-start}
+  .tfbar button{flex:0 0 auto;padding:8px 10px}
+  #loadBtn{flex:1 1 55%}
+  .badge{flex:0 1 auto}
+  .price{font-size:15px}
+  .liveclock{font-size:11.5px}
+  .tvtoolbar{flex-wrap:wrap;gap:8px;padding:10px}
+  .autobtn{flex:1 1 100%;width:100%;font-size:15px;padding:11px 14px}
+  .toolgroup{flex-wrap:wrap;gap:4px}
+  .chartwrap{padding:0;overflow:hidden}
+  .autopanel{margin:10px;padding:12px}
+  .autogrid{grid-template-columns:1fr 1fr}
+  .tools{padding:12px}
+  .card{margin-bottom:10px}
+}
+.decision{display:flex;justify-content:space-between;align-items:center;gap:12px;background:rgba(240,200,110,.08);border:1px solid rgba(240,200,110,.4);border-radius:9px;padding:10px 12px;margin-bottom:8px}
+.decision span{color:var(--muted);font-size:12.5px}
+.decision b{font-size:17px}
