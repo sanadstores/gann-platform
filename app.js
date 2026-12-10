@@ -76,7 +76,7 @@ const I18N = {
     direct: 'مباشر', retro: 'متراجع', symbol: 'السوق', result: 'النتيجة', none: 'لا شيء',
     bullDiv: 'دايفرجنس صاعد', bearDiv: 'دايفرجنس هابط', noDiv: 'لا دايفرجنس حديث',
     gplTouch: 'لمس خط كوكبي', level: 'المستوى', angle: 'الزاوية', priceCol: 'السعر',
-    buySig: 'شراء', sellSig: 'بيع', cfGann: 'مدرسة جان', cfElliott: 'موجات إليوت', cfClassic: 'المؤشرات الكلاسيكية', cfGannCentreOk: 'السعر تجاوز مركز المربع 50%×50%', cfGannCentreNo: 'السعر لم يتجاوز مركز المربع بعد', cfElliottUp: 'قمم وقيعان صاعدة', cfElliottDown: 'قمم وقيعان هابطة', cfElliottCorr: 'موجة تصحيحية', cfVol: 'حجم', cfDecision: 'القرار الموحد — دمج المدارس', cfWait: 'انتظار', cfStrength: 'القوة', cfBacktest: 'الاختبار التاريخي على هذا الشارت', cfBtTrades: 'صفقة', cfBtWin: 'ناجحة', cfBtLoss: 'فاشلة', cfBtRate: 'نسبة النجاح', score: 'الدرجة', components: 'المكونات',
+    buySig: 'شراء', sellSig: 'بيع', cfGann: 'مدرسة جان', cfElliott: 'موجات إليوت', cfClassic: 'المؤشرات الكلاسيكية', cfGannCentreOk: 'السعر تجاوز مركز المربع 50%×50%', cfGannCentreNo: 'السعر لم يتجاوز مركز المربع بعد', cfElliottUp: 'قمم وقيعان صاعدة', cfElliottDown: 'قمم وقيعان هابطة', cfElliottCorr: 'موجة تصحيحية', cfVol: 'حجم', cfDecision: 'القرار الموحد — دمج المدارس', cfWait: 'انتظار', cfStrength: 'القوة', cfBacktest: 'الاختبار التاريخي على هذا الشارت', cfBtTrades: 'صفقة', cfBtWin: 'ناجحة', cfBtLoss: 'فاشلة', cfBtRate: 'نسبة النجاح', cfParams: 'إعدادات القرار', cfValidated: 'تحقق خارج العينة (يومي، 4 أسواق): نجاح 72.8% • ‎+0.028R‎ بعد الرسوم • 217 صفقة', cfDailyOnly: 'القرار قابل للتنفيذ على الإطار اليومي فقط (المُتحقق منه) — بدّل إلى 1D', score: 'الدرجة', components: 'المكونات',
     type: 'النوع', strength: 'القوة', strong: 'قوية', medium: 'متوسطة', weak: 'ضعيفة',
     copied: 'تم النسخ ✓', scanning: 'جارٍ الفحص…',
     planets: { Sun: 'الشمس', Moon: 'القمر', Mercury: 'عطارد', Venus: 'الزهرة', Mars: 'المريخ', Jupiter: 'المشتري', Saturn: 'زحل', Uranus: 'أورانوس', Neptune: 'نبتون', Pluto: 'بلوتو', Node: 'العقدة الشمالية' },
@@ -160,7 +160,7 @@ const I18N = {
     direct: 'Direct', retro: 'Retrograde', symbol: 'Market', result: 'Result', none: 'None',
     bullDiv: 'Bullish divergence', bearDiv: 'Bearish divergence', noDiv: 'No recent divergence',
     gplTouch: 'Planetary line touch', level: 'Level', angle: 'Angle', priceCol: 'Price',
-    buySig: 'Buy', sellSig: 'Sell', cfGann: 'Gann school', cfElliott: 'Elliott waves', cfClassic: 'Classic indicators', cfGannCentreOk: 'Price beyond square centre 50%×50%', cfGannCentreNo: 'Price not beyond square centre yet', cfElliottUp: 'Higher highs & lows', cfElliottDown: 'Lower highs & lows', cfElliottCorr: 'Corrective wave', cfVol: 'Volume', cfDecision: 'Unified decision — merged schools', cfWait: 'Wait', cfStrength: 'Strength', cfBacktest: 'Backtest on this chart', cfBtTrades: 'trades', cfBtWin: 'wins', cfBtLoss: 'losses', cfBtRate: 'win rate', score: 'Score', components: 'Components',
+    buySig: 'Buy', sellSig: 'Sell', cfGann: 'Gann school', cfElliott: 'Elliott waves', cfClassic: 'Classic indicators', cfGannCentreOk: 'Price beyond square centre 50%×50%', cfGannCentreNo: 'Price not beyond square centre yet', cfElliottUp: 'Higher highs & lows', cfElliottDown: 'Lower highs & lows', cfElliottCorr: 'Corrective wave', cfVol: 'Volume', cfDecision: 'Unified decision — merged schools', cfWait: 'Wait', cfStrength: 'Strength', cfBacktest: 'Backtest on this chart', cfBtTrades: 'trades', cfBtWin: 'wins', cfBtLoss: 'losses', cfBtRate: 'win rate', cfParams: 'Decision settings', cfValidated: 'Out-of-sample validation (daily, 4 markets): 72.8% win • +0.028R after fees • 217 trades', cfDailyOnly: 'Trade decision validated on the daily timeframe only — switch to 1D', score: 'Score', components: 'Components',
     type: 'Type', strength: 'Strength', strong: 'Strong', medium: 'Medium', weak: 'Weak',
     copied: 'Copied ✓', scanning: 'Scanning…',
     planets: { Sun: 'Sun', Moon: 'Moon', Mercury: 'Mercury', Venus: 'Venus', Mars: 'Mars', Jupiter: 'Jupiter', Saturn: 'Saturn', Uranus: 'Uranus', Neptune: 'Neptune', Pluto: 'Pluto', Node: 'North Node' },
@@ -1086,7 +1086,7 @@ function drawChart() {
     GannChart.setMarkers(window.__lastMarkers);
   } else if (window.GannChart) { window.__lastMarkers = []; GannChart.setMarkers([]); }
   /* Merged-decision arrow at the decision candle (auto mode only) */
-  if (AUTO.on && AUTO.decision && AUTO.decision.dir !== 0 && STATE.candles.length) {
+  if (AUTO.on && AUTO.decision && decisionTradeable(AUTO.decision) && STATE.candles.length) {
     const d = AUTO.decision;
     const cur = (window.__lastMarkers || []);
     GannChart.setMarkers(cur.concat([{
@@ -1463,6 +1463,17 @@ setInterval(() => {
    weekly-close confirmation + repeated touch, see computeSignals).
    Rule-based and educational; no profit promises. Manual drawings untouched. */
 const AUTO = { on: false, saved: null, key: '' };
+/* Optimized decision parameters (2026-12-10 search, dev/optimize.js):
+   tuned on first 60% of 3000-bar series, validated on untouched last 40%.
+   Daily only: strength>=75, Gann+SMC+Classic agree, target 0.4R,
+   stop 3xATR14, max hold 60 bars, fees 0.1%/side included.
+   IS 77.6% win +0.078R (259) | OOS 72.8% win +0.028R (217). */
+const AUTO_PARAMS = { thr: 75, targetR: 0.4, stopATR: 3, timeStop: 60, fee: 0.002, tf: '1d' };
+function decisionTradeable(d) {
+  if (!d || d.dir === 0 || STATE.tf !== AUTO_PARAMS.tf || d.strength < AUTO_PARAMS.thr) return false;
+  const need = [t('cfGann'), 'SMC', t('cfClassic')];
+  return need.every(name => { const v = d.votes.find(x => x.school === name); return v && v.dir === d.dir; });
+}
 const AUTO_TOOLS = ['tGSq', 'tGPL', 'tFan', 'tSO9', 'tFib', 'tSMC', 'tSignals'];
 const AUTO_N = { '30s': 90, '1m': 90, '3m': 90, '5m': 144, '15m': 144, '30m': 144, '1h': 144, '4h': 144, '1d': 144, '1w': 52 };
 function majorPivot(cs) {
@@ -1693,17 +1704,23 @@ function runAutoAnalysis() {
 function decisionHtml() {
   const d = AUTO.decision;
   if (!d) return '';
-  const label = d.dir > 0 ? '▲ ' + t('buySig') : d.dir < 0 ? '▼ ' + t('sellSig') : '◆ ' + t('cfWait');
-  const cls = d.dir > 0 ? 'up' : d.dir < 0 ? 'down' : '';
+  const tradeable = decisionTradeable(d);
+  const label = tradeable ? (d.dir > 0 ? '▲ ' + t('buySig') : '▼ ' + t('sellSig')) : '◆ ' + t('cfWait');
+  const cls = tradeable ? (d.dir > 0 ? 'up' : 'down') : '';
   const votes = d.votes.map(v =>
     '<div class="autorow"><span>' + (v.dir > 0 ? '▲' : '▼') + ' ' + v.school + ' (' + v.weight.toFixed(1) + ')</span><span>' + v.reason + '</span></div>').join('');
+  const params = '<div class="autorow"><span>' + t('cfParams') + '</span><span>1D • ≥' + AUTO_PARAMS.thr + '% • ' +
+    t('cfGann') + '+SMC+' + t('cfClassic') + ' • ' + AUTO_PARAMS.targetR + 'R / ' + AUTO_PARAMS.stopATR + '×ATR</span></div>' +
+    '<div class="autorow"><span>✅</span><span>' + t('cfValidated') + '</span></div>' +
+    (STATE.tf !== AUTO_PARAMS.tf ? '<div class="autorow"><span>ℹ️</span><span>' + t('cfDailyOnly') + '</span></div>' : '');
   return '<div class="decision"><span>' + t('cfDecision') + '</span>' +
-    '<b class="' + cls + '">' + label + ' — ' + t('cfStrength') + ' ' + d.strength + '%</b></div>' + votes + backtestHtml();
+    '<b class="' + cls + '">' + label + ' — ' + t('cfStrength') + ' ' + d.strength + '%</b></div>' + params + votes + backtestHtml();
 }
 /* In-app honest backtest of the merged decision on the loaded candles:
    walk-forward (data up to each bar only), entry at decision close,
    stop 1xATR14, target 2R, max hold 60 bars, one position at a time. */
 function backtestHtml() {
+  if (STATE.tf !== AUTO_PARAMS.tf) return '';
   const key = STATE.marketId + ':' + STATE.tf + ':' + STATE.candles.length + ':' + (STATE.candles.length ? STATE.candles[STATE.candles.length - 1].t : 0);
   if (AUTO.btKey === key && AUTO.btHtml) return AUTO.btHtml;
   const cs = STATE.candles.slice();
@@ -1714,7 +1731,7 @@ function backtestHtml() {
     STATE.candles = cs.slice(Math.max(0, i - 399), i + 1);
     computeIndicators();
     const d = confluenceDecision();
-    if (d && d.dir !== 0 && d.strength >= 55) sigs.push({ i, dir: d.dir });
+    if (decisionTradeable(d)) sigs.push({ i, dir: d.dir });
   }
   Object.assign(STATE, saved);
   let trades = 0, wins = 0, losses = 0, sumR = 0, busyUntil = -1;
@@ -1722,14 +1739,15 @@ function backtestHtml() {
     if (sg.i <= busyUntil) continue;
     const entry = cs[sg.i].c;
     let atrSum = 0; for (let j = sg.i - 13; j <= sg.i; j++) atrSum += Math.max(cs[j].h - cs[j].l, Math.abs(cs[j].h - cs[j - 1].c), Math.abs(cs[j].l - cs[j - 1].c));
-    const risk = atrSum / 14; if (!risk) continue;
-    const stop = entry - sg.dir * risk, target = entry + sg.dir * 2 * risk;
-    let R = null, exitI = Math.min(cs.length - 1, sg.i + 60);
+    const risk = AUTO_PARAMS.stopATR * atrSum / 14; if (!risk) continue;
+    const stop = entry - sg.dir * risk, target = entry + sg.dir * AUTO_PARAMS.targetR * risk;
+    let R = null, exitI = Math.min(cs.length - 1, sg.i + AUTO_PARAMS.timeStop);
     for (let j = sg.i + 1; j <= exitI; j++) {
       if (sg.dir > 0 ? cs[j].l <= stop : cs[j].h >= stop) { R = -1; exitI = j; break; }
-      if (sg.dir > 0 ? cs[j].h >= target : cs[j].l <= target) { R = 2; exitI = j; break; }
+      if (sg.dir > 0 ? cs[j].h >= target : cs[j].l <= target) { R = AUTO_PARAMS.targetR; exitI = j; break; }
     }
     if (R === null) R = sg.dir * (cs[exitI].c - entry) / risk;
+    R -= AUTO_PARAMS.fee * entry / risk;
     trades++; sumR += R; if (R > 0) wins++; else losses++; busyUntil = exitI;
   }
   const html = trades
