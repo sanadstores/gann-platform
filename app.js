@@ -220,6 +220,14 @@ function fillPlanetSelects() {
     sel.innerHTML = list.map(b => `<option value="${b}">${planetName(b)}</option>`).join('');
     sel.value = (cur && list.includes(cur)) ? cur : defaults[id];
   }
+  const gp = $('gplPlanets');
+  if (gp && !gp.children.length) {
+    gp.innerHTML = PLANET_LIST.filter(b => b !== 'Moon').map(b =>
+      '<label class="chk mini"><input type="checkbox" class="gplPlanetChk" value="' + b + '"> ' + planetName(b) + '</label>').join('');
+    gp.querySelectorAll('.gplPlanetChk').forEach(c => c.addEventListener('change', () => { savePrefs(); if (STATE.candles.length) drawChart(); }));
+  }
+  const fp = $('fanPlanet');
+  if (fp && !fp.dataset.userSet) fp.value = 'Venus'; // reference default for Planetary Fan
 }
 /* Memoized planetary longitude: overlay/signals ask for the same
    (planet, bar-time) thousands of times while dragging/recomputing. */
@@ -235,6 +243,19 @@ function geoLonC(planet, ms) {
   return v;
 }
 
+const _lonCache = new Map();
+function planetLon(planet, ms, system) {
+  if (system !== 'helio') return geoLonC(planet, ms);
+  const key = 'H:' + planet + ':' + ms;
+  let v = _lonCache.get(key);
+  if (v === undefined) {
+    if (_lonCache.size > 20000) _lonCache.clear();
+    v = helioLongitude(planet, new Date(ms));
+    _lonCache.set(key, v);
+  }
+  return v;
+}
+const PLANET_COLORS = { Sun:'#f0c86e', Moon:'#e8eaf2', Mercury:'#b07fe5', Venus:'#2fbf71', Mars:'#e5534b', Jupiter:'#f0c86e', Saturn:'#c9a24b', Uranus:'#4da3ff', Neptune:'#7c5cff', Pluto:'#9aa3b2', Node:'#ffd166' };
 /* ================= Live data pipeline =================
    REAL exchange data only. There is deliberately NO synthetic/demo data
    generator in this build: if a fetch fails, the chart area shows an
@@ -565,7 +586,7 @@ function applyKline(k) {
   STATE.viewEnd = cs.length;
   GannChart.updateCandle(k);
   const now = Date.now();
-  if (now - lastRecompute > 1000) { lastRecompute = now; computeIndicators(); drawChart(); }
+  if (now - lastRecompute > 5000) { lastRecompute = now; computeIndicators(); drawChart(); }
   updateLastPrice(); tickClock();
 }
 function startPolling(sym, tf, seq) {
@@ -713,13 +734,29 @@ function gplPriceAt(planet, date, ppd, refPrice, refLon) {
   const k = Math.round((refPrice / ppd - lon) / 360);
   return (lon + 360 * k) * ppd;
 }
-function so9Levels(pivot) {
-  const out = []; const sq = Math.sqrt(pivot);
-  for (const ang of [45, 90, 135, 180, 225, 270, 315, 360, 540, 720]) {
+function so9Levels(pivot, unit, angles) {
+  // Square of 9 exact definition with Price Unit: level = (sqrt(pivot/unit) ± ang/180)^2 * unit.
+  // A full 360° cycle adds exactly 2 to the square root (cycle inside cycle).
+  const u = unit && unit > 0 ? unit : 1;
+  const out = []; const sq = Math.sqrt(pivot / u);
+  for (const ang of (angles || [45, 90, 135, 180, 225, 270, 315, 360, 540, 720])) {
     const f = ang / 180;
-    out.push({ ang, up: Math.pow(sq + f, 2), down: sq > f ? Math.pow(sq - f, 2) : null });
+    out.push({ ang, up: Math.pow(sq + f, 2) * u, down: sq > f ? Math.pow(sq - f, 2) * u : null });
   }
   return out;
+}
+function so9UnitFor(pivot) {
+  const sel = document.getElementById('so9Unit');
+  const v = sel ? sel.value : '1';
+  if (v !== 'auto') return parseFloat(v) || 1;
+  return Math.pow(10, Math.max(-1, Math.floor(Math.log10(Math.max(pivot, 1))) - 2));
+}
+function so9AnglesFor() {
+  const sel = document.getElementById('so9Angles');
+  const v = sel ? sel.value : 'all';
+  if (v === 'cardinal') return [90, 180, 270, 360];
+  if (v === 'ext') return [45, 90, 135, 180, 225, 270, 315, 360, 450, 540, 630, 720];
+  return [45, 90, 135, 180, 225, 270, 315, 360];
 }
 function computeIndicators() {
   STATE.rsi = calcRSI(STATE.candles);
@@ -769,6 +806,34 @@ function findCrossingsCached(deg, fromMs, maxDays) {
   }
   return _crossCache.get(key);
 }
+const _moveCache = new Map();
+function findMovementsCached(deg, fromMs, maxDays) {
+  const key = deg.toFixed(2) + ':' + Math.floor(fromMs / 86400000) + ':' + maxDays;
+  if (!_moveCache.has(key)) {
+    if (_moveCache.size > 8) _moveCache.clear();
+    _moveCache.set(key, findMovements(deg, new Date(fromMs), maxDays));
+  }
+  return _moveCache.get(key);
+}
+function findMovements(deg, fromDate, maxDays) {
+  // Dates when each planet has travelled `deg` degrees (mod 360) from the pivot date.
+  const out = [];
+  const planets = ['Sun', 'Mars', 'Jupiter', 'Saturn', 'Mercury', 'Venus'];
+  const startLon = {}; let prev = {};
+  for (const p of planets) { startLon[p] = geoLongitude(p, fromDate); prev[p] = 0; }
+  for (let k = 1; k <= maxDays && out.length < 14; k++) {
+    const d = new Date(fromDate.getTime() + k * 86400000);
+    for (const p of planets) {
+      const travelled = rev(geoLongitude(p, d) - startLon[p]);
+      let a = prev[p] - deg, b = travelled - deg;
+      a = ((a + 540) % 360) - 180; b = ((b + 540) % 360) - 180;
+      if (a !== 0 && Math.sign(a) !== Math.sign(b) && Math.abs(a) < 12 && Math.abs(b) < 12)
+        out.push({ planet: p, date: d });
+      prev[p] = travelled;
+    }
+  }
+  return out;
+}
 /* ===== Overlay painter: every legacy Gann tool drawn on the TradingView-grade
    chart via its coordinate APIs (pan/zoom/crosshair stay in sync). ===== */
 function paintOverlays(ctx, H) {
@@ -800,35 +865,54 @@ function paintOverlays(ctx, H) {
     while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cs[m].t <= ms) lo = m; else hi = m; }
     return (ms - cs[lo].t) < (cs[hi].t - ms) ? lo : hi;
   };
-  /* --- GPL --- */
+  /* --- GPL: Gann Planetary Lines (reference definition) ---
+     price = (longitude + aspect + 360k) * priceUnit, k = visible cycles.
+     Mirror/Reverse adds the descending family price = (360k - longitude + aspect) * priceUnit.
+     Geo = Earth-centred (retrograde curves), Helio = Sun-centred (straight). */
   if ($('tGPL').checked) {
-    const planet = $('gplPlanet').value;
-    const refLon = geoLongitude(planet, new Date(last.t));
-    ctx.lineWidth = 1.6;
-    for (const off of [-360, 0, 360]) {
-      ctx.strokeStyle = off === 0 ? '#f0c86e' : 'rgba(240,200,110,.45)';
-      ctx.beginPath(); let started = false, prevP = null;
-      for (let i = start; i < end; i++) {
-        const p = gplPriceAt(planet, new Date(cs[i].t), ppd, last.c, refLon) + off * ppd;
-        if (p < mn - pad * 4 || p > mx + pad * 4) { started = false; prevP = null; continue; }
-        // Break the polyline at the 360° wrap jump; the ±360 sibling lines
-        // carry the visual continuity (exact GPL family, no fake diagonal).
-        if (prevP != null && Math.abs(p - prevP) > 180 * ppd) started = false;
-        if (!started) { ctx.moveTo(X(i), Y(p)); started = true; } else ctx.lineTo(X(i), Y(p));
-        prevP = p;
+    const system = ($('gplSystem') || {}).value || 'geo';
+    const cycles = parseInt(($('gplCycles') || {}).value || '1');
+    const mirror = !!($('gplMirror') && $('gplMirror').checked);
+    const dashed = (($('gplStyle') || {}).value || 'solid') === 'dashed';
+    const aspects = [...document.querySelectorAll('.gplAspect:checked')].map(c => parseFloat(c.value));
+    const extra = [...document.querySelectorAll('.gplPlanetChk:checked')].map(c => c.value);
+    const planets = [...new Set([$('gplPlanet').value, ...extra])];
+    if (dashed) ctx.setLineDash([6, 4]);
+    for (const planet of planets) {
+      const col = PLANET_COLORS[planet] || '#f0c86e';
+      const refLon = planetLon(planet, last.t, system);
+      for (const asp of (aspects.length ? aspects : [0])) {
+        for (const cyc of [0, 1, -1, 2, -2].slice(0, cycles)) {
+          for (const mir of (mirror ? [false, true] : [false])) {
+            ctx.strokeStyle = col + (cyc === 0 && asp === 0 && !mir ? '' : '88');
+            ctx.lineWidth = cyc === 0 && asp === 0 ? 1.6 : 1.1;
+            ctx.beginPath(); let started = false, prevP = null;
+            for (let i = start; i < end; i++) {
+              const lon = planetLon(planet, cs[i].t, system);
+              const base = mir ? (asp - lon) : (lon + asp);
+              const k = Math.round((last.c / ppd - base) / 360) + cyc;
+              const p = (base + 360 * k) * ppd;
+              if (p < mn - pad * 4 || p > mx + pad * 4) { started = false; prevP = null; continue; }
+              if (prevP != null && Math.abs(p - prevP) > 180 * ppd) started = false;
+              if (!started) { ctx.moveTo(X(i), Y(p)); started = true; } else ctx.lineTo(X(i), Y(p));
+              prevP = p;
+            }
+            ctx.stroke();
+          }
+        }
       }
-      ctx.stroke();
     }
-    // Label at the line's right end (never under the OHLC legend, top-left)
-    const gpEnd = gplPriceAt(planet, new Date(last.t), ppd, last.c, refLon);
-    label('GPL ' + planetName(planet), plotW - 4, Y(gpEnd) - 12, '#f0c86e', true);
+    ctx.setLineDash([]);
+    info.push('GPL: ' + planets.map(planetName).join(' + ') + ' • ' + system.toUpperCase() +
+      ' • Price Unit ' + ppd + (mirror ? ' • Mirror' : '') +
+      ' • ' + (aspects.length ? aspects.map(a => a + '°').join('/') : '0°'));
   }
   /* --- Square of 9 --- */
   const pivots = STATE.pivots;
   const lastPivot = pivots.length ? pivots[pivots.length - 1] : null;
   if ($('tSO9').checked && lastPivot) {
     ctx.font = '10px Tahoma';
-    for (const lv of so9Levels(lastPivot.price)) {
+    for (const lv of so9Levels(lastPivot.price, so9UnitFor(lastPivot.price), so9AnglesFor())) {
       for (const [p, col] of [[lv.up, '#4da3ff'], [lv.down, '#b07fe5']]) {
         if (p != null && p > mn && p < mx) {
           ctx.strokeStyle = col + 'aa'; ctx.setLineDash([5, 4]);
@@ -877,6 +961,19 @@ function paintOverlays(ctx, H) {
       seg(xa, ya, plotW, ya + slope * (plotW - xa)); // forward angle
       seg(xa, yb, plotW, yb - slope * (plotW - xa)); // reverse angle
       ctx.setLineDash([]);
+      // Cross: mid-price × mid-time lines (reference option)
+      if (!($('gsqCross')) || $('gsqCross').checked) {
+        ctx.strokeStyle = 'rgba(255,209,102,.55)'; ctx.lineWidth = 1.2;
+        seg(cxm, yMn, cxm, yMx); seg(xMn, cym, xMx, cym);
+      }
+      // Circumscribed circle (reference option): centre = square centre,
+      // radius = half the diagonal in screen space.
+      if ($('gsqCircle') && $('gsqCircle').checked) {
+        ctx.strokeStyle = 'rgba(77,163,255,.6)'; ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(cxm, cym, Math.abs(xb - xa) / 2, Math.abs(yb - ya) / 2, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       // 50% price × 50% time centre = the strongest zone (§2-أ, source zGjkHPB9fek)
       ctx.fillStyle = '#ffd166';
       ctx.beginPath(); ctx.arc(cxm, cym, 4, 0, 7); ctx.fill();
@@ -913,56 +1010,109 @@ function paintOverlays(ctx, H) {
         if ($('gsqUnit').value === 'auto') { const rng = (mx - mn) || pv.price * 0.1 || 1; unit = Math.pow(10, Math.max(0, Math.round(Math.log10(rng / N)))); }
         else unit = parseFloat($('gsqUnit').value);
         const height = N * unit, dirS = pv.type === 'L' ? 1 : -1;
-        for (let k = 0; k < 3; k++)
+        for (let k = 0; k < (parseInt(($('gsqRepeat') || {}).value || '3')); k++)
           drawSquare(pv.i, pv.price + dirS * height * k, pv.i + N, pv.price + dirS * height * (k + 1),
             k === 0 ? 'Sq' + N + ' • ' + t('gsqPivot') + ' ' + fmtPrice(pv.price) : '', k === 0 ? 1 : 0.45);
         info.push('Gann Square ' + N + ' ×' + unit + ' @ ' + fmtPrice(pv.price));
       }
     }
   }
-  /* --- Gann fan + astro fan --- */
+  /* --- Gann fan + Planetary Fan (reference definitions) --- */
   const atrV = atr(cs) || (mx - mn) / 50;
+  const FAN_RATIOS = [0.125, 0.25, 1 / 3, 0.5, 1, 2, 3, 4, 8]; // 1x8..8x1, 1x1 = 45°
   function drawFan(anchor, dir, unit, col, caption) {
-    const slopes = [0.125, 0.25, 0.5, 1, 2, 4, 8];
-    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1;
-    for (const s of slopes) {
+    ctx.strokeStyle = col; ctx.fillStyle = col;
+    for (const r of FAN_RATIOS) {
+      ctx.lineWidth = r === 1 ? 1.8 : 1;
       ctx.beginPath(); ctx.moveTo(X(anchor.i), Y(anchor.price));
-      ctx.lineTo(X(end - 1), Y(anchor.price + dir * unit * s * (end - 1 - anchor.i)));
+      ctx.lineTo(X(end - 1), Y(anchor.price + dir * unit * r * (end - 1 - anchor.i)));
       ctx.stroke();
     }
     if (caption) label(caption, X(anchor.i) + 6, Y(anchor.price) + (dir > 0 ? 6 : -24), col);
   }
   const lows = pivots.filter(p => p.type === 'L'), highs = pivots.filter(p => p.type === 'H');
   if ($('tFan').checked) {
-    info.push('Gann Fan 1×1 = ATR14 = ' + fmtPrice(atrV) + ' / bar');
-    if (lows.length) drawFan(lows[lows.length - 1], 1, atrV, 'rgba(77,163,255,.55)', 'Fan 1×1=ATR');
-    if (highs.length) drawFan(highs[highs.length - 1], -1, atrV, 'rgba(229,83,75,.55)', '');
+    const custom = ($('fanUnitSel') || {}).value === 'custom' ? parseFloat(($('fanUnitVal') || {}).value) : NaN;
+    const unit = custom > 0 ? custom : atrV;
+    info.push('Gann Fan 1×1 = ' + fmtPrice(unit) + ' / bar' + (custom > 0 ? '' : ' (ATR14)'));
+    if (lows.length) drawFan(lows[lows.length - 1], 1, unit, 'rgba(77,163,255,.55)', 'Fan 1×1');
+    if (highs.length) drawFan(highs[highs.length - 1], -1, unit, 'rgba(229,83,75,.55)', '');
   }
   if ($('tAstroFan').checked) {
+    /* Planetary Fan exact definition: from the pivot, price follows the
+       planet's accumulated motion: price(t) = pivot ± Δlon(t) * priceUnit,
+       Δlon unwrapped from the pivot bar. Ratios scale the motion (1x2 = half
+       speed... 2x1 = double). Geo curves through retrograde; helio straight. */
     const pl = $('fanPlanet').value;
-    const l1 = geoLongitude(pl, new Date(last.t - 86400000)), l2 = geoLongitude(pl, new Date(last.t));
+    const system = ($('fanSystem') || {}).value || 'geo';
+    const unit = pricePerDegree(($('fanScale') || {}).value || 'auto');
+    const col = (PLANET_COLORS[pl] || '#f0c86e');
+    const drawPlanetFan = (anchor, dir) => {
+      const lon0 = planetLon(pl, cs[anchor.i].t, system);
+      // unwrap longitude from the pivot forward, once per anchor
+      const deltas = new Array(cs.length).fill(null);
+      let acc = 0, prev = lon0;
+      for (let i = anchor.i; i < cs.length; i++) {
+        const lon = planetLon(pl, cs[i].t, system);
+        let d = lon - prev; if (d > 180) d -= 360; if (d < -180) d += 360;
+        acc += d; prev = lon; deltas[i] = acc;
+      }
+      for (const r of FAN_RATIOS) {
+        ctx.strokeStyle = col + (r === 1 ? 'cc' : '66');
+        ctx.lineWidth = r === 1 ? 1.8 : 1;
+        ctx.beginPath(); let started = false;
+        for (let i = Math.max(start, anchor.i); i < end; i++) {
+          const p = anchor.price + dir * deltas[i] * unit * r;
+          if (p < mn - pad * 6 || p > mx + pad * 6) { started = false; continue; }
+          if (!started) { ctx.moveTo(X(i), Y(p)); started = true; } else ctx.lineTo(X(i), Y(p));
+        }
+        ctx.stroke();
+      }
+    };
+    if (lows.length) drawPlanetFan(lows[lows.length - 1], 1);
+    if (highs.length) drawPlanetFan(highs[highs.length - 1], -1);
+    const l1 = planetLon(pl, last.t - 86400000, system), l2 = planetLon(pl, last.t, system);
     let motion = l2 - l1; if (motion > 180) motion -= 360; if (motion < -180) motion += 360;
-    const slopePerBar = Math.abs(motion) * ppd * daysPerBar();
-    if (lows.length) drawFan(lows[lows.length - 1], motion >= 0 ? 1 : -1, slopePerBar, 'rgba(240,200,110,.6)', 'AstroFan ' + planetName(pl));
-    info.push('AstroFan: ' + planetName(pl) + ' ' + motion.toFixed(3) + '°/day');
+    info.push('Planetary Fan: ' + planetName(pl) + ' ' + system.toUpperCase() + ' • ' +
+      motion.toFixed(3) + '°/day • Price Unit ' + unit);
   }
-  /* --- Price-Time Squaring --- */
+  /* --- Price-Time Square (reference definition): Price = Time ---
+     Hits: planet returns to the pivot degree. Movements: planet travels
+     pivotPrice/priceUnit degrees from the pivot. >=3 events within 3 days
+     = Cluster, drawn stronger. */
   if ($('tSquare').checked && lastPivot) {
     const deg = rev(lastPivot.price / ppd);
     ctx.strokeStyle = 'rgba(240,200,110,.8)'; ctx.fillStyle = '#f0c86e';
     ctx.beginPath(); ctx.moveTo(plotX, Y(lastPivot.price)); ctx.lineTo(plotW, Y(lastPivot.price)); ctx.stroke();
-    const crossings = findCrossingsCached(deg, cs[Math.max(0, lastPivot.i)].t, 730);
-    STATE.lastCrossings = crossings;
-    ctx.font = '10px Tahoma';
-    for (const cr of crossings) {
-      const idx = idxNear(cr.date.getTime());
-      if (Math.abs(cs[idx].t - cr.date.getTime()) < (daysPerBar() * 86400000 * 0.75) && idx >= start && idx < end) {
-        ctx.strokeStyle = 'rgba(240,200,110,.35)';
-        ctx.beginPath(); ctx.moveTo(X(idx), 0); ctx.lineTo(X(idx), plotH); ctx.stroke();
-        label(planetName(cr.planet), X(idx) + 3, 30, '#f0c86e');
-      }
+    const events = [];
+    if (!($('ptsHits')) || $('ptsHits').checked)
+      for (const cr of findCrossingsCached(deg, cs[Math.max(0, lastPivot.i)].t, 730))
+        events.push({ planet: cr.planet, date: cr.date, kind: 'hit' });
+    if (!($('ptsMoves')) || $('ptsMoves').checked)
+      for (const mv of findMovementsCached(deg, cs[Math.max(0, lastPivot.i)].t, 730))
+        events.push({ planet: mv.planet, date: mv.date, kind: 'move' });
+    events.sort((a, b) => a.date - b.date);
+    STATE.lastCrossings = events;
+    const clusters = [];
+    for (let i = 0; i < events.length; i++) {
+      const near = events.filter(e => Math.abs(e.date - events[i].date) <= 3 * 86400000);
+      if (near.length >= 3 && !clusters.some(c => Math.abs(c - events[i].date) <= 3 * 86400000))
+        clusters.push(events[i].date.getTime());
     }
-    info.push(t('sqInfo') + ': ' + deg.toFixed(1) + '° — ' + crossings.slice(0, 6).map(c => planetName(c.planet) + ' ' + fmtDate(c.date.getTime())).join(' • '));
+    for (const ev of events) {
+      const idx = idxNear(ev.date.getTime());
+      if (Math.abs(cs[idx].t - ev.date.getTime()) >= daysPerBar() * 86400000 * 0.75) continue;
+      if (idx < start || idx >= end) continue;
+      const inCluster = clusters.some(c => Math.abs(c - ev.date.getTime()) <= 3 * 86400000);
+      ctx.strokeStyle = inCluster ? 'rgba(255,209,102,.85)' : (ev.kind === 'hit' ? 'rgba(240,200,110,.35)' : 'rgba(77,163,255,.35)');
+      ctx.lineWidth = inCluster ? 2 : 1;
+      if (ev.kind === 'move') ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(X(idx), 0); ctx.lineTo(X(idx), plotH); ctx.stroke();
+      ctx.setLineDash([]); ctx.lineWidth = 1;
+    }
+    info.push(t('sqInfo') + ': ' + deg.toFixed(1) + '° — ' +
+      events.slice(0, 6).map(c => planetName(c.planet) + (c.kind === 'hit' ? '◎' : '↗') + ' ' + fmtDate(c.date.getTime())).join(' • ') +
+      (clusters.length ? '\nCluster: ' + clusters.slice(0, 3).map(c => fmtDate(c)).join(' • ') : ''));
   }
   /* --- SMC --- */
   if ($('tSMC').checked && STATE.smc) {
@@ -1873,6 +2023,13 @@ function savePrefs() {
       gplPlanet: $('gplPlanet').value, gplScale: $('gplScale').value,
       gsqMode: $('gsqMode').value, gsqN: $('gsqN').value, gsqUnit: $('gsqUnit').value, gsqGrid: $('gsqGrid').value,
       fanPlanet: $('fanPlanet').value,
+      gplSystem: $('gplSystem').value, gplCycles: $('gplCycles').value, gplStyle: $('gplStyle').value,
+      gplMirror: $('gplMirror').checked,
+      gplAspects: [...document.querySelectorAll('.gplAspect:checked')].map(c => c.value),
+      gplExtra: [...document.querySelectorAll('.gplPlanetChk:checked')].map(c => c.value),
+      so9Unit: $('so9Unit').value, so9Angles: $('so9Angles').value,
+      fanSystem: $('fanSystem').value, fanScale: $('fanScale').value,
+      ptsHits: $('ptsHits').checked, ptsMoves: $('ptsMoves').checked,
     }));
   } catch (e) {}
 }
@@ -1888,9 +2045,14 @@ function restorePrefs() {
   if (p.inds) document.querySelectorAll('#indGrid input[data-ind]').forEach(cb => {
     if (cb.dataset.ind in p.inds) { cb.checked = !!p.inds[cb.dataset.ind]; GannChart.setIndicator(cb.dataset.ind, cb.checked); }
   });
-  for (const id of ['gplPlanet', 'gplScale', 'gsqMode', 'gsqN', 'gsqUnit', 'gsqGrid', 'fanPlanet'])
+  for (const id of ['gplPlanet', 'gplScale', 'gsqMode', 'gsqN', 'gsqUnit', 'gsqGrid', 'fanPlanet', 'gplSystem', 'gplCycles', 'gplStyle', 'so9Unit', 'so9Angles', 'fanSystem', 'fanScale'])
     if (p[id] && [...$(id).options].some(o => o.value === p[id])) $(id).value = p[id];
   $('gsqCustomN').hidden = $('gsqN').value !== 'custom';
+  if ('gplMirror' in p) $('gplMirror').checked = !!p.gplMirror;
+  if (p.gplAspects) document.querySelectorAll('.gplAspect').forEach(c => c.checked = p.gplAspects.includes(c.value));
+  if (p.gplExtra) document.querySelectorAll('.gplPlanetChk').forEach(c => c.checked = p.gplExtra.includes(c.value));
+  if ('ptsHits' in p) $('ptsHits').checked = !!p.ptsHits;
+  if ('ptsMoves' in p) $('ptsMoves').checked = !!p.ptsMoves;
   if (p.chartType) { $('chartTypeSel').value = p.chartType; GannChart.setChartType(p.chartType); }
   if (p.log) { logOn = true; $('logBtn').classList.add('active'); GannChart.setLogScale(true); }
   return true;
@@ -1983,7 +2145,7 @@ if ($('backChartBtn') && 'IntersectionObserver' in window) {
   }, { threshold: 0.05 }).observe($('tvwrap'));
   btn.onclick = () => $('tvwrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-for (const id of ['tGPL', 'tSO9', 'tGSq', 'gsqMode', 'gsqN', 'gsqUnit', 'gsqGrid', 'gsqCustomN', 'tFan', 'tAstroFan', 'tSquare', 'tSMC', 'tEvents', 'tMoon', 'tElliott', 'tFib', 'tSignals', 'tNatal', 'gplPlanet', 'gplScale', 'fanPlanet', 'natalDate'])
+for (const id of ['tGPL', 'tSO9', 'tGSq', 'gsqMode', 'gsqN', 'gsqUnit', 'gsqGrid', 'gsqCustomN', 'tFan', 'tAstroFan', 'tSquare', 'tSMC', 'tEvents', 'tMoon', 'tElliott', 'tFib', 'tSignals', 'tNatal', 'gplPlanet', 'gplScale', 'fanPlanet', 'natalDate', 'gplSystem', 'gplCycles', 'gplStyle', 'gplMirror', 'so9Unit', 'so9Angles', 'fanSystem', 'fanScale', 'fanUnitSel', 'ptsHits', 'ptsMoves', 'gsqCircle', 'gsqCross', 'gsqRepeat'])
   $(id).addEventListener('change', () => { savePrefs(); if (STATE.candles.length) drawChart(); });
 $('tRSI').addEventListener('change', () => {
   const cb = document.querySelector('#indGrid input[data-ind="rsi"]');
@@ -1993,6 +2155,9 @@ $('tRSI').addEventListener('change', () => {
   if (STATE.candles.length) drawChart();
 });
 $('gsqN').addEventListener('change', () => { $('gsqCustomN').hidden = $('gsqN').value !== 'custom'; });
+$('fanUnitSel').addEventListener('change', () => { $('fanUnitVal').hidden = $('fanUnitSel').value !== 'custom'; });
+$('fanUnitVal').addEventListener('change', () => { if (STATE.candles.length) drawChart(); });
+document.querySelectorAll('.gplAspect').forEach(c => c.addEventListener('change', () => { savePrefs(); if (STATE.candles.length) drawChart(); }));
 fillPlanetSelects();
 GannChart.init($('tvchart'), {
   onBarClick: idx => {

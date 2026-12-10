@@ -52,7 +52,7 @@
         axisDoubleClickReset: { time: true, price: true },
         mouseWheel: true, pinch: true,
       },
-      kineticScroll: { touch: true, mouse: false },
+      kineticScroll: { touch: true, mouse: true },
       localization: { locale: 'ar-EG' },
     };
   }
@@ -367,7 +367,7 @@
   }
   function drawOverlay() {
     if (!chart || !octx) return;
-    const w = el.clientWidth, h = el.clientHeight, dpr = window.devicePixelRatio || 1;
+    const w = el.clientWidth, h = el.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
     if (overlay.width !== Math.round(w * dpr) || overlay.height !== Math.round(h * dpr)) {
       overlay.width = Math.round(w * dpr); overlay.height = Math.round(h * dpr);
     }
@@ -394,16 +394,28 @@
       y == null ? '' : y.toFixed(2), y2 == null ? '' : y2.toFixed(2),
       el.clientWidth, el.clientHeight, candles.length, cfg.scaleSide].join('|');
   }
-  let syncLoopOn = false;
-  function startSyncLoop() {
+  /* Smoothness: ONE overlay repaint per animation frame, however many
+     sources ask (range change, drag, tick, crosshair). The signature loop
+     runs only while a pointer is down or briefly after wheel — price-axis
+     drags don't fire range-change — never as a perpetual rAF poll. */
+  let overlayQueued = false;
+  function requestOverlay() {
+    if (overlayQueued) return;
+    overlayQueued = true;
+    requestAnimationFrame(() => { overlayQueued = false; drawOverlay(); });
+  }
+  let syncUntil = 0, syncLoopOn = false;
+  function armSyncLoop(ms) {
+    syncUntil = Math.max(syncUntil, performance.now() + (ms || 1200));
     if (syncLoopOn) return; syncLoopOn = true;
     const tick = () => {
       if (chart && candles.length && overlaySig() !== lastSig) drawOverlay();
-      requestAnimationFrame(tick);
+      if (performance.now() < syncUntil) requestAnimationFrame(tick);
+      else syncLoopOn = false;
     };
     requestAnimationFrame(tick);
   }
-  function requestOverlay() { drawOverlay(); }
+  function startSyncLoop() { armSyncLoop(1500); }
 
   /* ---------- drawings rendering (geometry only — NO text on chart) ---------- */
   const FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
@@ -1136,8 +1148,8 @@
       }).observe(el);
     }
     window.addEventListener('resize', () => { if (el.clientWidth) { chart.resize(el.clientWidth, el.clientHeight || 540); resizePanes(); requestOverlay(); } });
-    for (const ev of ['pointerdown', 'pointermove', 'wheel', 'touchstart', 'touchmove'])
-      el.addEventListener(ev, () => requestOverlay(), { passive: true });
+    el.addEventListener('pointerdown', () => armSyncLoop(4000), { passive: true });
+    el.addEventListener('wheel', () => armSyncLoop(1500), { passive: true });
     setInterval(positionCountdown, 500);
     startSyncLoop();
   }

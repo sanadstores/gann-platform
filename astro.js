@@ -89,6 +89,13 @@ function geoLongitude(body, date) {
   const xg = p.xh - xs, yg = p.yh - ys;
   return rev(atan2d(yg, xg));
 }
+
+function helioLongitude(body, date) {
+  const d = dayNumber(date);
+  if (body === 'Sun') return rev(sunPos(d).lon + 180); // Earth heliocentric
+  if (body === 'Moon' || body === 'Node') return geoLongitude(body, date);
+  return solvePosition(body, d).lon;
+}
 function geoLonLat(body, date) {
   const d = dayNumber(date);
   if (body === 'Moon') { const m = moonPos(d); return { lon: m.lon, lat: m.lat }; }
@@ -120,8 +127,8 @@ function aspectBetween(lon1, lon2) {
   let sep = Math.abs(lon1 - lon2) % 360; if (sep > 180) sep = 360 - sep;
   return sep;
 }
-window.ASTRO = { BODIES, rev, dayNumber, geoLongitude, geoLonLat, isRetrograde, moonPhase, ASPECTS, aspectBetween, elements, sunPos, moonPos };
+window.ASTRO = { BODIES, rev, dayNumber, geoLongitude, helioLongitude, geoLonLat, isRetrograde, moonPhase, ASPECTS, aspectBetween, elements, sunPos, moonPos };
 /* Also publish the names app.js reads as bare globals as explicit window
    properties, so they resolve identically in browsers (classic scripts) and
    in strict-eval test harnesses where top-level declarations do not leak. */
-Object.assign(window, { BODIES, ASPECTS, rev, geoLongitude, geoLonLat, isRetrograde, moonPhase, aspectBetween });
+Object.assign(window, { BODIES, ASPECTS, rev, geoLongitude, helioLongitude, geoLonLat, isRetrograde, moonPhase, aspectBetween });

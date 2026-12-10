@@ -13,14 +13,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <header class="topbar">
   <div class="brand">
     <img src="icon-192.png" alt="" class="logo">
     <div>
-      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v10 ✨ جديد</span></h1>
+      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v11 ✨ جديد</span></h1>
       <p class="tag" data-i18n="appTag">أدوات جان الفلكية والزمنية — تعليمي فقط</p>
     </div>
   </div>
@@ -109,17 +109,47 @@
       <h3 data-i18n="toolsTitle">أدوات جان (18)</h3>
       <div class="grp" data-i18n="grpGann">أدوات جان</div>
       <label class="chk"><input type="checkbox" id="tGPL"> <span data-i18n="tGPL">خطوط جان الكوكبية GPL</span></label>
-      <div class="sub">
-        <select id="gplPlanet"></select>
-        <select id="gplScale">
+      <div class="sub toolsettings">
+        <label class="setlab">الكوكب الأساسي<select id="gplPlanet"></select></label>
+        <label class="setlab">وحدة السعر Price Unit<select id="gplScale">
           <option value="auto" data-i18n="scaleAuto">مقياس تلقائي</option>
-          <option value="1">1×</option>
-          <option value="10">10×</option>
-          <option value="100">100×</option>
-          <option value="1000">1000×</option>
-        </select>
+          <option value="0.1">0.1</option><option value="1">1</option>
+          <option value="10">10</option><option value="100">100</option>
+          <option value="1000">1000</option>
+        </select></label>
+        <label class="setlab">النظام<select id="gplSystem">
+          <option value="geo">Geocentric — مركز الأرض</option>
+          <option value="helio">Heliocentric — مركز الشمس</option>
+        </select></label>
+        <label class="setlab">الدورات الظاهرة<select id="gplCycles">
+          <option value="1">دورة واحدة</option><option value="2">دورتان</option><option value="3">3 دورات</option>
+        </select></label>
+        <label class="setlab">شكل الخط<select id="gplStyle">
+          <option value="solid">متصل Solid</option><option value="dashed">متقطع Dashed</option>
+        </select></label>
+        <label class="chk mini"><input type="checkbox" id="gplMirror"> المرآة Mirror / Reverse (خطوط هابطة)</label>
+        <div class="setgroup"><span class="settitle">الزوايا Aspect Harmonics</span>
+          <label class="chk mini"><input type="checkbox" class="gplAspect" value="0" checked> اقتران 0°</label>
+          <label class="chk mini"><input type="checkbox" class="gplAspect" value="90" checked> تربيع 90°</label>
+          <label class="chk mini"><input type="checkbox" class="gplAspect" value="120"> تثليث 120°</label>
+          <label class="chk mini"><input type="checkbox" class="gplAspect" value="60"> تسديس 60°</label>
+          <label class="chk mini"><input type="checkbox" class="gplAspect" value="180"> مقابلة 180°</label>
+        </div>
+        <div class="setgroup"><span class="settitle">كواكب إضافية</span><div id="gplPlanets" class="planetgrid"></div></div>
       </div>
       <label class="chk"><input type="checkbox" id="tSO9"> <span data-i18n="tSO9">مربع التسعة (مستويات)</span></label>
+      <div class="sub toolsettings">
+        <label class="setlab">وحدة السعر Price Unit<select id="so9Unit">
+          <option value="1">1</option><option value="0.1">0.1</option><option value="10">10</option>
+          <option value="100">100</option><option value="auto">تلقائي حسب السعر</option>
+        </select></label>
+        <label class="setlab">الزوايا<select id="so9Angles">
+          <option value="cardinal">الرئيسية 0/90/180/270/360</option>
+          <option value="all" selected>كل 45°</option>
+          <option value="ext">ممتدة حتى 720°</option>
+        </select></label>
+        <div class="muted">تُبنى من آخر قمة/قاع رئيسي — دورة داخل دورة.</div>
+      </div>
       <label class="chk"><input type="checkbox" id="tGSq"> <span data-i18n="tGSq">مربعات جان — Gann Squares</span></label>
       <div class="sub">
         <select id="gsqMode">
@@ -146,13 +176,42 @@
           <option value="8">8×8</option>
           <option value="fib" data-i18n="gsqGridFib">شبكة فيبوناتشي</option>
         </select>
+        <label class="chk mini"><input type="checkbox" id="gsqCircle"> الدائرة المحيطة Circle</label>
+        <label class="chk mini"><input type="checkbox" id="gsqCross" checked> الصليب Cross (منتصف سعر×زمن)</label>
+        <label class="setlab">التكرار Repeat<select id="gsqRepeat">
+          <option value="1">بدون تكرار</option><option value="2">×2</option>
+          <option value="3" selected>×3</option><option value="4">×4</option>
+        </select></label>
         <div class="muted" data-i18n="gsqPickHint">انقر على شمعة في الشارت لاختيار نقطة الارتكاز (وضع مربع N)</div>
       </div>
       <label class="chk"><input type="checkbox" id="tFan"> <span data-i18n="tFan">مروحة جان</span></label>
-      <label class="chk"><input type="checkbox" id="tAstroFan"> <span data-i18n="tAstroFan">مروحة جان الفلكية</span></label>
-      <div class="sub"><select id="fanPlanet"></select></div>
+      <div class="sub toolsettings">
+        <label class="setlab">وحدة 1×1 (سعر/شمعة)<select id="fanUnitSel">
+          <option value="auto">تلقائي = ATR14</option><option value="custom">مخصص…</option>
+        </select></label>
+        <input type="number" id="fanUnitVal" step="any" min="0" placeholder="وحدة السعر لكل شمعة" hidden>
+        <div class="muted">النسب: 1×8 … 1×1 (45°) … 8×1 من القاع والقمة.</div>
+      </div>
+      <label class="chk"><input type="checkbox" id="tAstroFan"> <span data-i18n="tAstroFan">المروحة الكوكبية Planetary Fan</span></label>
+      <div class="sub toolsettings">
+        <label class="setlab">الكوكب<select id="fanPlanet"></select></label>
+        <label class="setlab">النظام<select id="fanSystem">
+          <option value="geo">Geocentric (منحنية عند التراجع)</option>
+          <option value="helio">Heliocentric (مستقيمة)</option>
+        </select></label>
+        <label class="setlab">وحدة السعر Price Unit<select id="fanScale">
+          <option value="auto">تلقائي</option><option value="0.1">0.1</option><option value="1">1</option>
+          <option value="10">10</option><option value="100">100</option>
+        </select></label>
+        <div class="muted">زوايا مبنية على حركة الكوكب الفعلية من القمة/القاع — ليست ترندات عادية.</div>
+      </div>
       <div class="grp" data-i18n="grpStructure">بنية السوق</div>
-      <label class="chk"><input type="checkbox" id="tSquare"> <span data-i18n="tSquare">تربيع السعر والزمن</span></label>
+      <label class="chk"><input type="checkbox" id="tSquare"> <span data-i18n="tSquare">تربيع السعر والزمن Price-Time Square</span></label>
+      <div class="sub toolsettings">
+        <label class="chk mini"><input type="checkbox" id="ptsHits" checked> Hits — وصول الكوكب لنفس الدرجة</label>
+        <label class="chk mini"><input type="checkbox" id="ptsMoves" checked> Movements — حركة كوكب = السعر بالدرجات</label>
+        <div class="muted">السعر = الزمن: اجتماع عدة كواكب في توقيت واحد = Cluster (منطقة زمنية قوية).</div>
+      </div>
       <label class="chk"><input type="checkbox" id="tSMC"> <span data-i18n="tSMC">الأموال الذكية SMC</span></label>
       <div class="grp" data-i18n="grpAstro">فلكي</div>
       <label class="chk"><input type="checkbox" id="tEvents"> <span data-i18n="tEvents">أحداث فلكية على الشارت</span></label>
@@ -363,20 +422,20 @@
   <p class="sigfoot" data-i18n="sigDisclaimer">⚠️ علامات الشراء/البيع على الشارت إشارات تعليمية ناتجة عن التقاء الأدوات (SMC + دايفرجنس RSI + المستويات الكوكبية) لدراسة الأساليب تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.</p>
 </footer>
 
-<script src="lightweight-charts.js?v=10"></script>
-<script src="astro.js?v=10"></script>
-<script src="chart.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="lightweight-charts.js?v=11"></script>
+<script src="astro.js?v=11"></script>
+<script src="chart.js?v=11"></script>
+<script src="app.js?v=11"></script>
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').then(reg => { try { reg.update(); } catch (e) {} }).catch(()=>{});
   // When a NEW service worker takes control (new version deployed), reload
   // once so the phone never keeps running the old design/code.
   let swReloaded = false;
-  try { swReloaded = sessionStorage.getItem('gannSwReload') === '10'; } catch (e) {}
+  try { swReloaded = sessionStorage.getItem('gannSwReload') === '11'; } catch (e) {}
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (swReloaded) return;
-    try { sessionStorage.setItem('gannSwReload', '10'); } catch (e) {}
+    try { sessionStorage.setItem('gannSwReload', '11'); } catch (e) {}
     location.reload();
   });
 }
