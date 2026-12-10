@@ -280,3 +280,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .decision{display:flex;justify-content:space-between;align-items:center;gap:12px;background:rgba(240,200,110,.08);border:1px solid rgba(240,200,110,.4);border-radius:9px;padding:10px 12px;margin-bottom:8px}
 .decision span{color:var(--muted);font-size:12.5px}
 .decision b{font-size:17px}
+
+.modetoggle{display:flex;gap:8px;margin-bottom:8px}
+.modetoggle button{flex:1;min-height:44px;padding:10px 8px;border-radius:9px;border:1px solid rgba(240,200,110,.4);background:transparent;color:var(--muted);font-size:14px;font-weight:600;cursor:pointer}
+.modetoggle button.active{background:rgba(240,200,110,.16);color:#f0c86e;border-color:#f0c86e}

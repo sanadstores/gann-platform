@@ -76,7 +76,7 @@ const I18N = {
     direct: 'مباشر', retro: 'متراجع', symbol: 'السوق', result: 'النتيجة', none: 'لا شيء',
     bullDiv: 'دايفرجنس صاعد', bearDiv: 'دايفرجنس هابط', noDiv: 'لا دايفرجنس حديث',
     gplTouch: 'لمس خط كوكبي', level: 'المستوى', angle: 'الزاوية', priceCol: 'السعر',
-    buySig: 'شراء', sellSig: 'بيع', cfGann: 'مدرسة جان', cfElliott: 'موجات إليوت', cfClassic: 'المؤشرات الكلاسيكية', cfGannCentreOk: 'السعر تجاوز مركز المربع 50%×50%', cfGannCentreNo: 'السعر لم يتجاوز مركز المربع بعد', cfElliottUp: 'قمم وقيعان صاعدة', cfElliottDown: 'قمم وقيعان هابطة', cfElliottCorr: 'موجة تصحيحية', cfVol: 'حجم', cfDecision: 'القرار الموحد — دمج المدارس', cfWait: 'انتظار', cfStrength: 'القوة', cfBacktest: 'الاختبار التاريخي على هذا الشارت', cfBtTrades: 'صفقة', cfBtWin: 'ناجحة', cfBtLoss: 'فاشلة', cfBtRate: 'نسبة النجاح', cfParams: 'إعدادات القرار', cfValidated: 'تحقق خارج العينة (يومي، 4 أسواق): نجاح 57.5% • ‎+0.336R‎ بعد الرسوم • 73 صفقة', cfFilters: 'CCI + كسر دونشيان + اتجاه SMC', cfTimeStop: 'خروج زمني', cfDailyOnly: 'القرار قابل للتنفيذ على الإطار اليومي فقط (المُتحقق منه) — بدّل إلى 1D', score: 'الدرجة', components: 'المكونات',
+    buySig: 'شراء', sellSig: 'بيع', cfGann: 'مدرسة جان', cfElliott: 'موجات إليوت', cfClassic: 'المؤشرات الكلاسيكية', cfGannCentreOk: 'السعر تجاوز مركز المربع 50%×50%', cfGannCentreNo: 'السعر لم يتجاوز مركز المربع بعد', cfElliottUp: 'قمم وقيعان صاعدة', cfElliottDown: 'قمم وقيعان هابطة', cfElliottCorr: 'موجة تصحيحية', cfVol: 'حجم', cfDecision: 'القرار الموحد — دمج المدارس', cfWait: 'انتظار', cfStrength: 'القوة', cfBacktest: 'الاختبار التاريخي على هذا الشارت', cfBtTrades: 'صفقة', cfBtWin: 'ناجحة', cfBtLoss: 'فاشلة', cfBtRate: 'نسبة النجاح', cfParams: 'إعدادات القرار', cfModeHigh: 'نسبة نجاح عالية', cfModeRR: 'ربح 2:1', cfValidatedHigh: 'تحقق خارج العينة (يومي، 4 أسواق): نجاح 72.8% • ‎+0.028R‎ بعد الرسوم • 217 صفقة', cfValidatedRR: 'تحقق خارج العينة (يومي، 4 أسواق): نجاح 57.5% • ‎+0.336R‎ بعد الرسوم • 73 صفقة', cfFilters: 'CCI + كسر دونشيان + اتجاه SMC', cfTimeStop: 'خروج زمني', cfDailyOnly: 'القرار قابل للتنفيذ على الإطار اليومي فقط (المُتحقق منه) — بدّل إلى 1D', score: 'الدرجة', components: 'المكونات',
     type: 'النوع', strength: 'القوة', strong: 'قوية', medium: 'متوسطة', weak: 'ضعيفة',
     copied: 'تم النسخ ✓', scanning: 'جارٍ الفحص…',
     planets: { Sun: 'الشمس', Moon: 'القمر', Mercury: 'عطارد', Venus: 'الزهرة', Mars: 'المريخ', Jupiter: 'المشتري', Saturn: 'زحل', Uranus: 'أورانوس', Neptune: 'نبتون', Pluto: 'بلوتو', Node: 'العقدة الشمالية' },
@@ -160,7 +160,7 @@ const I18N = {
     direct: 'Direct', retro: 'Retrograde', symbol: 'Market', result: 'Result', none: 'None',
     bullDiv: 'Bullish divergence', bearDiv: 'Bearish divergence', noDiv: 'No recent divergence',
     gplTouch: 'Planetary line touch', level: 'Level', angle: 'Angle', priceCol: 'Price',
-    buySig: 'Buy', sellSig: 'Sell', cfGann: 'Gann school', cfElliott: 'Elliott waves', cfClassic: 'Classic indicators', cfGannCentreOk: 'Price beyond square centre 50%×50%', cfGannCentreNo: 'Price not beyond square centre yet', cfElliottUp: 'Higher highs & lows', cfElliottDown: 'Lower highs & lows', cfElliottCorr: 'Corrective wave', cfVol: 'Volume', cfDecision: 'Unified decision — merged schools', cfWait: 'Wait', cfStrength: 'Strength', cfBacktest: 'Backtest on this chart', cfBtTrades: 'trades', cfBtWin: 'wins', cfBtLoss: 'losses', cfBtRate: 'win rate', cfParams: 'Decision settings', cfValidated: 'Out-of-sample validation (daily, 4 markets): 57.5% win • +0.336R after fees • 73 trades', cfFilters: 'CCI + Donchian breakout + SMC trend', cfTimeStop: 'time stop', cfDailyOnly: 'Trade decision validated on the daily timeframe only — switch to 1D', score: 'Score', components: 'Components',
+    buySig: 'Buy', sellSig: 'Sell', cfGann: 'Gann school', cfElliott: 'Elliott waves', cfClassic: 'Classic indicators', cfGannCentreOk: 'Price beyond square centre 50%×50%', cfGannCentreNo: 'Price not beyond square centre yet', cfElliottUp: 'Higher highs & lows', cfElliottDown: 'Lower highs & lows', cfElliottCorr: 'Corrective wave', cfVol: 'Volume', cfDecision: 'Unified decision — merged schools', cfWait: 'Wait', cfStrength: 'Strength', cfBacktest: 'Backtest on this chart', cfBtTrades: 'trades', cfBtWin: 'wins', cfBtLoss: 'losses', cfBtRate: 'win rate', cfParams: 'Decision settings', cfModeHigh: 'High win rate', cfModeRR: '2:1 profit', cfValidatedHigh: 'Out-of-sample validation (daily, 4 markets): 72.8% win • +0.028R after fees • 217 trades', cfValidatedRR: 'Out-of-sample validation (daily, 4 markets): 57.5% win • +0.336R after fees • 73 trades', cfFilters: 'CCI + Donchian breakout + SMC trend', cfTimeStop: 'time stop', cfDailyOnly: 'Trade decision validated on the daily timeframe only — switch to 1D', score: 'Score', components: 'Components',
     type: 'Type', strength: 'Strength', strong: 'Strong', medium: 'Medium', weak: 'Weak',
     copied: 'Copied ✓', scanning: 'Scanning…',
     planets: { Sun: 'Sun', Moon: 'Moon', Mercury: 'Mercury', Venus: 'Venus', Mars: 'Mars', Jupiter: 'Jupiter', Saturn: 'Saturn', Uranus: 'Uranus', Neptune: 'Neptune', Pluto: 'Pluto', Node: 'North Node' },
@@ -1462,15 +1462,33 @@ setInterval(() => {
    Square of 9, Fibonacci, SMC, Buy/Sell confluence (channel signal rules:
    weekly-close confirmation + repeated touch, see computeSignals).
    Rule-based and educational; no profit promises. Manual drawings untouched. */
-const AUTO = { on: false, saved: null, key: '' };
-/* Decision parameters — Khaled's chosen 2:1 config (2026-12-10,
-   dev/search_2r_creative.js, filter cciTrend+donchianBreak+trend):
-   tuned/selected on first 60% of 3000-bar series, validated on last 40%.
-   Daily only: strength>=85, CCI(20) beyond ±100 in decision direction,
-   Donchian prior-20 breakout in decision direction, SMC trend aligned;
-   target 2R, stop 3xATR14, time stop 20 bars, fees 0.1%/side included.
-   IS 65.43% win +0.595R (81) | OOS 57.53% win +0.336R (73). */
-const AUTO_PARAMS = { thr: 85, targetR: 2, stopATR: 3, timeStop: 20, fee: 0.002, tf: '1d' };
+const AUTO = { on: false, saved: null, key: '', mode: 'high' };
+try { const m = localStorage.getItem('gannDecisionMode'); if (m === 'high' || m === 'rr') AUTO.mode = m; } catch (e) {}
+/* Two honestly-labelled decision modes, switchable in the panel.
+   Mode A «نسبة نجاح عالية» (v6 config, dev/optimize.js): daily,
+   strength>=75, Gann+SMC+Classic agree, target 0.4R, stop 3xATR14,
+   max hold 60 bars, fees 0.1%/side. IS 77.6% +0.078R (259) |
+   OOS 72.8% +0.028R (217).
+   Mode B «ربح 2:1» (v7 config, dev/search_2r_creative.js filter
+   cciTrend+donchianBreak+trend): daily, strength>=85, CCI(20) beyond
+   ±100, Donchian prior-20 breakout, SMC trend aligned, target 2R,
+   stop 3xATR14, time stop 20 bars, fees 0.1%/side.
+   IS 65.43% +0.595R (81) | OOS 57.53% +0.336R (73).
+   Both tuned/selected on first 60% of 3000-bar series, validated on
+   the untouched last 40%. Default: Mode A (Khaled's >70% minimum). */
+const AUTO_MODES = {
+  high: { thr: 75, targetR: 0.4, stopATR: 3, timeStop: 60, fee: 0.002, tf: '1d' },
+  rr: { thr: 85, targetR: 2, stopATR: 3, timeStop: 20, fee: 0.002, tf: '1d' },
+};
+let AUTO_PARAMS = AUTO_MODES[AUTO.mode];
+function setDecisionMode(mode) {
+  if (!AUTO_MODES[mode] || mode === AUTO.mode) return;
+  AUTO.mode = mode;
+  AUTO_PARAMS = AUTO_MODES[mode];
+  AUTO.btKey = ''; AUTO.btHtml = '';
+  try { localStorage.setItem('gannDecisionMode', mode); } catch (e) {}
+  if (AUTO.on) runAutoAnalysis(); // recomputes decision, arrows, panel, backtest
+}
 /* Feature definitions copied 1:1 from dev/search_2r_creative.js so the
    live decision is the backtested decision: CCI(20) on typical price,
    Donchian high/low of the prior 20 bars (excluding decision bar),
@@ -1501,6 +1519,10 @@ function decisionFeatures(cs, dir) {
 }
 function decisionTradeable(d) {
   if (!d || d.dir === 0 || STATE.tf !== AUTO_PARAMS.tf || d.strength < AUTO_PARAMS.thr) return false;
+  if (AUTO.mode === 'high') {
+    const need = [t('cfGann'), 'SMC', t('cfClassic')];
+    return need.every(name => { const v = d.votes.find(x => x.school === name); return v && v.dir === d.dir; });
+  }
   const f = d.feat || decisionFeatures(STATE.candles, d.dir);
   return !!(f.cciTrend && f.donchianBreak && f.trend);
 }
@@ -1757,21 +1779,25 @@ function decisionHtml() {
   const cls = tradeable ? (d.dir > 0 ? 'up' : 'down') : '';
   const votes = d.votes.map(v =>
     '<div class="autorow"><span>' + (v.dir > 0 ? '▲' : '▼') + ' ' + v.school + ' (' + v.weight.toFixed(1) + ')</span><span>' + v.reason + '</span></div>').join('');
+  const toggle = '<div class="modetoggle" role="group">' +
+    '<button type="button" data-decision-mode="high" class="' + (AUTO.mode === 'high' ? 'active' : '') + '" aria-pressed="' + (AUTO.mode === 'high') + '">🎯 ' + t('cfModeHigh') + ' 72.8%</button>' +
+    '<button type="button" data-decision-mode="rr" class="' + (AUTO.mode === 'rr' ? 'active' : '') + '" aria-pressed="' + (AUTO.mode === 'rr') + '">💰 ' + t('cfModeRR') + ' 57.5%</button></div>';
+  const filters = AUTO.mode === 'high' ? t('cfGann') + '+SMC+' + t('cfClassic') : t('cfFilters');
   const params = '<div class="autorow"><span>' + t('cfParams') + '</span><span>1D • ≥' + AUTO_PARAMS.thr + '% • ' +
-    t('cfFilters') + ' • ' + AUTO_PARAMS.targetR + 'R / ' + AUTO_PARAMS.stopATR + '×ATR • ' +
+    filters + ' • ' + AUTO_PARAMS.targetR + 'R / ' + AUTO_PARAMS.stopATR + '×ATR • ' +
     t('cfTimeStop') + ' ' + AUTO_PARAMS.timeStop + '</span></div>' +
-    '<div class="autorow"><span>✅</span><span>' + t('cfValidated') + '</span></div>' +
+    '<div class="autorow"><span>✅</span><span>' + t(AUTO.mode === 'high' ? 'cfValidatedHigh' : 'cfValidatedRR') + '</span></div>' +
     (STATE.tf !== AUTO_PARAMS.tf ? '<div class="autorow"><span>ℹ️</span><span>' + t('cfDailyOnly') + '</span></div>' : '');
-  return '<div class="decision"><span>' + t('cfDecision') + '</span>' +
+  return toggle + '<div class="decision"><span>' + t('cfDecision') + '</span>' +
     '<b class="' + cls + '">' + label + ' — ' + t('cfStrength') + ' ' + d.strength + '%</b></div>' + params + votes + backtestHtml();
 }
 /* In-app honest backtest of the merged decision on the loaded candles,
-   exact chosen-config rules: walk-forward (data up to each bar only),
-   entry at decision close, stop 3xATR14, target 2R, time stop 20 bars,
-   fees 0.1%/side, one position at a time, both-hit bar counts as stop. */
+   exact rules of the active mode (AUTO_PARAMS): walk-forward (data up to
+   each bar only), entry at decision close, fees 0.1%/side, one position
+   at a time, both-hit bar counts as stop. */
 function backtestHtml() {
   if (STATE.tf !== AUTO_PARAMS.tf) return '';
-  const key = STATE.marketId + ':' + STATE.tf + ':' + STATE.candles.length + ':' + (STATE.candles.length ? STATE.candles[STATE.candles.length - 1].t : 0);
+  const key = AUTO.mode + ':' + STATE.marketId + ':' + STATE.tf + ':' + STATE.candles.length + ':' + (STATE.candles.length ? STATE.candles[STATE.candles.length - 1].t : 0);
   if (AUTO.btKey === key && AUTO.btHtml) return AUTO.btHtml;
   const cs = STATE.candles.slice();
   if (cs.length < 260) return '';
@@ -1888,6 +1914,10 @@ document.querySelectorAll('#mainTabs button').forEach(b => b.onclick = () => {
   }
 });
 $('autoBtn').onclick = () => setAutoAnalysis(!AUTO.on, true);
+$('autoPanel').addEventListener('click', e => {
+  const b = e.target.closest('[data-decision-mode]');
+  if (b) setDecisionMode(b.dataset.decisionMode);
+});
 $('loadBtn').onclick = loadMarket;
 $('retryBtn').onclick = loadMarket;
 $('marketSel').addEventListener('change', loadMarket);
