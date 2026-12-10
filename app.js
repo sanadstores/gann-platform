@@ -17,7 +17,7 @@ const I18N = {
     tabChart: '📈 الشارت والأدوات', tabCalendar: '🗓️ التقويم الفلكي',
     tabScanner: '🔍 سكانر الدايفرجنس', tabCalc: '🧮 الحاسبات', tabBrief: '📰 الموجز اليومي', tabAlerts: '🔔 التنبيهات',
     market: 'السوق', timeframe: 'الإطار الزمني', loadChart: 'تحميل الشارت',
-    toolsTitle: 'أدوات جان (18)', indTitle: 'المؤشرات', indVol: 'الحجم',
+    toolsTitle: 'أدوات جان والفلكي (14 أداة)', indTitle: 'المؤشرات', indVol: 'الحجم',
     grpGann: 'أدوات جان', grpStructure: 'بنية السوق', grpAstro: 'فلكي',
     marketSearch: 'ابحث عن سوق…', stale: 'بيانات قديمة — جارٍ إعادة الاتصال',
     toolCursor: 'المؤشر', toolTrend: 'خط اتجاه', toolHline: 'خط أفقي', toolRay: 'شعاع',
@@ -36,8 +36,8 @@ const I18N = {
     tSquare: 'تربيع السعر والزمن', tSMC: 'الأموال الذكية SMC', tEvents: 'أحداث فلكية على الشارت',
     tMoon: 'أطوار القمر', tElliott: 'موجات إليوت (ترقيم مساعد)', tFib: 'فيبوناتشي', tRSI: 'RSI + دايفرجنس',
     tNatal: 'عبورات خريطة الميلاد', tSignals: 'إشارات الشراء/البيع — Buy/Sell Signals', scaleAuto: 'مقياس تلقائي',
-    aiBtn: '🤖 المحلل الآلي (يقرأ الأدوات النشطة)',
-    autoBtn: '⚡ التحليل الآلي', autoOn: '⚡ التحليل الآلي: يعمل', autoTitle: 'التحليل الآلي — دورة جان كاملة',
+    aiBtn: '📝 تقرير الأدوات النشطة (قراءة نصية)',
+    autoBtn: '⚡ القرار الآلي الموحّد', autoOn: '⚡ القرار الآلي الموحّد: يعمل', autoTitle: 'القرار الآلي الموحّد — دورة جان كاملة',
     autoTrend: 'الاتجاه', autoPivot: 'نقطة الارتكاز الرئيسية', autoSquare: 'مربع جان',
     autoSupport: 'أقرب دعم', autoResist: 'أقرب مقاومة', autoScore: 'درجة الالتقاء',
     autoCycles: 'مواعيد دورة جان القادمة', autoCenter: 'مركز 50%×50% (الأقوى)', autoEnd: 'نهاية المربع',
@@ -45,10 +45,10 @@ const I18N = {
     autoNote: 'تحليل آلي بالقواعد من منهج القناة (تأكيد الإغلاق الأسبوعي + اللمس المتكرر) — تعليمي فقط، ليس نصيحة مالية ولا وعدًا بالأرباح. يُعاد حسابه عند تغيير السوق أو الإطار الزمني.',
     autoUp: 'صاعد', autoDown: 'هابط', autoRange: 'عرضي', autoHigh: 'قمة', autoLow: 'قاع',
     chartHint: 'اسحب للتمرير • عجلة الفأرة/إصبعان للتقريب • مرّر لليسار لتحميل تاريخ أقدم • انقر شمعة لاختيار ارتكاز مربعات جان',
-    sigDisclaimer: '⚠️ علامات الشراء/البيع على الشارت إشارات تعليمية ناتجة عن التقاء الأدوات (SMC + دايفرجنس RSI + المستويات الكوكبية) لدراسة الأساليب تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.',
+    sigDisclaimer: '⚠️ علامات الشراء/البيع على الشارت إشارات تعليمية ناتجة عن التقاء الأدوات (SMC + دايفرجنس MACD/RSI المؤكد + المستويات الكوكبية) لدراسة الأساليب تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.',
     posNow: 'مواقع الكواكب الآن (جيوسنترية)', calTitle: 'التقويم الفلكي — الأحداث القادمة',
     orbLabel: 'الأورب الأقصى للزوايا (درجة)', calBtn: 'حساب 60 يومًا قادمة',
-    scanTitle: 'سكانر الدايفرجنس (RSI) + لمسات الخطوط الكوكبية',
+    scanTitle: 'سكانر الدايفرجنس (MACD أساسي + RSI) + تصنيف الخطوط الكوكبية',
     scanDesc: 'يفحص أسواق العملات الرقمية الحقيقية (Binance) ويبحث عن دايفرجنس صاعد/هابط حديث، وعن شموع لامست خط الكوكب المختار.',
     planet: 'الكوكب', scanBtn: 'ابدأ الفحص',
     c1Title: '1) حاسبة مربع التسعة', pivotPrice: 'السعر المحوري', calcBtn: 'احسب المستويات', calcBtn2: 'احسب المستويات',
@@ -76,7 +76,7 @@ const I18N = {
     direct: 'مباشر', retro: 'متراجع', symbol: 'السوق', result: 'النتيجة', none: 'لا شيء',
     bullDiv: 'دايفرجنس صاعد', bearDiv: 'دايفرجنس هابط', noDiv: 'لا دايفرجنس حديث',
     gplTouch: 'لمس خط كوكبي', level: 'المستوى', angle: 'الزاوية', priceCol: 'السعر',
-    buySig: 'شراء', sellSig: 'بيع', cfGann: 'مدرسة جان', cfElliott: 'موجات إليوت', cfClassic: 'المؤشرات الكلاسيكية', cfGannCentreOk: 'السعر تجاوز مركز المربع 50%×50%', cfGannCentreNo: 'السعر لم يتجاوز مركز المربع بعد', cfElliottUp: 'قمم وقيعان صاعدة', cfElliottDown: 'قمم وقيعان هابطة', cfElliottCorr: 'موجة تصحيحية', cfVol: 'حجم', cfDecision: 'القرار الموحد — دمج المدارس', cfWait: 'انتظار', cfStrength: 'القوة', cfBacktest: 'الاختبار التاريخي على هذا الشارت', cfBtTrades: 'صفقة', cfBtWin: 'ناجحة', cfBtLoss: 'فاشلة', cfBtRate: 'نسبة النجاح', cfParams: 'إعدادات القرار', cfModeHigh: 'نسبة نجاح عالية', cfModeRR: 'ربح 2:1', cfValidatedHigh: 'تحقق خارج العينة (يومي، 4 أسواق): نجاح 72.8% • ‎+0.028R‎ بعد الرسوم • 217 صفقة', cfValidatedRR: 'تحقق خارج العينة (يومي، 4 أسواق): نجاح 57.5% • ‎+0.336R‎ بعد الرسوم • 73 صفقة', cfFilters: 'CCI + كسر دونشيان + اتجاه SMC', cfTimeStop: 'خروج زمني', cfDailyOnly: 'القرار قابل للتنفيذ على الإطار اليومي فقط (المُتحقق منه) — بدّل إلى 1D', score: 'الدرجة', components: 'المكونات',
+    buySig: 'شراء', sellSig: 'بيع', cfGann: 'مدرسة جان', cfElliott: 'موجات إليوت', cfClassic: 'المؤشرات الكلاسيكية', cfGannCentreOk: 'السعر تجاوز مركز المربع 50%×50%', cfGannCentreNo: 'السعر لم يتجاوز مركز المربع بعد', cfElliottUp: 'قمم وقيعان صاعدة', cfElliottDown: 'قمم وقيعان هابطة', cfElliottCorr: 'موجة تصحيحية', cfVol: 'حجم', cfDecision: 'القرار الموحد — دمج المدارس', cfWait: 'انتظار', cfStrength: 'القوة', cfBacktest: 'الاختبار التاريخي على هذا الشارت', cfBtTrades: 'صفقة', cfBtWin: 'ناجحة', cfBtLoss: 'فاشلة', cfBtRate: 'نسبة النجاح', cfParams: 'إعدادات القرار', cfTimeStop: 'خروج زمني', score: 'الدرجة', components: 'المكونات',
     type: 'النوع', strength: 'القوة', strong: 'قوية', medium: 'متوسطة', weak: 'ضعيفة',
     copied: 'تم النسخ ✓', scanning: 'جارٍ الفحص…',
     planets: { Sun: 'الشمس', Moon: 'القمر', Mercury: 'عطارد', Venus: 'الزهرة', Mars: 'المريخ', Jupiter: 'المشتري', Saturn: 'زحل', Uranus: 'أورانوس', Neptune: 'نبتون', Pluto: 'بلوتو', Node: 'العقدة الشمالية' },
@@ -93,6 +93,16 @@ const I18N = {
     btResult: 'ردود فعل سعرية (قمم/قيعان محلية) خلال ±2 شمعة من مواعيد العبور',
     alertFired: 'تنبيه', noAlerts: 'لا تنبيهات مضافة بعد', delete: 'حذف',
     elliottNote: 'ترقيم إليوت مساعد آلي (تقريبي)', smcTrendUp: 'صاعد', smcTrendDown: 'هابط', smcTrendRange: 'عرضي/غير محدد',
+    macdDiv: 'دايفرجنس MACD', rsiDiv: 'دايفرجنس RSI', astroSR: 'أقرب دعم/مقاومة فلكية',
+    nearestAbove: 'أقرب خط فوق', nearestBelow: 'أقرب خط تحت', gplClass: 'تصنيف الخط عند الدايفرجنس',
+    scanTf: 'الإطار', scanDivType: 'نوع الدايفرجنس', scanMaxDist: 'أقصى بعد عن خط GPL %', scanLookback: 'نافذة الحداثة (شمعة)',
+    fanDynamic: 'ديناميكي (مدى/شموع)', fanAtr: 'ATR14', fanScaleLock: 'وحدة السعر', fanCustom: 'مخصص',
+    searchResults: 'نتائج البحث', watchLoading: 'جارٍ تحميل الأسعار الحقيقية…',
+    autoBusy: 'جارٍ التحليل…', btBusy: 'الاختبار الراجع يُحسب…',
+    valPending: 'لا تحقق خارج عينة لهذا الإطار بعد — الأرقام أدناه من الشارت الحالي فقط',
+    valLabel: 'تحقق خارج العينة (OOS)', cfNoConfig: 'لا توجد توليفة رابحة ≥2:1 على هذا الفريم بعد الرسوم — القرار انتظار', cfUntested: 'هذا الفريم غير مُختبَر بعد — لا نستعير أرقام فريم آخر', cfLowConf: 'ثقة منخفضة — شموع أسبوعية قليلة، الأرقام إرشادية', cfAgree4: 'اتفاق 4 مدارس', cfAgree5: 'اتفاق 5 مدارس', activeTools: 'الأدوات النشطة', noActiveTools: 'لا أدوات نشطة — فعّل أداة لقراءتها',
+    confirmedAt: 'تأكد عند', proxyNote: 'عقد/رمز بديل — ليس الأصل نفسه',
+    clearConfirm: 'حذف كل رسومات هذا السوق؟',
   },
   en: {
     appTitle: 'Free Gann Platform', appTag: 'Gann astro & time tools — educational only',
@@ -101,7 +111,7 @@ const I18N = {
     tabChart: '📈 Chart & Tools', tabCalendar: '🗓️ Astro Calendar',
     tabScanner: '🔍 Divergence Scanner', tabCalc: '🧮 Calculators', tabBrief: '📰 Daily Brief', tabAlerts: '🔔 Alerts',
     market: 'Market', timeframe: 'Timeframe', loadChart: 'Load chart',
-    toolsTitle: 'Gann Tools (18)', indTitle: 'Indicators', indVol: 'Volume',
+    toolsTitle: 'Gann & Astro Tools (14)', indTitle: 'Indicators', indVol: 'Volume',
     grpGann: 'Gann tools', grpStructure: 'Market structure', grpAstro: 'Astro',
     marketSearch: 'Search markets…', stale: 'Stale data — reconnecting',
     toolCursor: 'Cursor', toolTrend: 'Trendline', toolHline: 'Horizontal line', toolRay: 'Ray',
@@ -120,8 +130,8 @@ const I18N = {
     tSquare: 'Price-Time Squaring', tSMC: 'Smart Money (SMC)', tEvents: 'Astro events on chart',
     tMoon: 'Moon phases', tElliott: 'Elliott waves (auto-label aid)', tFib: 'Fibonacci', tRSI: 'RSI + divergence',
     tNatal: 'Natal chart transits', tSignals: 'Buy/Sell Signals', scaleAuto: 'Auto scale',
-    aiBtn: '🤖 Rule-based analyst (reads active tools)',
-    autoBtn: '⚡ Auto-Analysis', autoOn: '⚡ Auto-Analysis: ON', autoTitle: 'Auto-Analysis — full Gann cycle',
+    aiBtn: '📝 Active-tools report (text reading)',
+    autoBtn: '⚡ Unified Auto Decision', autoOn: '⚡ Unified Auto Decision: ON', autoTitle: 'Unified Auto Decision — full Gann cycle',
     autoTrend: 'Trend', autoPivot: 'Main pivot', autoSquare: 'Gann Square',
     autoSupport: 'Nearest support', autoResist: 'Nearest resistance', autoScore: 'Confluence score',
     autoCycles: 'Next Gann time-cycle dates', autoCenter: '50%×50% centre (strongest)', autoEnd: 'Square end',
@@ -129,10 +139,10 @@ const I18N = {
     autoNote: 'Rule-based auto-analysis from the channel method (weekly-close confirmation + repeated touch) — educational only, not financial advice and no profit promise. Recomputed when market/timeframe changes.',
     autoUp: 'Bullish', autoDown: 'Bearish', autoRange: 'Ranging', autoHigh: 'High', autoLow: 'Low',
     chartHint: 'Drag to pan • Wheel/pinch to zoom • Scroll left for older history • Click a candle to set the Gann Square pivot',
-    sigDisclaimer: '⚠️ The Buy/Sell markers on the chart are educational signals produced by tool confluence (SMC + RSI divergence + planetary levels) for studying the methods historically — not financial advice, not a buy/sell recommendation, and no profit promise.',
+    sigDisclaimer: '⚠️ The Buy/Sell markers on the chart are educational signals produced by tool confluence (SMC + confirmed MACD/RSI divergence + planetary levels) for studying the methods historically — not financial advice, not a buy/sell recommendation, and no profit promise.',
     posNow: 'Planetary positions now (geocentric)', calTitle: 'Astro calendar — upcoming events',
     orbLabel: 'Max aspect orb (degrees)', calBtn: 'Compute next 60 days',
-    scanTitle: 'RSI Divergence Scanner + Planetary Line Touches',
+    scanTitle: 'Divergence Scanner (MACD primary + RSI) + Planetary Line Class',
     scanDesc: 'Scans real crypto markets (Binance) for recent bullish/bearish divergence and candles that touched the selected planet line.',
     planet: 'Planet', scanBtn: 'Start scan',
     c1Title: '1) Square of 9 Calculator', pivotPrice: 'Pivot price', calcBtn: 'Compute levels', calcBtn2: 'Compute levels',
@@ -160,7 +170,7 @@ const I18N = {
     direct: 'Direct', retro: 'Retrograde', symbol: 'Market', result: 'Result', none: 'None',
     bullDiv: 'Bullish divergence', bearDiv: 'Bearish divergence', noDiv: 'No recent divergence',
     gplTouch: 'Planetary line touch', level: 'Level', angle: 'Angle', priceCol: 'Price',
-    buySig: 'Buy', sellSig: 'Sell', cfGann: 'Gann school', cfElliott: 'Elliott waves', cfClassic: 'Classic indicators', cfGannCentreOk: 'Price beyond square centre 50%×50%', cfGannCentreNo: 'Price not beyond square centre yet', cfElliottUp: 'Higher highs & lows', cfElliottDown: 'Lower highs & lows', cfElliottCorr: 'Corrective wave', cfVol: 'Volume', cfDecision: 'Unified decision — merged schools', cfWait: 'Wait', cfStrength: 'Strength', cfBacktest: 'Backtest on this chart', cfBtTrades: 'trades', cfBtWin: 'wins', cfBtLoss: 'losses', cfBtRate: 'win rate', cfParams: 'Decision settings', cfModeHigh: 'High win rate', cfModeRR: '2:1 profit', cfValidatedHigh: 'Out-of-sample validation (daily, 4 markets): 72.8% win • +0.028R after fees • 217 trades', cfValidatedRR: 'Out-of-sample validation (daily, 4 markets): 57.5% win • +0.336R after fees • 73 trades', cfFilters: 'CCI + Donchian breakout + SMC trend', cfTimeStop: 'time stop', cfDailyOnly: 'Trade decision validated on the daily timeframe only — switch to 1D', score: 'Score', components: 'Components',
+    buySig: 'Buy', sellSig: 'Sell', cfGann: 'Gann school', cfElliott: 'Elliott waves', cfClassic: 'Classic indicators', cfGannCentreOk: 'Price beyond square centre 50%×50%', cfGannCentreNo: 'Price not beyond square centre yet', cfElliottUp: 'Higher highs & lows', cfElliottDown: 'Lower highs & lows', cfElliottCorr: 'Corrective wave', cfVol: 'Volume', cfDecision: 'Unified decision — merged schools', cfWait: 'Wait', cfStrength: 'Strength', cfBacktest: 'Backtest on this chart', cfBtTrades: 'trades', cfBtWin: 'wins', cfBtLoss: 'losses', cfBtRate: 'win rate', cfParams: 'Decision settings', cfTimeStop: 'time stop', score: 'Score', components: 'Components',
     type: 'Type', strength: 'Strength', strong: 'Strong', medium: 'Medium', weak: 'Weak',
     copied: 'Copied ✓', scanning: 'Scanning…',
     planets: { Sun: 'Sun', Moon: 'Moon', Mercury: 'Mercury', Venus: 'Venus', Mars: 'Mars', Jupiter: 'Jupiter', Saturn: 'Saturn', Uranus: 'Uranus', Neptune: 'Neptune', Pluto: 'Pluto', Node: 'North Node' },
@@ -177,15 +187,32 @@ const I18N = {
     btResult: 'Price reactions (local swing highs/lows) within ±2 bars of crossing dates',
     alertFired: 'Alert', noAlerts: 'No alerts added yet', delete: 'Delete',
     elliottNote: 'Auto Elliott labeling aid (approximate)', smcTrendUp: 'Bullish', smcTrendDown: 'Bearish', smcTrendRange: 'Ranging/undefined',
+    macdDiv: 'MACD divergence', rsiDiv: 'RSI divergence', astroSR: 'Nearest astro support/resistance',
+    nearestAbove: 'Nearest line above', nearestBelow: 'Nearest line below', gplClass: 'GPL line class at divergence',
+    scanTf: 'Timeframe', scanDivType: 'Divergence type', scanMaxDist: 'Max distance to GPL line %', scanLookback: 'Recency window (bars)',
+    fanDynamic: 'Dynamic (range/bars)', fanAtr: 'ATR14', fanScaleLock: 'Price unit', fanCustom: 'Custom',
+    searchResults: 'Search results', watchLoading: 'Loading real prices…',
+    autoBusy: 'Analyzing…', btBusy: 'Backtest computing…',
+    valPending: 'No out-of-sample validation for this timeframe yet — figures below are from this chart only',
+    valLabel: 'Out-of-sample validation (OOS)', cfNoConfig: 'No profitable ≥2:1 combination on this timeframe after fees — decision: Wait', cfUntested: 'This timeframe is not backtested yet — no borrowed numbers from another timeframe', cfLowConf: 'Low confidence — few weekly bars, figures are indicative', cfAgree4: '4 schools agree', cfAgree5: '5 schools agree', activeTools: 'Active tools', noActiveTools: 'No active tools — enable a tool to read it',
+    confirmedAt: 'Confirmed at', proxyNote: 'Proxy contract/token — not the underlying itself',
+    clearConfirm: 'Delete all drawings for this market?',
   }
 };
-let LANG = localStorage.getItem('gannLang') || 'ar';
+/* Guarded storage: one corrupted key must never kill the app (audit 35). */
+function safeJSON(key, fallback) {
+  try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
+  catch (e) { return fallback; }
+}
+function safeSet(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
+function safeGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+let LANG = safeGet('gannLang') || 'ar'; if (LANG !== 'ar' && LANG !== 'en') LANG = 'ar';
 function t(k) { return (I18N[LANG] && I18N[LANG][k]) || I18N.ar[k] || k; }
 function planetName(b) { return t('planets')[b] || b; }
 function signName(lon) { return t('signs')[Math.floor(rev(lon) / 30) % 12]; }
 function degInSign(lon) { return (rev(lon) % 30).toFixed(1) + '°'; }
 function setLang(lang) {
-  LANG = lang; localStorage.setItem('gannLang', lang);
+  LANG = lang; safeSet('gannLang', lang);
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
@@ -193,6 +220,8 @@ function setLang(lang) {
   const ms = $('marketSearch'); if (ms) ms.placeholder = t('marketSearch');
   $('langBtn').textContent = lang === 'ar' ? 'English' : 'العربية';
   fillPlanetSelects(); renderPositions(); renderAlerts();
+  if (typeof updateMarketOptions === 'function') updateMarketOptions();
+  if (typeof renderSearchResults === 'function' && $('marketSearch') && $('marketSearch').value) renderSearchResults();
   if (window.GannChart) GannChart.setLang(lang);
   if (STATE.candles.length) { setLiveBadge(); tickClock(); drawChart(); fillPivotSelect(); }
   if (typeof AUTO !== 'undefined' && AUTO.on) { $('autoBtn').textContent = t('autoOn'); runAutoAnalysis(); }
@@ -204,8 +233,13 @@ const STATE = {
   candles: [], // {t:ms, o,h,l,c,v}
   symbol: '', source: '', kind: '', tf: '1d',
   viewCount: 180, viewEnd: 0, // index of last visible bar +1
-  rsi: [], pivots: [], smc: null, divergences: [], signals: [],
-  alerts: JSON.parse(localStorage.getItem('gannAlerts') || '[]'),
+  rsi: [], macd: null, pivots: [], smc: null, divergences: [], signals: [],
+  alerts: (() => { const a = safeJSON('gannAlerts', []); return Array.isArray(a)
+    ? a.filter(x => x && typeof x === 'object' && typeof x.type === 'string')
+        .map(x => ({ type: x.type, planet: x.planet || null, fired: (x.fired && typeof x.fired === 'object') ? x.fired : {} }))
+    : []; })(),
+  marketId: 'btc', code: 'BTC/USDT', sourceSym: '', loading: false,
+  anchors: {}, // planted tool anchors per marketId:tf — pan/zoom/tick never move them
   lastCrossings: [],
   gsqPivotIdx: null, weekly: [], barWeek: [],
 };
@@ -227,7 +261,11 @@ function fillPlanetSelects() {
     gp.querySelectorAll('.gplPlanetChk').forEach(c => c.addEventListener('change', () => { savePrefs(); if (STATE.candles.length) drawChart(); }));
   }
   const fp = $('fanPlanet');
-  if (fp && !fp.dataset.userSet) fp.value = 'Venus'; // reference default for Planetary Fan
+  // Reference default Venus ONLY on the very first fill; a saved/user choice
+  // (dataset.userSet, set by the change listener and by restorePrefs) is
+  // never clobbered by a language switch (audit 7).
+  if (fp && !fp.dataset.userSet && !fillPlanetSelects._done) fp.value = 'Venus';
+  fillPlanetSelects._done = true;
 }
 /* Memoized planetary longitude: overlay/signals ask for the same
    (planet, bar-time) thousands of times while dragging/recomputing. */
@@ -270,6 +308,51 @@ const LIVE = {
   lastUpdate: 0,    // ms epoch of the last real data applied to the chart
   lastWsMsg: 0,     // ms epoch of the last WebSocket frame (watchdog)
 };
+/* Every network call gets a hard timeout (audit 10/27): a hung socket must
+   surface as an error state, never as an endless spinner. */
+async function fetchWithTimeout(url, opts, ms) {
+  const timeout = ms || 12000;
+  if (typeof AbortController === 'undefined') return fetch(url, opts);
+  const ctl = new AbortController();
+  const timer = setTimeout(() => { try { ctl.abort(); } catch (e) {} }, timeout);
+  try { return await fetch(url, Object.assign({}, opts || {}, { signal: ctl.signal })); }
+  finally { clearTimeout(timer); }
+}
+/* Merge fresh candles into existing history BY TIMESTAMP: scroll-back
+   history and the planted pivot survive polling/alt refresh (audit 10).
+   Returns {candles, addedBefore} where addedBefore = bars inserted before
+   the old first bar (index shift for STATE.gsqPivotIdx). */
+function mergeCandles(existing, fresh) {
+  if (!existing || !existing.length) return { candles: (fresh || []).slice(), addedBefore: 0 };
+  if (!fresh || !fresh.length) return { candles: existing, addedBefore: 0 };
+  const byT = new Map();
+  for (const c of existing) if (c && isFinite(c.t) && isFinite(c.c)) byT.set(c.t, c);
+  const firstT = existing[0].t;
+  let addedBefore = 0;
+  for (const c of fresh) {
+    if (!c || !isFinite(c.t) || !isFinite(c.c)) continue;
+    if (c.t < firstT && !byT.has(c.t)) addedBefore++;
+    byT.set(c.t, c);
+  }
+  const candles = [...byT.values()].sort((a, b) => a.t - b.t);
+  // cap memory like applyKline does, from the oldest end
+  return { candles: candles.length > 6000 ? candles.slice(-6000) : candles, addedBefore };
+}
+function applyMergedCandles(fresh) {
+  const pivotT = (STATE.gsqPivotIdx != null && STATE.candles[STATE.gsqPivotIdx])
+    ? STATE.candles[STATE.gsqPivotIdx].t : null;
+  const merged = mergeCandles(STATE.candles, fresh);
+  STATE.candles = merged.candles;
+  STATE.viewEnd = STATE.candles.length;
+  if (pivotT != null) {
+    const idx = STATE.candles.findIndex(c => c.t === pivotT);
+    STATE.gsqPivotIdx = idx >= 0 ? idx : null;
+  }
+  LIVE.lastUpdate = Date.now();
+  computeIndicators(); fillPivotSelect();
+  GannChart.setCandles(STATE.candles, { fit: false });
+  drawChart(); updateLastPrice(); tickClock();
+}
 function stopWS() {
   if (LIVE.ws) {
     const ws = LIVE.ws; LIVE.ws = null;
@@ -313,7 +396,9 @@ function applyCandles(candles) {
   STATE.viewEnd = candles.length;
   LIVE.lastUpdate = Date.now();
   computeIndicators(); fillPivotSelect();
-  GannChart.setSymbolKey(STATE.kind + ':' + STATE.symbol);
+  // Drawings keyed by marketId (audit 27): a source fallback (PAXG->XAUT->HL)
+  // must not make the user's drawings vanish.
+  GannChart.setSymbolKey('m:' + (STATE.marketId || 'btc'));
   GannChart.setCandles(candles, { reset: true });
   drawChart(); updateLastPrice(); tickClock();
   if (AUTO.on) runAutoAnalysis(); // recompute on market/timeframe change
@@ -322,7 +407,7 @@ async function fetchBinance(symbol, tf, endTime) {
   if (tf === '30s') return fetchBinance30s(symbol, endTime);
   let url = `${BINANCE_REST}/api/v3/klines?symbol=${symbol}&interval=${tf}&limit=1000`;
   if (endTime) url += '&endTime=' + endTime;
-  const r = await fetch(url); if (!r.ok) throw new Error('binance ' + r.status);
+  const r = await fetchWithTimeout(url); if (!r.ok) throw new Error('binance ' + r.status);
   const j = await r.json();
   return j.map(k => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
 }
@@ -339,12 +424,12 @@ function aggregate30s(ones) {
   return out;
 }
 async function fetchBinance30s(symbol, endTime, pagesOverride) {
-  const pages = pagesOverride || (endTime ? 4 : 6);
+  const pages = pagesOverride || (endTime ? 4 : 10); // ~333 x 30s bars initially
   let ones = [], end = endTime || null;
   for (let p = 0; p < pages; p++) {
     let url = `${BINANCE_REST}/api/v3/klines?symbol=${symbol}&interval=1s&limit=1000`;
     if (end) url += '&endTime=' + end;
-    const r = await fetch(url); if (!r.ok) throw new Error('binance ' + r.status);
+    const r = await fetchWithTimeout(url); if (!r.ok) throw new Error('binance ' + r.status);
     const j = await r.json();
     if (!j.length) break;
     const page = j.map(k => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
@@ -360,10 +445,10 @@ async function loadOlder() {
   if (loadingOlder || STATE.loading || STATE.kind !== 'binance' || !STATE.candles.length) return;
   if (STATE.candles.length >= 6000 || Date.now() < olderCooldownUntil) return;
   loadingOlder = true;
-  const seq = LIVE.seq, sym0 = STATE.symbol, tf0 = STATE.tf;
+  const seq = LIVE.seq, sym0 = STATE.sourceSym, tf0 = STATE.tf; // exchange symbol (BTCUSDT), never the display label
   try {
     const older = await fetchBinance(sym0, tf0, STATE.candles[0].t - 1);
-    if (seq !== LIVE.seq || STATE.symbol !== sym0 || STATE.tf !== tf0 || STATE.loading || !older.length) { olderCooldownUntil = Date.now() + 30000; return; }
+    if (seq !== LIVE.seq || STATE.sourceSym !== sym0 || STATE.tf !== tf0 || STATE.loading || !older.length) { olderCooldownUntil = Date.now() + 30000; return; }
     const firstT = STATE.candles[0].t;
     const fresh = older.filter(c => c.t < firstT);
     if (!fresh.length) { olderCooldownUntil = Date.now() + 60000; return; }
@@ -380,35 +465,61 @@ async function loadOlder() {
    CORS-friendly sources (verified from a browser origin 2026-12-10).
    Stooq was removed: its CSV endpoint is anti-bot blocked from phone
    browsers, which left dead markets in the selector. --- */
+/* Honest labels (audit 5): a proxy token/perp is labelled as what it IS.
+   PAXG is a gold-backed token, HL xyz:* are Hyperliquid perps — never
+   presented as spot XAU/USD, AAPL, SPX or WTI. ar/en = display names. */
 const MARKETS = {
-  btc:   { code: 'BTC/USDT',  sources: [['binance', 'BTCUSDT']] },
-  eth:   { code: 'ETH/USDT',  sources: [['binance', 'ETHUSDT']] },
-  sol:   { code: 'SOL/USDT',  sources: [['binance', 'SOLUSDT']] },
-  xrp:   { code: 'XRP/USDT',  sources: [['binance', 'XRPUSDT']] },
-  doge:  { code: 'DOGE/USDT', sources: [['binance', 'DOGEUSDT']] },
-  bnb:   { code: 'BNB/USDT',  sources: [['binance', 'BNBUSDT']] },
-  gold:  { code: 'XAU/USD',   sources: [['binance', 'PAXGUSDT'], ['kraken', 'XAUTUSD'], ['hl', 'xyz:GOLD']] },
-  silver:{ code: 'XAG/USD',   sources: [['hl', 'xyz:SILVER']] },
-  wti:   { code: 'WTI Oil',   sources: [['hl', 'xyz:CL']] },
-  brent: { code: 'Brent Oil', sources: [['hl', 'xyz:BRENTOIL']] },
-  sp500: { code: 'S&P 500',   sources: [['hl', 'xyz:SP500']] },
-  nasdaq:{ code: 'Nasdaq 100',sources: [['hl', 'xyz:XYZ100']] },
-  nikkei:{ code: 'Nikkei 225',sources: [['hl', 'xyz:JP225']] },
-  eurusd:{ code: 'EUR/USD',   sources: [['kraken', 'ZEURZUSD'], ['binance', 'EURUSDT'], ['hl', 'xyz:EUR']] },
-  gbpusd:{ code: 'GBP/USD',   sources: [['kraken', 'ZGBPZUSD'], ['hl', 'xyz:GBP']] },
-  usdjpy:{ code: 'USD/JPY',   sources: [['hl', 'xyz:JPY']] },
-  aapl:  { code: 'AAPL',      sources: [['hl', 'xyz:AAPL']] },
-  msft:  { code: 'MSFT',      sources: [['hl', 'xyz:MSFT']] },
-  tsla:  { code: 'TSLA',      sources: [['hl', 'xyz:TSLA']] },
-  nvda:  { code: 'NVDA',      sources: [['hl', 'xyz:NVDA']] },
+  btc:   { code: 'BTC/USDT',  ar: 'بيتكوين BTC/USDT', en: 'Bitcoin BTC/USDT', sources: [['binance', 'BTCUSDT']] },
+  eth:   { code: 'ETH/USDT',  ar: 'إيثريوم ETH/USDT', en: 'Ethereum ETH/USDT', sources: [['binance', 'ETHUSDT']] },
+  sol:   { code: 'SOL/USDT',  ar: 'سولانا SOL/USDT', en: 'Solana SOL/USDT', sources: [['binance', 'SOLUSDT']] },
+  xrp:   { code: 'XRP/USDT',  ar: 'ريبل XRP/USDT', en: 'XRP/USDT', sources: [['binance', 'XRPUSDT']] },
+  doge:  { code: 'DOGE/USDT', ar: 'دوجكوين DOGE/USDT', en: 'Dogecoin DOGE/USDT', sources: [['binance', 'DOGEUSDT']] },
+  bnb:   { code: 'BNB/USDT',  ar: 'BNB/USDT', en: 'BNB/USDT', sources: [['binance', 'BNBUSDT']] },
+  gold:  { code: 'Gold (PAXG)', ar: 'ذهب (PAXG)', en: 'Gold (PAXG token)', sources: [['binance', 'PAXGUSDT'], ['kraken', 'XAUTUSD'], ['hl', 'xyz:GOLD']] },
+  silver:{ code: 'Silver (HL perp)', ar: 'فضة (عقد HL)', en: 'Silver (HL perp)', sources: [['hl', 'xyz:SILVER']] },
+  wti:   { code: 'WTI (HL perp)', ar: 'نفط WTI (عقد HL)', en: 'WTI Oil (HL perp)', sources: [['hl', 'xyz:CL']] },
+  brent: { code: 'Brent (HL perp)', ar: 'نفط برنت (عقد HL)', en: 'Brent Oil (HL perp)', sources: [['hl', 'xyz:BRENTOIL']] },
+  sp500: { code: 'S&P 500 (HL perp)', ar: 'S&P 500 (عقد HL)', en: 'S&P 500 (HL perp)', sources: [['hl', 'xyz:SP500']] },
+  nasdaq:{ code: 'Nasdaq 100 (HL perp)', ar: 'ناسداك 100 (عقد HL)', en: 'Nasdaq 100 (HL perp)', sources: [['hl', 'xyz:XYZ100']] },
+  nikkei:{ code: 'Nikkei 225 (HL perp)', ar: 'نيكاي 225 (عقد HL)', en: 'Nikkei 225 (HL perp)', sources: [['hl', 'xyz:JP225']] },
+  eurusd:{ code: 'EUR/USD',   ar: 'يورو/دولار EUR/USD', en: 'EUR/USD', sources: [['kraken', 'ZEURZUSD'], ['binance', 'EURUSDT'], ['hl', 'xyz:EUR']] },
+  gbpusd:{ code: 'GBP/USD',   ar: 'إسترليني/دولار GBP/USD', en: 'GBP/USD', sources: [['kraken', 'ZGBPZUSD'], ['hl', 'xyz:GBP']] },
+  usdjpy:{ code: 'USD/JPY',   ar: 'دولار/ين USD/JPY', en: 'USD/JPY', sources: [['kraken', 'ZUSDZJPY'], ['hl', 'xyz:JPY']] },
+  aapl:  { code: 'AAPL (HL perp)', ar: 'آبل AAPL (عقد HL)', en: 'Apple AAPL (HL perp)', sources: [['hl', 'xyz:AAPL']] },
+  msft:  { code: 'MSFT (HL perp)', ar: 'مايكروسوفت MSFT (عقد HL)', en: 'Microsoft MSFT (HL perp)', sources: [['hl', 'xyz:MSFT']] },
+  tsla:  { code: 'TSLA (HL perp)', ar: 'تسلا TSLA (عقد HL)', en: 'Tesla TSLA (HL perp)', sources: [['hl', 'xyz:TSLA']] },
+  nvda:  { code: 'NVDA (HL perp)', ar: 'إنفيديا NVDA (عقد HL)', en: 'Nvidia NVDA (HL perp)', sources: [['hl', 'xyz:NVDA']] },
 };
+/* Display label for a market given the ACTUAL source in use (fallback-aware). */
+function marketLabel(id, kind, sym) {
+  const def = MARKETS[id]; if (!def) return id || '';
+  const ar = LANG === 'ar';
+  if (id === 'gold') {
+    if (kind === 'kraken') return ar ? 'ذهب (XAUT)' : 'Gold (XAUT token)';
+    if (kind === 'hl') return ar ? 'ذهب (عقد HL)' : 'Gold (HL perp)';
+    return def[ar ? 'ar' : 'en'];
+  }
+  let label = def[ar ? 'ar' : 'en'] || def.code;
+  if (kind === 'hl' && !/HL/.test(label)) label += ar ? ' (عقد HL)' : ' (HL perp)';
+  if (kind === 'binance' && id === 'eurusd') label = ar ? 'يورو/دولار EUR/USDT (Binance)' : 'EUR/USDT (Binance)';
+  return label;
+}
+function updateMarketOptions() {
+  const sel = $('marketSel'); if (!sel) return;
+  for (const o of sel.options) {
+    const id = o.value.startsWith('m:') ? o.value.slice(2) : null;
+    if (id && MARKETS[id]) o.textContent = marketLabel(id, MARKETS[id].sources[0][0], MARKETS[id].sources[0][1]);
+  }
+  if (STATE.marketId && MARKETS[STATE.marketId])
+    STATE.symbol = marketLabel(STATE.marketId, STATE.kind || MARKETS[STATE.marketId].sources[0][0], STATE.sourceSym);
+}
 const SOURCE_NAME = { binance: 'Binance', kraken: 'Kraken', hl: 'Hyperliquid' };
 const TF_MS = { '30s': 30000, '1m': 60000, '3m': 180000, '5m': 300000, '15m': 900000, '30m': 1800000, '1h': 3600000, '4h': 14400000, '1d': 86400000, '1w': 604800000 };
 function sourceSupportsTf(kind, tf) { return kind === 'binance' || tf !== '30s'; }
 async function fetchKraken(sym, tf) {
   const ivMap = { '1m': 1, '3m': 1, '5m': 5, '15m': 15, '30m': 30, '1h': 60, '4h': 240, '1d': 1440, '1w': 10080 };
   const iv = ivMap[tf]; if (!iv) throw new Error('kraken tf ' + tf);
-  const r = await fetch('https://api.kraken.com/0/public/OHLC?pair=' + encodeURIComponent(sym) + '&interval=' + iv);
+  const r = await fetchWithTimeout('https://api.kraken.com/0/public/OHLC?pair=' + encodeURIComponent(sym) + '&interval=' + iv);
   if (!r.ok) throw new Error('kraken ' + r.status);
   const j = await r.json();
   if (j.error && j.error.length) throw new Error('kraken ' + j.error[0]);
@@ -422,7 +533,7 @@ async function fetchKraken(sym, tf) {
 }
 async function fetchHL(sym, tf) {
   const end = Date.now(), start = end - TF_MS[tf] * 520;
-  const r = await fetch('https://api.hyperliquid.xyz/info', {
+  const r = await fetchWithTimeout('https://api.hyperliquid.xyz/info', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ type: 'candleSnapshot', req: { coin: sym, interval: tf, startTime: start, endTime: end } }),
   });
@@ -461,7 +572,7 @@ async function fetchMarketChain(def, tf, seq) {
         if (cs && cs.length >= 30) return { cs, kind, sym };
         lastErr = new Error(kind + ' empty');
       } catch (e) { if (e.message === 'stale') throw e; lastErr = e; }
-      if (attempt === 0) await sleep(1200);
+      if (attempt === 0) await sleep(600);
     }
   }
   throw lastErr || new Error('no source');
@@ -485,7 +596,12 @@ function syncTfButtons() {
 let autoRetryCount = 0;
 async function loadMarket() {
   const def = currentMarketDef();
-  STATE.tf = $('tfSel').value; STATE.symbol = def.code; STATE.marketId = def.id;
+  STATE.tf = $('tfSel').value; STATE.marketId = def.id; STATE.code = def.code;
+  STATE.symbol = marketLabel(def.id, def.sources[0][0], def.sources[0][1]);
+  STATE.sourceSym = def.sources[0][1];
+  // Never show the previous market's decision on the new market (audit 19/24)
+  AUTO.decision = null; AUTO.btKey = ''; AUTO.btHtml = ''; AUTO.appliedKey = '';
+  if (AUTO.on) { const p = $('autoPanel'); if (p) { p.hidden = false; p.setAttribute('aria-busy', 'true'); p.innerHTML = '<p class="muted">' + t('autoBusy') + '</p>'; } }
   if (!sourceSupportsTf(def.sources[0][0], STATE.tf)) { STATE.tf = '1m'; $('tfSel').value = '1m'; }
   STATE.kind = def.sources[0][0];
   syncTfButtons();
@@ -504,6 +620,7 @@ async function loadMarket() {
     if (seq !== LIVE.seq) return;
     autoRetryCount = 0;
     STATE.kind = kind; STATE.sourceSym = sym; STATE.source = SOURCE_NAME[kind];
+    STATE.symbol = marketLabel(def.id, kind, sym);
     STATE.loading = false; showLoading(false); applyCandles(cs); setLiveBadge();
     if (kind === 'binance') startBinanceLive(sym, STATE.tf, seq);
     else startAltRefresh(def, seq);
@@ -579,12 +696,14 @@ function applyKline(k) {
     else return;
   }
   const last = cs[cs.length - 1];
-  if (k.t === last.t) cs[cs.length - 1] = k;
+  const sameBar = k.t === last.t;
+  if (sameBar) cs[cs.length - 1] = k;
   else if (k.t > last.t) { cs.push(k); if (cs.length > 6000) cs.shift(); }
   else return; // stale frame
   LIVE.lastUpdate = Date.now();
   STATE.viewEnd = cs.length;
   GannChart.updateCandle(k);
+  if (sameBar) incrementalLastBar(cs); // O(1); full pivot/SMC/signal pass throttled below
   const now = Date.now();
   if (now - lastRecompute > 5000) { lastRecompute = now; computeIndicators(); drawChart(); }
   updateLastPrice(); tickClock();
@@ -594,25 +713,14 @@ function startPolling(sym, tf, seq) {
   if (!LIVE.mode) LIVE.mode = 'poll';
   LIVE.pollTimer = setInterval(async () => {
     if (seq !== LIVE.seq) { stopPolling(); return; }
+    if (LIVE.pollBusy) return; // in-flight guard: polls never overlap (audit 10)
+    LIVE.pollBusy = true;
     try {
-      let cs;
-      if (tf === '30s') {
-        // light poll: last ~2 pages of 1s, merged into existing 30s bars
-        const recent = await fetchBinance30s(sym, null, 2);
-        if (seq !== LIVE.seq || !recent.length) return;
-        const byT = new Map(STATE.candles.map(c => [c.t, c]));
-        for (const c of recent) byT.set(c.t, c);
-        cs = [...byT.values()].sort((a, b) => a.t - b.t);
-      } else {
-        cs = await fetchBinance(sym, tf);
-        if (seq !== LIVE.seq || !cs.length) return;
-      }
-      STATE.candles = cs; STATE.viewEnd = cs.length;
-      LIVE.lastUpdate = Date.now();
-      computeIndicators(); fillPivotSelect();
-      GannChart.setCandles(cs, { fit: false });
-      drawChart(); updateLastPrice(); tickClock();
+      const cs = tf === '30s' ? await fetchBinance30s(sym, null, 2) : await fetchBinance(sym, tf);
+      if (seq !== LIVE.seq || !cs.length) return;
+      applyMergedCandles(cs); // merge by timestamp: history + pivot preserved
     } catch (e) { /* transient failure — last real data stays; next poll retries */ }
+    finally { LIVE.pollBusy = false; }
   }, 5000);
 }
 /* --- Kraken/Hyperliquid refresh: real candles re-fetched every 20s --- */
@@ -620,49 +728,130 @@ function startAltRefresh(def, seq) {
   LIVE.mode = 'alt';
   LIVE.pollTimer = setInterval(async () => {
     if (seq !== LIVE.seq) { stopPolling(); return; }
+    if (LIVE.pollBusy) return;
+    LIVE.pollBusy = true;
     try {
       const { cs, kind, sym } = await fetchMarketChain(def, STATE.tf, seq);
       if (seq !== LIVE.seq || !cs.length) return;
+      const sameSource = kind === STATE.kind && sym === STATE.sourceSym;
       STATE.kind = kind; STATE.sourceSym = sym; STATE.source = SOURCE_NAME[kind];
-      STATE.candles = cs; STATE.viewEnd = cs.length;
-      LIVE.lastUpdate = Date.now();
-      computeIndicators(); fillPivotSelect();
-      GannChart.setCandles(cs, { fit: false });
-      drawChart(); updateLastPrice(); tickClock(); setLiveBadge();
+      STATE.symbol = marketLabel(def.id, kind, sym);
+      if (sameSource) applyMergedCandles(cs);
+      else { // source fell back: do not splice two instruments' histories
+        STATE.candles = cs; STATE.viewEnd = cs.length; LIVE.lastUpdate = Date.now();
+        computeIndicators(); fillPivotSelect();
+        GannChart.setCandles(cs, { fit: false });
+        drawChart(); updateLastPrice(); tickClock();
+      }
+      setLiveBadge();
     } catch (e) { /* keep last real data on screen; next cycle retries */ }
+    finally { LIVE.pollBusy = false; }
   }, 20000);
 }
+/* Monday 00:00 UTC week start (audit 1: epoch-Thursday buckets were wrong). */
+function weekStartMs(ms) {
+  const d = new Date(ms);
+  const dow = (d.getUTCDay() + 6) % 7; // Mon=0 .. Sun=6
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - dow * 86400000;
+}
 function resampleWeekly(cs) {
-  const out = []; let cur = null, wk = -1;
-  for (const c of cs) { const w = Math.floor(c.t / (7 * 86400000)); if (w !== wk) { if (cur) out.push(cur); cur = { ...c }; wk = w; } else { cur.h = Math.max(cur.h, c.h); cur.l = Math.min(cur.l, c.l); cur.c = c.c; cur.v += c.v; } }
+  const out = []; let cur = null, wk = null;
+  for (const c of cs) { const w = weekStartMs(c.t); if (w !== wk) { if (cur) out.push(cur); cur = { ...c, t: w }; wk = w; } else { cur.h = Math.max(cur.h, c.h); cur.l = Math.min(cur.l, c.l); cur.c = c.c; cur.v += c.v; } }
   if (cur) out.push(cur); return out;
 }
-function fmtPrice(p) { return p >= 1000 ? p.toFixed(2) : p >= 10 ? p.toFixed(3) : p.toFixed(5); }
+function fmtPrice(p) {
+  if (p == null || !isFinite(p)) return '—'; // Sq9 down-levels can be null (audit 6)
+  const a = Math.abs(p);
+  return a >= 1000 ? p.toFixed(2) : a >= 10 ? p.toFixed(3) : a >= 1 ? p.toFixed(4) : p.toFixed(5);
+}
 function fmtDate(ms) { const d = new Date(ms); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); }
 
 /* ================= Indicators ================= */
 function calcRSI(cs, period = 14) {
   const out = new Array(cs.length).fill(null);
+  const gl = new Array(cs.length).fill(null); // [gain,loss] BEFORE bar i, for incremental ticks
   let gain = 0, loss = 0;
   for (let i = 1; i < cs.length; i++) {
+    gl[i] = [gain, loss];
     const ch = cs[i].c - cs[i - 1].c, g = Math.max(ch, 0), l = Math.max(-ch, 0);
     if (i <= period) { gain += g / period; loss += l / period; if (i === period) out[i] = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss); }
     else { gain = (gain * (period - 1) + g) / period; loss = (loss * (period - 1) + l) / period; out[i] = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss); }
   }
+  out._gl = gl; out._period = period;
   return out;
 }
+/* O(1) RSI/MACD refresh when only the last bar's close moved (live tick). */
+function incrementalLastBar(cs) {
+  const i = cs.length - 1;
+  if (i < 1) return;
+  const rsi = STATE.rsi;
+  if (rsi && rsi._gl && rsi._gl[i] && i > (rsi._period || 14)) {
+    const period = rsi._period || 14;
+    let [gain, loss] = rsi._gl[i];
+    const ch = cs[i].c - cs[i - 1].c, g = Math.max(ch, 0), l = Math.max(-ch, 0);
+    gain = (gain * (period - 1) + g) / period;
+    loss = (loss * (period - 1) + l) / period;
+    rsi[i] = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss);
+  }
+  const m = STATE.macd;
+  if (m && m._ef && m._ef[i - 1] != null && m._es[i - 1] != null && m.signal[i - 1] != null) {
+    const ef = cs[i].c * (2 / 13) + m._ef[i - 1] * (1 - 2 / 13);
+    const es = cs[i].c * (2 / 27) + m._es[i - 1] * (1 - 2 / 27);
+    m._ef[i] = ef; m._es[i] = es;
+    m.line[i] = ef - es;
+    m.signal[i] = m.line[i] * 0.2 + m.signal[i - 1] * 0.8;
+    m.hist[i] = m.line[i] - m.signal[i];
+  }
+}
 function findPivots(cs, strength = 3) {
-  const piv = [];
+  const raw = [];
   for (let i = strength; i < cs.length - strength; i++) {
     let isH = true, isL = true;
     for (let k = 1; k <= strength; k++) {
       if (cs[i].h < cs[i - k].h || cs[i].h < cs[i + k].h) isH = false;
       if (cs[i].l > cs[i - k].l || cs[i].l > cs[i + k].l) isL = false;
     }
-    if (isH) piv.push({ i, type: 'H', price: cs[i].h });
-    if (isL) piv.push({ i, type: 'L', price: cs[i].l });
+    // confirmI: first bar at whose CLOSE the pivot is knowable (i+strength).
+    // Anything dated before confirmI that uses this pivot is lookahead.
+    if (isH) raw.push({ i, type: 'H', price: cs[i].h, confirmI: i + strength });
+    if (isL) raw.push({ i, type: 'L', price: cs[i].l, confirmI: i + strength });
+  }
+  // Enforce H/L alternation: consecutive same-type pivots keep the extreme.
+  const piv = [];
+  for (const p of raw) {
+    const lastP = piv[piv.length - 1];
+    if (lastP && lastP.type === p.type) {
+      if ((p.type === 'H' && p.price > lastP.price) || (p.type === 'L' && p.price < lastP.price))
+        piv[piv.length - 1] = p;
+    } else piv.push(p);
   }
   return piv;
+}
+/* MACD with SMA-seeded EMAs (no zero-seeding): line from bar 25, signal
+   SMA-seeded over the first 9 line values, hist from bar 33. */
+function emaSeeded(vals, period) {
+  const out = new Array(vals.length).fill(null);
+  if (vals.length < period) return out;
+  let ema = 0; for (let i = 0; i < period; i++) ema += vals[i]; ema /= period;
+  out[period - 1] = ema;
+  const k = 2 / (period + 1);
+  for (let i = period; i < vals.length; i++) { ema = vals[i] * k + ema * (1 - k); out[i] = ema; }
+  return out;
+}
+function calcMACD(cs, fast = 12, slow = 26, signal = 9) {
+  const closes = cs.map(c => c.c);
+  const ef = emaSeeded(closes, fast), es = emaSeeded(closes, slow);
+  const line = closes.map((_, i) => (ef[i] != null && es[i] != null) ? ef[i] - es[i] : null);
+  const sig = new Array(cs.length).fill(null), hist = new Array(cs.length).fill(null);
+  const first = line.findIndex(v => v != null);
+  if (first >= 0 && cs.length >= first + signal) {
+    let ema = 0; for (let i = first; i < first + signal; i++) ema += line[i]; ema /= signal;
+    sig[first + signal - 1] = ema;
+    const k = 2 / (signal + 1);
+    for (let i = first + signal; i < cs.length; i++) { ema = line[i] * k + ema * (1 - k); sig[i] = ema; }
+    for (let i = 0; i < cs.length; i++) if (sig[i] != null) hist[i] = line[i] - sig[i];
+  }
+  return { line, signal: sig, hist, _ef: ef, _es: es };
 }
 function analyzeSMC(cs, pivots) {
   const events = [], obs = [], fvgs = [];
@@ -671,24 +860,24 @@ function analyzeSMC(cs, pivots) {
   for (let idx = 0; idx < pivots.length; idx++) {
     const p = pivots[idx];
     if (p.type === 'H') {
-      // check break after this pivot
-      for (let j = p.i + 1; j < Math.min(cs.length, p.i + 60); j++) {
+      // Break can only be recognised once the pivot itself is confirmed.
+      for (let j = (p.confirmI != null ? p.confirmI : p.i + 3) + 1; j < Math.min(cs.length, p.i + 60); j++) {
         if (cs[j].c > p.price) {
           const kind = trend === -1 ? 'CHoCH' : 'BOS';
           events.push({ i: j, kind, dir: 1, price: p.price });
-          // bullish OB: last down candle before break move
-          for (let k = j; k > p.i; k--) if (cs[k].c < cs[k].o) { obs.push({ i: k, dir: 1, top: cs[k].h, bot: cs[k].l }); break; }
+          // bullish OB: last down candle before break move; known at the break bar
+          for (let k = j; k > p.i; k--) if (cs[k].c < cs[k].o) { obs.push({ i: k, knownI: j, dir: 1, top: cs[k].h, bot: cs[k].l }); break; }
           trend = 1; break;
         }
         if (pivots[idx + 1] && j >= pivots[idx + 1].i) break;
       }
       lastH = p;
     } else {
-      for (let j = p.i + 1; j < Math.min(cs.length, p.i + 60); j++) {
+      for (let j = (p.confirmI != null ? p.confirmI : p.i + 3) + 1; j < Math.min(cs.length, p.i + 60); j++) {
         if (cs[j].c < p.price) {
           const kind = trend === 1 ? 'CHoCH' : 'BOS';
           events.push({ i: j, kind, dir: -1, price: p.price });
-          for (let k = j; k > p.i; k--) if (cs[k].c > cs[k].o) { obs.push({ i: k, dir: -1, top: cs[k].h, bot: cs[k].l }); break; }
+          for (let k = j; k > p.i; k--) if (cs[k].c > cs[k].o) { obs.push({ i: k, knownI: j, dir: -1, top: cs[k].h, bot: cs[k].l }); break; }
           trend = -1; break;
         }
         if (pivots[idx + 1] && j >= pivots[idx + 1].i) break;
@@ -697,34 +886,63 @@ function analyzeSMC(cs, pivots) {
     }
   }
   for (let i = 1; i < cs.length - 1; i++) {
-    if (cs[i - 1].h < cs[i + 1].l) fvgs.push({ i, dir: 1, top: cs[i + 1].l, bot: cs[i - 1].h });
-    if (cs[i - 1].l > cs[i + 1].h) fvgs.push({ i, dir: -1, top: cs[i - 1].l, bot: cs[i + 1].h });
+    // FVG is only knowable at bar i+1 (the candle that completes the gap)
+    if (cs[i - 1].h < cs[i + 1].l) fvgs.push({ i, knownI: i + 1, dir: 1, top: cs[i + 1].l, bot: cs[i - 1].h });
+    if (cs[i - 1].l > cs[i + 1].h) fvgs.push({ i, knownI: i + 1, dir: -1, top: cs[i - 1].l, bot: cs[i + 1].h });
   }
   return { events, obs, fvgs, trend };
 }
-function findDivergences(cs, rsi, pivots) {
+/* Divergence (channel strategy #1: MACD primary, RSI secondary).
+   i = pivot bar (geometry), confirmI = bar where the pivot — and thus the
+   divergence — first becomes knowable. Markers/signals use confirmI only. */
+function findDivergences(cs, rsi, pivots, macd) {
   const divs = [];
+  const hist = macd && macd.hist ? macd.hist : null;
   const lows = pivots.filter(p => p.type === 'L'), highs = pivots.filter(p => p.type === 'H');
-  for (let k = 1; k < lows.length; k++) {
-    const a = lows[k - 1], b = lows[k];
-    if (rsi[a.i] && rsi[b.i] && b.price < a.price && rsi[b.i] > rsi[a.i]) divs.push({ i: b.i, dir: 1, from: a.i });
-  }
-  for (let k = 1; k < highs.length; k++) {
-    const a = highs[k - 1], b = highs[k];
-    if (rsi[a.i] && rsi[b.i] && b.price > a.price && rsi[b.i] < rsi[a.i]) divs.push({ i: b.i, dir: -1, from: a.i });
-  }
-  return divs;
+  const scan = (list, dir) => {
+    for (let k = 1; k < list.length; k++) {
+      const a = list[k - 1], b = list[k];
+      const priceDiv = dir > 0 ? b.price < a.price : b.price > a.price;
+      if (!priceDiv) continue;
+      const confirmI = b.confirmI != null ? b.confirmI : b.i + 3;
+      if (hist && hist[a.i] != null && hist[b.i] != null &&
+          (dir > 0 ? hist[b.i] > hist[a.i] : hist[b.i] < hist[a.i]))
+        divs.push({ i: b.i, confirmI, dir, from: a.i, kind: 'MACD' });
+      if (rsi && rsi[a.i] != null && rsi[b.i] != null &&
+          (dir > 0 ? rsi[b.i] > rsi[a.i] : rsi[b.i] < rsi[a.i]))
+        divs.push({ i: b.i, confirmI, dir, from: a.i, kind: 'RSI' });
+    }
+  };
+  scan(lows, 1); scan(highs, -1);
+  return divs.sort((x, y) => x.confirmI - y.confirmI);
 }
-/* Price-per-degree (GPL scale) */
-function pricePerDegree(manual) {
-  const last = STATE.candles.length ? STATE.candles[STATE.candles.length - 1].c : 100;
-  if (manual && manual !== 'auto') return +manual; // price units per 1° of longitude
-  let ppd = last / 360;
-  const pow = Math.pow(10, Math.floor(Math.log10(ppd)));
-  ppd = Math.max(1, Math.round(ppd / pow) * pow) || 1;
-  while (last / ppd < 360) ppd /= 2;
-  while (last / ppd > 3600) ppd *= 2;
-  return ppd;
+/* Auto Price Unit (audit 2): price/360 rounded to the nearest power of ten
+   (BTC 95000->100, gold 2650->10, EURUSD 1.08->0.001), then FIXED per
+   symbol (persisted) so geometry never rescales as price drifts. */
+function autoPriceUnit(price) {
+  if (!price || !isFinite(price) || price <= 0) return 1;
+  return Math.pow(10, Math.round(Math.log10(price / 360)));
+}
+function persistedPriceUnit(marketId, priceHint) {
+  const all = safeJSON('gannPriceUnits', {});
+  const store = (all && typeof all === 'object' && !Array.isArray(all)) ? all : {};
+  const key = marketId || STATE.marketId || 'btc';
+  if (store[key] > 0 && isFinite(store[key])) return store[key];
+  const unit = autoPriceUnit(priceHint);
+  store[key] = unit; safeSet('gannPriceUnits', JSON.stringify(store));
+  return unit;
+}
+function pricePerDegree(manual, priceHint, marketId) {
+  if (manual === 'custom') {
+    const inp = $('gplScaleCustom');
+    const v = inp ? parseFloat(inp.value) : NaN;
+    if (v > 0 && isFinite(v)) return v;
+  } else if (manual && manual !== 'auto') {
+    const v = parseFloat(manual); // manual incl. fractional 0.001/0.01
+    if (v > 0 && isFinite(v)) return v;
+  }
+  const hint = priceHint || (STATE.candles.length ? STATE.candles[STATE.candles.length - 1].c : 100);
+  return persistedPriceUnit(marketId, hint);
 }
 function gplPriceAt(planet, date, ppd, refPrice, refLon) {
   // Exact GPL definition: price = (longitude + 360k) * ppd, i.e. price/ppd ≡ lon (mod 360).
@@ -733,6 +951,83 @@ function gplPriceAt(planet, date, ppd, refPrice, refLon) {
   const lon = geoLonC(planet, date.getTime());
   const k = Math.round((refPrice / ppd - lon) / 360);
   return (lon + 360 * k) * ppd;
+}
+/* GPL line families (audit 11): direct lon+asp AND lon-asp; mirror adds the
+   true mirror -(lon+asp) and -(lon-asp). base = signed longitude offset;
+   price = (base + 360k) * ppd. asp 0/180 collapse to one family each. */
+function gplFamilies(aspects, mirror) {
+  const fams = [];
+  for (const asp of (aspects && aspects.length ? aspects : [0])) {
+    fams.push({ asp, sign: 1, mir: false, label: '+' + asp + '°' });
+    if (asp !== 0 && asp !== 180) fams.push({ asp, sign: -1, mir: false, label: '−' + asp + '°' });
+    if (mirror) {
+      fams.push({ asp, sign: 1, mir: true, label: 'mirror +' + asp + '°' });
+      if (asp !== 0 && asp !== 180) fams.push({ asp, sign: -1, mir: true, label: 'mirror −' + asp + '°' });
+    }
+  }
+  return fams;
+}
+function gplBase(fam, lon) { return fam.mir ? -(lon + fam.sign * fam.asp) : (lon + fam.sign * fam.asp); }
+function gplLinePrice(fam, lon, ppd, refPrice, cycle) {
+  const base = gplBase(fam, lon);
+  const k = Math.round((refPrice / ppd - base) / 360) + (cycle || 0);
+  return (base + 360 * k) * ppd;
+}
+/* Symmetric cycle offsets: setting 1->[0], 2->[-1,0,1], 3->[-2..2]. */
+function gplCycleOffsets(cycles) {
+  const r = Math.max(0, Math.min(3, (parseInt(cycles) || 1) - 1));
+  const out = []; for (let k = -r; k <= r; k++) out.push(k);
+  return out;
+}
+function gplSettings() {
+  const aspects = [...document.querySelectorAll('.gplAspect:checked')].map(c => parseFloat(c.value));
+  const extra = [...document.querySelectorAll('.gplPlanetChk:checked')].map(c => c.value);
+  const primary = $('gplPlanet') ? $('gplPlanet').value : 'Jupiter';
+  return {
+    system: ($('gplSystem') || {}).value || 'geo',
+    cycles: parseInt(($('gplCycles') || {}).value || '1'),
+    mirror: !!($('gplMirror') && $('gplMirror').checked),
+    aspects: aspects.length ? aspects : [0],
+    planets: [...new Set([primary, ...extra])],
+    ppd: pricePerDegree($('gplScale') ? $('gplScale').value : 'auto'),
+  };
+}
+/* Nearest astro S/R (reference Daily Report core): closest GPL line above
+   and below price, NAMING planet + aspect + family. */
+function nearestAstroSR(price, ms, opts) {
+  const o = opts || {};
+  const ppd = o.ppd || pricePerDegree('auto', price);
+  const system = o.system || 'geo';
+  const planets = o.planets || PLANET_LIST.filter(b => b !== 'Moon');
+  const fams = gplFamilies(o.aspects || [0, 60, 90, 120, 180], !!o.mirror);
+  let above = null, below = null;
+  for (const planet of planets) {
+    const lon = planetLon(planet, ms, system);
+    for (const fam of fams) {
+      for (const cyc of [-1, 0, 1]) {
+        const p = gplLinePrice(fam, lon, ppd, price, cyc);
+        if (!isFinite(p) || p <= 0) continue;
+        const rec = { p, planet, asp: fam.asp, family: fam.label, src: 'GPL ' + planetName(planet) + ' ' + fam.label };
+        if (p > price && (!above || p < above.p)) above = rec;
+        if (p < price && (!below || p > below.p)) below = rec;
+      }
+    }
+  }
+  return { above, below, ppd };
+}
+/* Classified harmonic GPL line at a point (channel divergence strategy):
+   nearest line to price among the harmonic aspects, with distance %. */
+function classifyGplAt(price, ms, planet, ppd, system) {
+  const lon = planetLon(planet, ms, system || 'geo');
+  let best = null;
+  for (const fam of gplFamilies([0, 60, 90, 120, 180], true)) {
+    const p = gplLinePrice(fam, lon, ppd, price, 0);
+    const distPct = Math.abs(p - price) / price * 100;
+    if (!best || distPct < best.distPct)
+      best = { p, planet, asp: fam.asp, family: fam.label, distPct,
+               src: 'GPL ' + planetName(planet) + ' ' + fam.label };
+  }
+  return best;
 }
 function so9Levels(pivot, unit, angles) {
   // Square of 9 exact definition with Price Unit: level = (sqrt(pivot/unit) ± ang/180)^2 * unit.
@@ -747,32 +1042,77 @@ function so9Levels(pivot, unit, angles) {
 }
 function so9UnitFor(pivot) {
   const sel = document.getElementById('so9Unit');
-  const v = sel ? sel.value : '1';
-  if (v !== 'auto') return parseFloat(v) || 1;
-  return Math.pow(10, Math.max(-1, Math.floor(Math.log10(Math.max(pivot, 1))) - 2));
+  const v = sel ? sel.value : 'auto';
+  if (v === 'custom') {
+    const inp = document.getElementById('so9UnitCustom');
+    const u = inp ? parseFloat(inp.value) : NaN;
+    if (u > 0 && isFinite(u)) return u;
+  } else if (v !== 'auto') { const u = parseFloat(v); if (u > 0) return u; }
+  return autoPriceUnit(pivot); // same scale law as GPL (audit 16)
 }
 function so9AnglesFor() {
   const sel = document.getElementById('so9Angles');
-  const v = sel ? sel.value : 'all';
-  if (v === 'cardinal') return [90, 180, 270, 360];
+  const v = sel ? sel.value : 'cardinal';
+  if (v === 'all') return [45, 90, 135, 180, 225, 270, 315, 360];
   if (v === 'ext') return [45, 90, 135, 180, 225, 270, 315, 360, 450, 540, 630, 720];
-  return [45, 90, 135, 180, 225, 270, 315, 360];
+  return [90, 180, 270, 360]; // cardinal default
+}
+/* Gann number levels 144/288/432 (× price unit) from the pivot. */
+function so9NumberLevels(pivot, unit) {
+  const u = unit && unit > 0 ? unit : autoPriceUnit(pivot);
+  return [144, 288, 432].map(n => ({ n, up: pivot + n * u, down: pivot - n * u > 0 ? pivot - n * u : null }));
+}
+/* Shared Gann Square unit (audit 3): ONE function for painter, decision
+   and panel; fixed 260-bar window (zoom cannot change the square);
+   negative powers of ten allowed (forex). */
+function squareUnit(cs, N, pivotPrice) {
+  const win = cs.slice(-260);
+  let mn = Infinity, mx = -Infinity;
+  for (const c of win) { mn = Math.min(mn, c.l); mx = Math.max(mx, c.h); }
+  const range = (mx > mn) ? (mx - mn) : ((pivotPrice || 100) * 0.1);
+  return Math.pow(10, Math.round(Math.log10(range / Math.max(1, N || 144))));
+}
+/* Direction-correct Fibonacci (audit 18): retracements measured back into
+   the leg, extensions beyond its end — mirrored for down-legs. */
+function fibLevels(lo, hi, dir) {
+  const range = hi - lo, out = [];
+  if (!(range > 0)) return out;
+  for (const f of [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1])
+    out.push({ f, kind: 'ret', p: dir >= 0 ? hi - range * f : lo + range * f });
+  for (const f of [1.272, 1.618, 2.618])
+    out.push({ f, kind: 'ext', p: dir >= 0 ? lo + range * f : hi - range * f });
+  return out.filter(l => l.p > 0);
 }
 function computeIndicators() {
-  STATE.rsi = calcRSI(STATE.candles);
-  STATE.pivots = findPivots(STATE.candles);
-  STATE.smc = analyzeSMC(STATE.candles, STATE.pivots);
-  STATE.divergences = findDivergences(STATE.candles, STATE.rsi, STATE.pivots);
-  // Weekly buckets — needed by the channel's weekly-close confirmation rule in computeSignals
-  STATE.weekly = []; STATE.barWeek = new Array(STATE.candles.length);
-  STATE.candles.forEach((c, idx) => {
-    const w = Math.floor(c.t / (7 * 86400000));
+  const cs = STATE.candles;
+  STATE.rsi = calcRSI(cs);
+  STATE.macd = calcMACD(cs);
+  STATE.pivots = findPivots(cs);
+  STATE.smc = analyzeSMC(cs, STATE.pivots);
+  STATE.divergences = findDivergences(cs, STATE.rsi, STATE.pivots, STATE.macd);
+  /* Monday-based weekly buckets for the weekly-close confirmation rule.
+     A week is COMPLETE only when a later week's bar exists, or the last
+     bar's own interval reaches the week end — the incomplete current
+     week can never confirm anything (audit 1). confirmIdx = first bar
+     at whose close the weekly close is knowable. */
+  STATE.weekly = []; STATE.barWeek = new Array(cs.length);
+  const barMs = TF_MS[STATE.tf] || 86400000;
+  cs.forEach((c, idx) => {
+    const w = weekStartMs(c.t);
     let cur = STATE.weekly[STATE.weekly.length - 1];
-    if (!cur || cur.w !== w) { cur = { w, endIdx: idx, close: c.c }; STATE.weekly.push(cur); }
+    if (!cur || cur.w !== w) { cur = { w, startIdx: idx, endIdx: idx, close: c.c, complete: false, confirmIdx: null }; STATE.weekly.push(cur); }
     cur.endIdx = idx; cur.close = c.c;
     STATE.barWeek[idx] = STATE.weekly.length - 1;
   });
-  STATE.signals = computeSignals(); // confluence runs in the background; only chart markers are visible
+  STATE.weekly.forEach((wk, wi) => {
+    const weekEnd = wk.w + 7 * 86400000;
+    const hasLater = wi < STATE.weekly.length - 1;
+    const lastBarCoversEnd = cs[wk.endIdx] && (cs[wk.endIdx].t + barMs >= weekEnd);
+    wk.complete = hasLater || !!lastBarCoversEnd;
+    wk.confirmIdx = !wk.complete ? null
+      : (lastBarCoversEnd ? wk.endIdx : Math.min(cs.length - 1, wk.endIdx + 1));
+  });
+  STATE.signals = computeSignals();
 }
 
 /* ================= Chart ================= */
@@ -790,10 +1130,13 @@ function daysPerBar() { return { '30s': 30 / 86400, '1m': 1 / 1440, '3m': 3 / 14
    recomputing events/crossings per frame made overlays trail behind candles. */
 const _astroCache = new Map();
 function astroEventsCached(fromMs, toMs, orb) {
-  const key = Math.floor(fromMs / 86400000) + ':' + Math.floor(toMs / 86400000) + ':' + orb;
+  // Cache key is day-granular, so compute over the full expanded days:
+  // the cached list is then exact for any sub-window of those days.
+  const fromDay = Math.floor(fromMs / 86400000), toDay = Math.floor(toMs / 86400000);
+  const key = fromDay + ':' + toDay + ':' + orb;
   if (!_astroCache.has(key)) {
     if (_astroCache.size > 8) _astroCache.clear();
-    _astroCache.set(key, astroEvents(new Date(fromMs), new Date(toMs), orb));
+    _astroCache.set(key, astroEvents(new Date(fromDay * 86400000), new Date((toDay + 1) * 86400000), orb));
   }
   return _astroCache.get(key);
 }
@@ -802,7 +1145,7 @@ function findCrossingsCached(deg, fromMs, maxDays) {
   const key = deg.toFixed(2) + ':' + Math.floor(fromMs / 86400000) + ':' + maxDays;
   if (!_crossCache.has(key)) {
     if (_crossCache.size > 8) _crossCache.clear();
-    _crossCache.set(key, findCrossings(deg, new Date(fromMs), maxDays));
+    _crossCache.set(key, findCrossings(deg, new Date(fromMs), maxDays, ['Sun', 'Mars', 'Jupiter', 'Saturn', 'Mercury', 'Venus']));
   }
   return _crossCache.get(key);
 }
@@ -815,33 +1158,134 @@ function findMovementsCached(deg, fromMs, maxDays) {
   }
   return _moveCache.get(key);
 }
-function findMovements(deg, fromDate, maxDays) {
+function findMovements(deg, fromDate, maxDays, planets) {
   // Dates when each planet has travelled `deg` degrees (mod 360) from the pivot date.
   const out = [];
-  const planets = ['Sun', 'Mars', 'Jupiter', 'Saturn', 'Mercury', 'Venus'];
-  const startLon = {}; let prev = {};
-  for (const p of planets) { startLon[p] = geoLongitude(p, fromDate); prev[p] = 0; }
-  for (let k = 1; k <= maxDays && out.length < 14; k++) {
+  const list = planets || ['Sun', 'Mars', 'Jupiter', 'Saturn', 'Mercury', 'Venus'];
+  const startLon = {}; const prev = {}; const counts = {};
+  for (const p of list) { startLon[p] = geoLongitude(p, fromDate); prev[p] = 0; counts[p] = 0; }
+  for (let k = 1; k <= maxDays; k++) {
     const d = new Date(fromDate.getTime() + k * 86400000);
-    for (const p of planets) {
+    for (const p of list) {
+      if (counts[p] >= 4) continue;
       const travelled = rev(geoLongitude(p, d) - startLon[p]);
       let a = prev[p] - deg, b = travelled - deg;
       a = ((a + 540) % 360) - 180; b = ((b + 540) % 360) - 180;
-      if (a !== 0 && Math.sign(a) !== Math.sign(b) && Math.abs(a) < 12 && Math.abs(b) < 12)
-        out.push({ planet: p, date: d });
+      if (a !== 0 && Math.sign(a) !== Math.sign(b) && Math.abs(b - a) < 180) {
+        out.push({ planet: p, date: d }); counts[p]++;
+      }
       prev[p] = travelled;
     }
+    if (list.every(p => counts[p] >= 4)) break;
   }
-  return out;
+  return out.sort((x, y) => x.date - y.date);
 }
+/* ===== Planted tool anchors (Khaled: tools never drift) =====
+   Each tool's anchor (pivot time/price, reference price, unit) is captured
+   ONCE — when the tool is switched on, when auto-analysis is applied to a
+   market/timeframe, or when the user clicks a pivot — and then reused.
+   Pan, zoom and live ticks redraw the same geometry; only a deliberate
+   action re-plants it. Anchors store TIME, not index, so scroll-back
+   prepends cannot shift them. */
+function anchorKey() { return (STATE.marketId || 'btc') + ':' + STATE.tf; }
+function captureAnchors(only) {
+  const cs = STATE.candles; if (!cs.length) return null;
+  const key = anchorKey();
+  const A = STATE.anchors[key] || (STATE.anchors[key] = {});
+  const last = cs[cs.length - 1];
+  const pivots = STATE.pivots || [];
+  const lastPivot = pivots.length ? pivots[pivots.length - 1] : null;
+  const mp = (typeof majorPivot === 'function') ? majorPivot(cs) : null;
+  const want = id => !only || only === id;
+  if (want('tGPL')) A.gpl = { refPrice: last.c, t: last.t };
+  if (want('tSO9') && lastPivot) A.so9 = { t: cs[lastPivot.i].t, price: lastPivot.price, type: lastPivot.type };
+  if (want('tGSq')) {
+    const pv = (STATE.gsqPivotIdx != null && cs[STATE.gsqPivotIdx])
+      ? (() => { let best = null;
+          for (const p of pivots) if (Math.abs(p.i - STATE.gsqPivotIdx) <= 10 && (!best || Math.abs(p.i - STATE.gsqPivotIdx) < Math.abs(best.i - STATE.gsqPivotIdx))) best = p;
+          if (best) return best;
+          const c = cs[STATE.gsqPivotIdx];
+          return { i: STATE.gsqPivotIdx, price: c.c >= c.o ? c.l : c.h, type: c.c >= c.o ? 'L' : 'H' }; })()
+      : (mp ? mp.pivot : lastPivot);
+    if (pv) {
+      const N = $('gsqN') && $('gsqN').value === 'custom' ? (parseInt($('gsqCustomN').value) || 144)
+        : parseInt(($('gsqN') || {}).value || '144');
+      A.gsq = { t: cs[pv.i].t, price: pv.price, type: pv.type, unitByN: { [N]: squareUnit(cs, N, pv.price) } };
+    }
+    if (mp) A.range = { lo: { t: cs[mp.lo.i].t, price: mp.lo.price }, hi: { t: cs[mp.hi.i].t, price: mp.hi.price } };
+  }
+  if ((want('tFan') || want('tAstroFan')) && mp) {
+    const bars = Math.max(1, Math.abs(mp.hi.i - mp.lo.i));
+    A.fan = { t: cs[mp.pivot.i].t, price: mp.pivot.price, type: mp.pivot.type,
+              dynUnit: Math.abs(mp.hi.price - mp.lo.price) / bars, atrUnit: atr(cs) };
+  }
+  if (want('tSquare') && lastPivot) A.pts = { t: cs[lastPivot.i].t, price: lastPivot.price, type: lastPivot.type };
+  if (want('tFib') && mp) A.fib = { lo: { t: cs[mp.lo.i].t, price: mp.lo.price },
+                                   hi: { t: cs[mp.hi.i].t, price: mp.hi.price }, dir: mp.dir };
+  if (want('tElliott')) A.elliott = pivots.slice(-9).map(p => ({ t: cs[p.i].t, price: p.price, type: p.type }));
+  return A;
+}
+function getAnchors() {
+  const cs = STATE.candles;
+  let A = STATE.anchors[anchorKey()];
+  if (!A) return captureAnchors();
+  // Validate: an anchor from another dataset (time outside loaded history)
+  // is re-planted once; a valid planted anchor is NEVER moved by ticks.
+  if (cs.length) {
+    const t0 = cs[0].t, t1 = cs[cs.length - 1].t;
+    for (const id of ['so9', 'gsq', 'fan', 'pts']) {
+      const a = A[id];
+      if (a && (a.t < t0 || a.t > t1 || !(a.price > 0))) { delete A[id]; }
+    }
+    if (A.range && (A.range.lo.t < t0 || A.range.hi.t > t1)) delete A.range;
+    if (A.fib && (A.fib.lo.t < t0 || A.fib.hi.t > t1)) delete A.fib;
+  }
+  return A;
+}
+function idxAtTime(cs, ms) {
+  let lo = 0, hi = cs.length - 1;
+  if (ms <= cs[0].t) return 0;
+  if (ms >= cs[hi].t) return hi;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cs[m].t <= ms) lo = m; else hi = m; }
+  return (ms - cs[lo].t) < (cs[hi].t - ms) ? lo : hi;
+}
+/* Square repeat plan (audit 14): copies march INTO THE FUTURE in time;
+   each next square's price band follows the exit direction of the
+   previous one (up / down / flat = same band). Pure + testable. */
+function squareRepeatPlan(pvIdx, pvPrice, dirS, N, height, repeat, cs) {
+  const plan = [];
+  let base = pvPrice;
+  for (let k = 0; k < Math.max(1, repeat || 1); k++) {
+    const x0 = pvIdx + N * k, x1 = x0 + N;
+    const p0 = base, p1 = base + dirS * height;
+    const top = Math.max(p0, p1), bot = Math.min(p0, p1);
+    let exit = 'flat';
+    const probeI = Math.min(cs.length - 1, Math.round(x1));
+    if (probeI > x0 && cs[probeI]) {
+      const c = cs[probeI].c;
+      exit = c > top ? 'up' : c < bot ? 'down' : 'flat';
+    }
+    plan.push({ x0, x1, p0, p1, exit });
+    if (exit === 'up') base = top;
+    else if (exit === 'down') base = bot - dirS * height;
+    // flat: same band, next square continues in time
+  }
+  return plan;
+}
+
 /* ===== Overlay painter: every legacy Gann tool drawn on the TradingView-grade
-   chart via its coordinate APIs (pan/zoom/crosshair stay in sync). ===== */
+   chart via its coordinate APIs (pan/zoom/crosshair stay in sync).
+   DOM lookups are cached per paint; GPL longitudes are computed once per
+   planet per bar and reused across aspects/families/cycles. ===== */
+const _elCache = {};
+function elC(id) { const e = _elCache[id]; if (e && e.isConnected !== false) return e; const n = $(id); if (n) _elCache[id] = n; return n; }
 function paintOverlays(ctx, H) {
   const cs = STATE.candles;
   if (!cs.length) return;
   const range = H.visible() || { from: 0, to: cs.length };
   const start = Math.max(0, Math.floor(range.from));
   const end = Math.min(cs.length, Math.ceil(range.to) + 1);
+  const endVis = Math.min(cs.length + 400, Math.max(end, Math.ceil(range.to) + 1)); // incl. future whitespace
   const vis = cs.slice(start, end);
   if (!vis.length) return;
   let mn = Infinity, mx = -Infinity;
@@ -852,90 +1296,104 @@ function paintOverlays(ctx, H) {
   const bw = Math.max(1, Math.abs(H.x(1) - H.x(0)) * 0.65);
   const info = [];
   const last = cs[cs.length - 1];
-  const ppd = pricePerDegree($('gplScale').value);
-  /* Khaled's rule: NO text drawn on the chart — candles/lines/arrows only.
-     All words live in panels/legend. label() is deliberately a no-op so every
-     overlay tool keeps its geometry but paints zero glyphs. */
+  const barMs = TF_MS[STATE.tf] || 86400000;
+  const timeAt = i => (H.timeAtIndex && H.timeAtIndex(i) != null) ? H.timeAtIndex(i)
+    : i < cs.length ? cs[i].t : last.t + (i - (cs.length - 1)) * barMs;
+  const idxFloat = ms => H.indexAtTime ? H.indexAtTime(ms)
+    : ms <= last.t ? idxAtTime(cs, ms) : (cs.length - 1) + (ms - last.t) / barMs;
+  const A = getAnchors() || {};
+  const ppd = pricePerDegree(elC('gplScale') ? elC('gplScale').value : 'auto');
+  const on = id => { const e = elC(id); return !!(e && e.checked); };
+  const val = (id, dflt) => { const e = elC(id); return e ? e.value : dflt; };
+  /* Khaled's rule: NO text drawn on the chart — candles/lines/arrows only. */
   const label = () => {};
-  /* Nearest bar index to a timestamp (binary search — overlay repaints per frame) */
-  const idxNear = ms => {
-    let lo = 0, hi = cs.length - 1;
-    if (ms <= cs[0].t) return 0;
-    if (ms >= cs[hi].t) return hi;
-    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cs[m].t <= ms) lo = m; else hi = m; }
-    return (ms - cs[lo].t) < (cs[hi].t - ms) ? lo : hi;
-  };
-  /* --- GPL: Gann Planetary Lines (reference definition) ---
-     price = (longitude + aspect + 360k) * priceUnit, k = visible cycles.
-     Mirror/Reverse adds the descending family price = (360k - longitude + aspect) * priceUnit.
-     Geo = Earth-centred (retrograde curves), Helio = Sun-centred (straight). */
-  if ($('tGPL').checked) {
-    const system = ($('gplSystem') || {}).value || 'geo';
-    const cycles = parseInt(($('gplCycles') || {}).value || '1');
-    const mirror = !!($('gplMirror') && $('gplMirror').checked);
-    const dashed = (($('gplStyle') || {}).value || 'solid') === 'dashed';
-    const aspects = [...document.querySelectorAll('.gplAspect:checked')].map(c => parseFloat(c.value));
-    const extra = [...document.querySelectorAll('.gplPlanetChk:checked')].map(c => c.value);
-    const planets = [...new Set([$('gplPlanet').value, ...extra])];
+  const pivots = STATE.pivots;
+  const lastPivot = pivots.length ? pivots[pivots.length - 1] : null;
+
+  /* --- GPL: lon±asp families (+ true mirror), symmetric cycles --- */
+  if (on('tGPL')) {
+    if (!A.gpl) captureAnchors('tGPL');
+    const system = val('gplSystem', 'geo');
+    const cycles = gplCycleOffsets(val('gplCycles', '1'));
+    const mirror = on('gplMirror');
+    const dashed = val('gplStyle', 'solid') === 'dashed';
+    if (!paintOverlays._aspNodes || !paintOverlays._aspNodes.length)
+      paintOverlays._aspNodes = [...document.querySelectorAll('.gplAspect')];
+    if (!paintOverlays._plNodes || !paintOverlays._plNodes.length)
+      paintOverlays._plNodes = [...document.querySelectorAll('.gplPlanetChk')];
+    const aspects = paintOverlays._aspNodes.filter(c => c.checked).map(c => parseFloat(c.value));
+    const extra = paintOverlays._plNodes.filter(c => c.checked).map(c => c.value);
+    const planets = [...new Set([val('gplPlanet', 'Jupiter'), ...extra])];
+    const fams = gplFamilies(aspects.length ? aspects : [0], mirror);
+    const refPrice = (A.gpl && A.gpl.refPrice) || last.c; // planted: cycle choice never jumps on ticks
     if (dashed) ctx.setLineDash([6, 4]);
     for (const planet of planets) {
       const col = PLANET_COLORS[planet] || '#f0c86e';
-      const refLon = planetLon(planet, last.t, system);
-      for (const asp of (aspects.length ? aspects : [0])) {
-        for (const cyc of [0, 1, -1, 2, -2].slice(0, cycles)) {
-          for (const mir of (mirror ? [false, true] : [false])) {
-            ctx.strokeStyle = col + (cyc === 0 && asp === 0 && !mir ? '' : '88');
-            ctx.lineWidth = cyc === 0 && asp === 0 ? 1.6 : 1.1;
-            ctx.beginPath(); let started = false, prevP = null;
-            for (let i = start; i < end; i++) {
-              const lon = planetLon(planet, cs[i].t, system);
-              const base = mir ? (asp - lon) : (lon + asp);
-              const k = Math.round((last.c / ppd - base) / 360) + cyc;
-              const p = (base + 360 * k) * ppd;
-              if (p < mn - pad * 4 || p > mx + pad * 4) { started = false; prevP = null; continue; }
-              if (prevP != null && Math.abs(p - prevP) > 180 * ppd) started = false;
-              if (!started) { ctx.moveTo(X(i), Y(p)); started = true; } else ctx.lineTo(X(i), Y(p));
-              prevP = p;
-            }
-            ctx.stroke();
+      const lons = new Float64Array(Math.max(0, endVis - start));
+      for (let i = start; i < endVis; i++) lons[i - start] = planetLon(planet, timeAt(i), system);
+      for (const fam of fams) {
+        for (const cyc of cycles) {
+          const main = cyc === 0 && fam.asp === 0 && !fam.mir;
+          ctx.strokeStyle = col + (main ? '' : '88');
+          ctx.lineWidth = main ? 1.6 : 1.1;
+          ctx.beginPath(); let started = false, prevP = null;
+          for (let i = start; i < endVis; i++) {
+            const p = gplLinePrice(fam, lons[i - start], ppd, refPrice, cyc);
+            if (p < mn - pad * 4 || p > mx + pad * 4) { started = false; prevP = null; continue; }
+            if (prevP != null && Math.abs(p - prevP) > 180 * ppd) started = false;
+            if (!started) { ctx.moveTo(X(i), Y(p)); started = true; } else ctx.lineTo(X(i), Y(p));
+            prevP = p;
           }
+          ctx.stroke();
         }
       }
     }
     ctx.setLineDash([]);
+    const sr = nearestAstroSR(last.c, last.t, { ppd, system, planets, aspects: aspects.length ? aspects : [0], mirror });
     info.push('GPL: ' + planets.map(planetName).join(' + ') + ' • ' + system.toUpperCase() +
       ' • Price Unit ' + ppd + (mirror ? ' • Mirror' : '') +
-      ' • ' + (aspects.length ? aspects.map(a => a + '°').join('/') : '0°'));
+      ' • ' + (aspects.length ? aspects.map(a => '±' + a + '°').join('/') : '0°'));
+    if (sr.above || sr.below) info.push(t('astroSR') + ': ' +
+      (sr.below ? t('nearestBelow') + ' ' + fmtPrice(sr.below.p) + ' (' + sr.below.src + ')' : '') +
+      (sr.above && sr.below ? ' • ' : '') +
+      (sr.above ? t('nearestAbove') + ' ' + fmtPrice(sr.above.p) + ' (' + sr.above.src + ')' : ''));
   }
-  /* --- Square of 9 --- */
-  const pivots = STATE.pivots;
-  const lastPivot = pivots.length ? pivots[pivots.length - 1] : null;
-  if ($('tSO9').checked && lastPivot) {
-    ctx.font = '10px Tahoma';
-    for (const lv of so9Levels(lastPivot.price, so9UnitFor(lastPivot.price), so9AnglesFor())) {
-      for (const [p, col] of [[lv.up, '#4da3ff'], [lv.down, '#b07fe5']]) {
-        if (p != null && p > mn && p < mx) {
-          ctx.strokeStyle = col + 'aa'; ctx.setLineDash([5, 4]);
-          ctx.beginPath(); ctx.moveTo(plotX, Y(p)); ctx.lineTo(plotW, Y(p)); ctx.stroke(); ctx.setLineDash([]);
-          label('Sq9 ' + lv.ang + '° ' + fmtPrice(p), 6, Y(p) - 12, col);
+
+  /* --- Square of 9 (planted pivot, settings unit/angles, 144/288/432) --- */
+  if (on('tSO9')) {
+    if (!A.so9) captureAnchors('tSO9');
+    if (A.so9) {
+      const unit = so9UnitFor(A.so9.price);
+      for (const lv of so9Levels(A.so9.price, unit, so9AnglesFor())) {
+        for (const [p, col] of [[lv.up, '#4da3ff'], [lv.down, '#b07fe5']]) {
+          if (p != null && p > mn && p < mx) {
+            ctx.strokeStyle = col + 'aa'; ctx.setLineDash([5, 4]);
+            ctx.beginPath(); ctx.moveTo(plotX, Y(p)); ctx.lineTo(plotW, Y(p)); ctx.stroke(); ctx.setLineDash([]);
+          }
         }
       }
+      for (const lv of so9NumberLevels(A.so9.price, unit)) {
+        for (const p of [lv.up, lv.down]) {
+          if (p != null && p > mn && p < mx) {
+            ctx.strokeStyle = 'rgba(240,200,110,.55)'; ctx.setLineDash([2, 4]);
+            ctx.beginPath(); ctx.moveTo(plotX, Y(p)); ctx.lineTo(plotW, Y(p)); ctx.stroke(); ctx.setLineDash([]);
+          }
+        }
+      }
+      info.push('Sq9 @ ' + fmtPrice(A.so9.price) + ' • unit ' + unit + ' • 144/288/432');
     }
   }
-  /* --- Gann Squares — مربعات جان (channel method, research/CHANNEL_METHODS.md §2-ب/§2-أ)
-     Square of N from a pivot + Range Square with the Star.
-     Sources: «أداة مربع جان (Gann Box) في منصة تريدنج فيو» (tEq7GRUoB44),
-     «أسرار التربيع: تربيع القمة والقاع» (zGjkHPB9fek). */
-  if ($('tGSq').checked) {
-    const gridSel = $('gsqGrid').value;
-    const drawSquare = (x0i, p0, x1i, p1, caption, alpha) => {
+
+  /* --- Gann Squares --- */
+  if (on('tGSq')) {
+    if (!A.gsq && !A.range) captureAnchors('tGSq');
+    const gridSel = val('gsqGrid', '4');
+    const drawSquare = (x0i, p0, x1i, p1, alpha) => {
       ctx.save(); ctx.globalAlpha = alpha;
       const xa = X(x0i), xb = X(x1i), ya = Y(p0), yb = Y(p1);
       const xMn = Math.min(xa, xb), xMx = Math.max(xa, xb), yMn = Math.min(ya, yb), yMx = Math.max(ya, yb);
-      // outer box
       ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 1.6;
       ctx.strokeRect(xMn, yMn, xMx - xMn, yMx - yMn);
-      // internal grid: uniform (3×3 / 4×4 / 8×8) or Fibonacci fractions — §2-ب grid options
       let fr;
       if (gridSel === 'fib') fr = [0.236, 0.382, 0.5, 0.618, 0.786];
       else { const g = parseInt(gridSel) || 4; fr = []; for (let k = 1; k < g; k++) fr.push(k / g); }
@@ -945,180 +1403,186 @@ function paintOverlays(ctx, H) {
         ctx.beginPath(); ctx.moveTo(gx, yMn); ctx.lineTo(gx, yMx); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(xMn, gy); ctx.lineTo(xMx, gy); ctx.stroke();
       }
-      // the STAR: main diagonals + each quadrant's diagonals (star of the 4 inner squares, §2-أ/§2-ب)
-      const cxm = (xa + xb) / 2, cym = (ya + yb) / 2;
+      // Star follows the grid: diagonals of every grid cell (audit 14)
+      const bounds = [0, ...fr, 1];
       const seg = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+      ctx.strokeStyle = 'rgba(255,120,160,.35)'; ctx.lineWidth = 1;
+      for (let a = 0; a < bounds.length - 1; a++) for (let b = 0; b < bounds.length - 1; b++) {
+        const gx0 = xa + (xb - xa) * bounds[a], gx1 = xa + (xb - xa) * bounds[a + 1];
+        const gy0 = ya + (yb - ya) * bounds[b], gy1 = ya + (yb - ya) * bounds[b + 1];
+        seg(gx0, gy0, gx1, gy1); seg(gx0, gy1, gx1, gy0);
+      }
       ctx.strokeStyle = 'rgba(255,120,160,.8)'; ctx.lineWidth = 1.2;
       seg(xa, ya, xb, yb); seg(xa, yb, xb, ya);
-      ctx.strokeStyle = 'rgba(255,120,160,.4)'; ctx.lineWidth = 1;
-      for (const [qx, qy] of [[xa, ya], [cxm, ya], [xa, cym], [cxm, cym]]) {
-        seg(qx, qy, qx + (xb - xa) / 2, qy + (yb - ya) / 2);
-        seg(qx + (xb - xa) / 2, qy, qx, qy + (yb - ya) / 2);
-      }
-      // forward / reverse angles EXTENDED beyond the square to the chart's right edge (§2-ب: Extend)
       const slope = (xb - xa) ? (yb - ya) / (xb - xa) : 0;
       ctx.strokeStyle = 'rgba(255,120,160,.85)'; ctx.setLineDash([6, 4]);
-      seg(xa, ya, plotW, ya + slope * (plotW - xa)); // forward angle
-      seg(xa, yb, plotW, yb - slope * (plotW - xa)); // reverse angle
+      seg(xa, ya, plotW, ya + slope * (plotW - xa));
+      seg(xa, yb, plotW, yb - slope * (plotW - xa));
       ctx.setLineDash([]);
-      // Cross: mid-price × mid-time lines (reference option)
-      if (!($('gsqCross')) || $('gsqCross').checked) {
+      const cxm = (xa + xb) / 2, cym = (ya + yb) / 2;
+      if (!elC('gsqCross') || on('gsqCross')) {
         ctx.strokeStyle = 'rgba(255,209,102,.55)'; ctx.lineWidth = 1.2;
         seg(cxm, yMn, cxm, yMx); seg(xMn, cym, xMx, cym);
       }
-      // Circumscribed circle (reference option): centre = square centre,
-      // radius = half the diagonal in screen space.
-      if ($('gsqCircle') && $('gsqCircle').checked) {
+      if (on('gsqCircle')) {
+        // Circumscribed circle: radius = half the diagonal (audit 14)
         ctx.strokeStyle = 'rgba(77,163,255,.6)'; ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.ellipse(cxm, cym, Math.abs(xb - xa) / 2, Math.abs(yb - ya) / 2, 0, 0, Math.PI * 2);
+        ctx.arc(cxm, cym, Math.hypot(xb - xa, yb - ya) / 2, 0, Math.PI * 2);
         ctx.stroke();
       }
-      // 50% price × 50% time centre = the strongest zone (§2-أ, source zGjkHPB9fek)
       ctx.fillStyle = '#ffd166';
       ctx.beginPath(); ctx.arc(cxm, cym, 4, 0, 7); ctx.fill();
-      label(t('gsqCenter'), cxm + 8, cym - 14, '#ffd166');
-      if (caption) label(caption, xMn + 4, Math.max(12, yMn - 22), '#ffd166');
       ctx.restore();
     };
-    if ($('gsqMode').value === 'range') {
-      /* Range Square (§2-أ): from the last major swing; time width = price range converted
-         (÷100 / ÷10 / 1:1 — channel example: BTC 4,000→64,000, range 60,600 → 606 bars). */
-      const recent = pivots.filter(p => p.i >= cs.length - 260);
-      if (recent.length >= 2) {
-        let lo = recent[0], hi = recent[0];
-        for (const p of recent) { if (p.price < lo.price) lo = p; if (p.price > hi.price) hi = p; }
-        const a = lo.i < hi.i ? lo : hi, b = lo.i < hi.i ? hi : lo;
-        const range = Math.abs(hi.price - lo.price);
-        let f = 1; while (range / f > 620 && f < 1000) f *= 10;
-        const bars = range / f; // exact: time width = price range / f bars (fractional index is exact on the time scale)
-        drawSquare(a.i, a.price, a.i + bars, b.price, 'Range Sq ÷' + f, 1);
-        info.push('Range Square: ' + fmtPrice(range) + ' → ' + bars.toFixed(2) + ' bars (÷' + f + ')');
+    if (val('gsqMode', 'N') === 'range') {
+      if (!A.range) captureAnchors('tGSq');
+      if (A.range) {
+        const loI = idxAtTime(cs, A.range.lo.t), hiI = idxAtTime(cs, A.range.hi.t);
+        const aI = Math.min(loI, hiI);
+        const aP = loI < hiI ? A.range.lo.price : A.range.hi.price;
+        const bP = loI < hiI ? A.range.hi.price : A.range.lo.price;
+        const rangeP = Math.abs(A.range.hi.price - A.range.lo.price);
+        const f = Math.pow(10, Math.max(-6, Math.min(6, Math.ceil(Math.log10(rangeP / 620)))));
+        const bars = rangeP / f;
+        drawSquare(aI, aP, aI + bars, bP, 1);
+        info.push('Range Square: ' + fmtPrice(rangeP) + ' → ' + bars.toFixed(2) + ' bars (÷' + f + ')');
       }
     } else {
-      /* Square of N (§2-ب): N bars forward from the pivot; height = N × price unit (1/10/100);
-         repeats stacked in the pivot direction (Repeat Up/Down). */
-      let pv = null;
-      if (STATE.gsqPivotIdx != null && cs[STATE.gsqPivotIdx]) {
-        for (const p of pivots) if (Math.abs(p.i - STATE.gsqPivotIdx) <= 10 && (!pv || Math.abs(p.i - STATE.gsqPivotIdx) < Math.abs(pv.i - STATE.gsqPivotIdx))) pv = p;
-        if (!pv) { const c = cs[STATE.gsqPivotIdx]; pv = c.c >= c.o ? { i: STATE.gsqPivotIdx, price: c.l, type: 'L' } : { i: STATE.gsqPivotIdx, price: c.h, type: 'H' }; }
-      }
-      if (!pv) pv = lastPivot;
-      if (pv) {
-        const N = $('gsqN').value === 'custom' ? (parseInt($('gsqCustomN').value) || 144) : parseInt($('gsqN').value);
+      if (!A.gsq) captureAnchors('tGSq');
+      if (A.gsq) {
+        const N = val('gsqN', '144') === 'custom' ? (parseInt(val('gsqCustomN', '144')) || 144) : parseInt(val('gsqN', '144'));
         let unit;
-        if ($('gsqUnit').value === 'auto') { const rng = (mx - mn) || pv.price * 0.1 || 1; unit = Math.pow(10, Math.max(0, Math.round(Math.log10(rng / N)))); }
-        else unit = parseFloat($('gsqUnit').value);
-        const height = N * unit, dirS = pv.type === 'L' ? 1 : -1;
-        for (let k = 0; k < (parseInt(($('gsqRepeat') || {}).value || '3')); k++)
-          drawSquare(pv.i, pv.price + dirS * height * k, pv.i + N, pv.price + dirS * height * (k + 1),
-            k === 0 ? 'Sq' + N + ' • ' + t('gsqPivot') + ' ' + fmtPrice(pv.price) : '', k === 0 ? 1 : 0.45);
-        info.push('Gann Square ' + N + ' ×' + unit + ' @ ' + fmtPrice(pv.price));
+        if (val('gsqUnit', 'auto') === 'auto') {
+          A.gsq.unitByN = A.gsq.unitByN || {};
+          if (!(A.gsq.unitByN[N] > 0)) A.gsq.unitByN[N] = squareUnit(cs, N, A.gsq.price);
+          unit = A.gsq.unitByN[N]; // planted per N: zoom/ticks cannot rescale
+        } else unit = parseFloat(val('gsqUnit', '1'));
+        const height = N * unit, dirS = A.gsq.type === 'L' ? 1 : -1;
+        const pvIdx = idxAtTime(cs, A.gsq.t);
+        const repeat = parseInt(val('gsqRepeat', '3')) || 1;
+        const plan = squareRepeatPlan(pvIdx, A.gsq.price, dirS, N, height, repeat, cs);
+        plan.forEach((sq, k) => drawSquare(sq.x0, sq.p0, sq.x1, sq.p1, k === 0 ? 1 : 0.45));
+        info.push('Gann Square ' + N + ' ×' + unit + ' @ ' + fmtPrice(A.gsq.price) +
+          (plan.length > 1 ? ' • repeat→future (' + plan.map(s => s.exit).join('/') + ')' : ''));
       }
     }
   }
-  /* --- Gann fan + Planetary Fan (reference definitions) --- */
-  const atrV = atr(cs) || (mx - mn) / 50;
-  const FAN_RATIOS = [0.125, 0.25, 1 / 3, 0.5, 1, 2, 3, 4, 8]; // 1x8..8x1, 1x1 = 45°
-  function drawFan(anchor, dir, unit, col, caption) {
-    ctx.strokeStyle = col; ctx.fillStyle = col;
-    for (const r of FAN_RATIOS) {
-      ctx.lineWidth = r === 1 ? 1.8 : 1;
-      ctx.beginPath(); ctx.moveTo(X(anchor.i), Y(anchor.price));
-      ctx.lineTo(X(end - 1), Y(anchor.price + dir * unit * r * (end - 1 - anchor.i)));
-      ctx.stroke();
+
+  /* --- Gann fan (single planted pivot; dynamic/ATR/price-unit/custom) --- */
+  const FAN_RATIOS = [0.125, 0.25, 1 / 3, 0.5, 1, 2, 3, 4, 8];
+  function fanUnit() {
+    const mode = val('fanModeSel', '');
+    const custom = parseFloat(val('fanUnitVal', ''));
+    if (mode === 'custom' || (!mode && val('fanUnitSel', 'auto') === 'custom'))
+      return { unit: custom > 0 ? custom : (A.fan && A.fan.dynUnit) || atr(cs), name: 'custom' };
+    if (mode === 'atr') return { unit: (A.fan && A.fan.atrUnit) || atr(cs), name: 'ATR14' };
+    if (mode === 'scale') return { unit: ppd, name: 'Price Unit' };
+    return { unit: (A.fan && A.fan.dynUnit) || atr(cs), name: t('fanDynamic') }; // dynamic default
+  }
+  if (on('tFan')) {
+    if (!A.fan) captureAnchors('tFan');
+    if (A.fan) {
+      const { unit, name } = fanUnit();
+      const anchorI = idxAtTime(cs, A.fan.t);
+      const dir = A.fan.type === 'L' ? 1 : -1;
+      ctx.strokeStyle = dir > 0 ? 'rgba(77,163,255,.55)' : 'rgba(229,83,75,.55)';
+      for (const r of FAN_RATIOS) {
+        ctx.lineWidth = r === 1 ? 1.8 : 1;
+        ctx.beginPath();
+        if (H.fanSegment) {
+          const seg = H.fanSegment(anchorI, A.fan.price, dir, unit, r, Math.max(endVis - 1, anchorI));
+          ctx.moveTo(seg.x1, seg.y1); ctx.lineTo(seg.x2, seg.y2);
+        } else {
+          const endI = Math.max(endVis - 1, anchorI); // never backwards
+          ctx.moveTo(X(anchorI), Y(A.fan.price));
+          ctx.lineTo(X(endI), Y(A.fan.price + dir * unit * r * (endI - anchorI)));
+        }
+        ctx.stroke();
+      }
+      info.push('Gann Fan 1×1 = ' + fmtPrice(unit) + ' / bar (' + name + ') @ ' + fmtPrice(A.fan.price));
     }
-    if (caption) label(caption, X(anchor.i) + 6, Y(anchor.price) + (dir > 0 ? 6 : -24), col);
   }
-  const lows = pivots.filter(p => p.type === 'L'), highs = pivots.filter(p => p.type === 'H');
-  if ($('tFan').checked) {
-    const custom = ($('fanUnitSel') || {}).value === 'custom' ? parseFloat(($('fanUnitVal') || {}).value) : NaN;
-    const unit = custom > 0 ? custom : atrV;
-    info.push('Gann Fan 1×1 = ' + fmtPrice(unit) + ' / bar' + (custom > 0 ? '' : ' (ATR14)'));
-    if (lows.length) drawFan(lows[lows.length - 1], 1, unit, 'rgba(77,163,255,.55)', 'Fan 1×1');
-    if (highs.length) drawFan(highs[highs.length - 1], -1, unit, 'rgba(229,83,75,.55)', '');
-  }
-  if ($('tAstroFan').checked) {
-    /* Planetary Fan exact definition: from the pivot, price follows the
-       planet's accumulated motion: price(t) = pivot ± Δlon(t) * priceUnit,
-       Δlon unwrapped from the pivot bar. Ratios scale the motion (1x2 = half
-       speed... 2x1 = double). Geo curves through retrograde; helio straight. */
-    const pl = $('fanPlanet').value;
-    const system = ($('fanSystem') || {}).value || 'geo';
-    const unit = pricePerDegree(($('fanScale') || {}).value || 'auto');
-    const col = (PLANET_COLORS[pl] || '#f0c86e');
-    const drawPlanetFan = (anchor, dir) => {
-      const lon0 = planetLon(pl, cs[anchor.i].t, system);
-      // unwrap longitude from the pivot forward, once per anchor
-      const deltas = new Array(cs.length).fill(null);
+  if (on('tAstroFan')) {
+    if (!A.fan) captureAnchors('tAstroFan');
+    if (A.fan) {
+      const pl = val('fanPlanet', 'Venus');
+      const system = val('fanSystem', 'geo');
+      const unit = pricePerDegree(val('fanScale', 'auto'));
+      const col = (PLANET_COLORS[pl] || '#f0c86e');
+      const anchorI = idxAtTime(cs, A.fan.t);
+      const dir = A.fan.type === 'L' ? 1 : -1;
+      const lon0 = planetLon(pl, A.fan.t, system);
+      const deltas = new Float64Array(Math.max(0, endVis - anchorI));
       let acc = 0, prev = lon0;
-      for (let i = anchor.i; i < cs.length; i++) {
-        const lon = planetLon(pl, cs[i].t, system);
+      for (let i = anchorI; i < endVis; i++) {
+        const lon = planetLon(pl, timeAt(i), system);
         let d = lon - prev; if (d > 180) d -= 360; if (d < -180) d += 360;
-        acc += d; prev = lon; deltas[i] = acc;
+        acc += d; prev = lon; deltas[i - anchorI] = acc;
       }
       for (const r of FAN_RATIOS) {
         ctx.strokeStyle = col + (r === 1 ? 'cc' : '66');
         ctx.lineWidth = r === 1 ? 1.8 : 1;
         ctx.beginPath(); let started = false;
-        for (let i = Math.max(start, anchor.i); i < end; i++) {
-          const p = anchor.price + dir * deltas[i] * unit * r;
+        for (let i = Math.max(start, anchorI); i < endVis; i++) {
+          const p = A.fan.price + dir * deltas[i - anchorI] * unit * r;
           if (p < mn - pad * 6 || p > mx + pad * 6) { started = false; continue; }
           if (!started) { ctx.moveTo(X(i), Y(p)); started = true; } else ctx.lineTo(X(i), Y(p));
         }
         ctx.stroke();
       }
-    };
-    if (lows.length) drawPlanetFan(lows[lows.length - 1], 1);
-    if (highs.length) drawPlanetFan(highs[highs.length - 1], -1);
-    const l1 = planetLon(pl, last.t - 86400000, system), l2 = planetLon(pl, last.t, system);
-    let motion = l2 - l1; if (motion > 180) motion -= 360; if (motion < -180) motion += 360;
-    info.push('Planetary Fan: ' + planetName(pl) + ' ' + system.toUpperCase() + ' • ' +
-      motion.toFixed(3) + '°/day • Price Unit ' + unit);
-  }
-  /* --- Price-Time Square (reference definition): Price = Time ---
-     Hits: planet returns to the pivot degree. Movements: planet travels
-     pivotPrice/priceUnit degrees from the pivot. >=3 events within 3 days
-     = Cluster, drawn stronger. */
-  if ($('tSquare').checked && lastPivot) {
-    const deg = rev(lastPivot.price / ppd);
-    ctx.strokeStyle = 'rgba(240,200,110,.8)'; ctx.fillStyle = '#f0c86e';
-    ctx.beginPath(); ctx.moveTo(plotX, Y(lastPivot.price)); ctx.lineTo(plotW, Y(lastPivot.price)); ctx.stroke();
-    const events = [];
-    if (!($('ptsHits')) || $('ptsHits').checked)
-      for (const cr of findCrossingsCached(deg, cs[Math.max(0, lastPivot.i)].t, 730))
-        events.push({ planet: cr.planet, date: cr.date, kind: 'hit' });
-    if (!($('ptsMoves')) || $('ptsMoves').checked)
-      for (const mv of findMovementsCached(deg, cs[Math.max(0, lastPivot.i)].t, 730))
-        events.push({ planet: mv.planet, date: mv.date, kind: 'move' });
-    events.sort((a, b) => a.date - b.date);
-    STATE.lastCrossings = events;
-    const clusters = [];
-    for (let i = 0; i < events.length; i++) {
-      const near = events.filter(e => Math.abs(e.date - events[i].date) <= 3 * 86400000);
-      if (near.length >= 3 && !clusters.some(c => Math.abs(c - events[i].date) <= 3 * 86400000))
-        clusters.push(events[i].date.getTime());
+      const l1 = planetLon(pl, last.t - 86400000, system), l2 = planetLon(pl, last.t, system);
+      let motion = l2 - l1; if (motion > 180) motion -= 360; if (motion < -180) motion += 360;
+      info.push('Planetary Fan: ' + planetName(pl) + ' ' + system.toUpperCase() + ' • ' +
+        motion.toFixed(3) + '°/day • Price Unit ' + unit + ' @ ' + fmtPrice(A.fan.price));
     }
-    for (const ev of events) {
-      const idx = idxNear(ev.date.getTime());
-      if (Math.abs(cs[idx].t - ev.date.getTime()) >= daysPerBar() * 86400000 * 0.75) continue;
-      if (idx < start || idx >= end) continue;
-      const inCluster = clusters.some(c => Math.abs(c - ev.date.getTime()) <= 3 * 86400000);
-      ctx.strokeStyle = inCluster ? 'rgba(255,209,102,.85)' : (ev.kind === 'hit' ? 'rgba(240,200,110,.35)' : 'rgba(77,163,255,.35)');
-      ctx.lineWidth = inCluster ? 2 : 1;
-      if (ev.kind === 'move') ctx.setLineDash([4, 4]);
-      ctx.beginPath(); ctx.moveTo(X(idx), 0); ctx.lineTo(X(idx), plotH); ctx.stroke();
-      ctx.setLineDash([]); ctx.lineWidth = 1;
-    }
-    info.push(t('sqInfo') + ': ' + deg.toFixed(1) + '° — ' +
-      events.slice(0, 6).map(c => planetName(c.planet) + (c.kind === 'hit' ? '◎' : '↗') + ' ' + fmtDate(c.date.getTime())).join(' • ') +
-      (clusters.length ? '\nCluster: ' + clusters.slice(0, 3).map(c => fmtDate(c)).join(' • ') : ''));
   }
+
+  /* --- Price-Time Square --- */
+  if (on('tSquare')) {
+    if (!A.pts) captureAnchors('tSquare');
+    if (A.pts) {
+      const deg = rev(A.pts.price / ppd);
+      ctx.strokeStyle = 'rgba(240,200,110,.8)'; ctx.fillStyle = '#f0c86e';
+      ctx.beginPath(); ctx.moveTo(plotX, Y(A.pts.price)); ctx.lineTo(plotW, Y(A.pts.price)); ctx.stroke();
+      const events = [];
+      if (!elC('ptsHits') || on('ptsHits'))
+        for (const cr of findCrossingsCached(deg, A.pts.t, 730))
+          events.push({ planet: cr.planet, date: cr.date, kind: 'hit' });
+      if (!elC('ptsMoves') || on('ptsMoves'))
+        for (const mv of findMovementsCached(deg, A.pts.t, 730))
+          events.push({ planet: mv.planet, date: mv.date, kind: 'move' });
+      events.sort((a, b) => a.date - b.date);
+      STATE.lastCrossings = events;
+      // Clusters via two pointers on the sorted list — O(n), not O(n²)
+      const clusterAt = new Array(events.length).fill(false);
+      let j2 = 0;
+      for (let i = 0; i < events.length; i++) {
+        if (j2 < i) j2 = i;
+        while (j2 + 1 < events.length && events[j2 + 1].date - events[i].date <= 3 * 86400000) j2++;
+        let j1 = i;
+        while (j1 > 0 && events[i].date - events[j1 - 1].date <= 3 * 86400000) j1--;
+        if (j2 - j1 + 1 >= 3) clusterAt[i] = true;
+      }
+      events.forEach((ev, i) => {
+        const idx = idxFloat(ev.date.getTime());
+        if (idx < start || idx >= endVis) return;
+        ctx.strokeStyle = clusterAt[i] ? 'rgba(255,209,102,.85)' : (ev.kind === 'hit' ? 'rgba(240,200,110,.35)' : 'rgba(77,163,255,.35)');
+        ctx.lineWidth = clusterAt[i] ? 2 : 1;
+        if (ev.kind === 'move') ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(X(idx), 0); ctx.lineTo(X(idx), plotH); ctx.stroke();
+        ctx.setLineDash([]); ctx.lineWidth = 1;
+      });
+      const clusters = events.filter((e, i) => clusterAt[i]).map(e => e.date.getTime());
+      info.push(t('sqInfo') + ': ' + deg.toFixed(1) + '° — ' +
+        events.slice(0, 6).map(c => planetName(c.planet) + (c.kind === 'hit' ? '◎' : '↗') + ' ' + fmtDate(c.date.getTime())).join(' • ') +
+        (clusters.length ? '\nCluster: ' + clusters.slice(0, 3).map(c => fmtDate(c)).join(' • ') : ''));
+    }
+  }
+
   /* --- SMC --- */
-  if ($('tSMC').checked && STATE.smc) {
+  if (on('tSMC') && STATE.smc) {
     const { events, obs, fvgs } = STATE.smc;
-    /* Zones end where price mitigates them (trades through) or after 80 bars —
-       extending every old zone to the right edge is clutter and misleading. */
     const zoneEndX = (fromI, top, bot) => {
       const cap = Math.min(cs.length - 1, fromI + 80);
       for (let j = fromI + 1; j <= cap; j++) {
@@ -1130,81 +1594,75 @@ function paintOverlays(ctx, H) {
       if (ob.i < start) continue;
       ctx.fillStyle = ob.dir > 0 ? 'rgba(47,191,113,.16)' : 'rgba(229,83,75,.16)';
       ctx.fillRect(X(ob.i) - bw / 2, Y(ob.top), Math.max(2, zoneEndX(ob.i, ob.top, ob.bot) - X(ob.i)), Y(ob.bot) - Y(ob.top));
-      label('OB', X(ob.i), Y(ob.top) - 20, '#d7e3ff');
     }
     for (const f of fvgs.slice(-8)) {
       if (f.i < start) continue;
       ctx.fillStyle = f.dir > 0 ? 'rgba(77,163,255,.15)' : 'rgba(240,200,110,.15)';
       ctx.fillRect(X(f.i) - bw / 2, Y(f.top), Math.max(2, zoneEndX(f.i, f.top, f.bot) - X(f.i)), Math.max(1, Y(f.bot) - Y(f.top)));
-      label('FVG', X(f.i), Y(f.bot) + 2, '#d7e3ff');
     }
     for (const ev of events.slice(-10)) {
       if (ev.i < start) continue;
       ctx.strokeStyle = ev.dir > 0 ? '#2fbf71' : '#e5534b'; ctx.setLineDash([3, 3]);
       ctx.beginPath(); ctx.moveTo(X(ev.i), Y(ev.price)); ctx.lineTo(plotW, Y(ev.price)); ctx.stroke(); ctx.setLineDash([]);
-      label(ev.kind, X(ev.i) - 4, ev.dir > 0 ? Y(ev.price) + 4 : Y(ev.price) - 24, ev.dir > 0 ? '#2fbf71' : '#e5534b');
     }
   }
+
   /* --- Astro events + moon --- */
-  if (($('tEvents').checked || $('tMoon').checked) && vis.length) {
-    const evs = astroEventsCached(vis[0].t, vis[vis.length - 1].t, 1.0);
-    ctx.font = '11px Tahoma';
+  if ((on('tEvents') || on('tMoon')) && vis.length) {
+    const evs = astroEventsCached(vis[0].t, timeAt(endVis - 1), 1.0);
     for (const ev of evs) {
-      const idx = idxNear(ev.date.getTime());
-      if (Math.abs(cs[idx].t - ev.date.getTime()) >= daysPerBar() * 86400000 * 0.75) continue;
-      if (idx < start || idx >= end) continue;
+      const idx = idxFloat(ev.date.getTime());
+      if (idx < start || idx >= endVis) continue;
       const x = X(idx);
       if (ev.kind === 'moon') {
-        if (!$('tMoon').checked) continue;
+        if (!on('tMoon')) continue;
         ctx.strokeStyle = '#e8eaf2'; ctx.beginPath(); ctx.arc(x, plotH - 8, 4, 0, 7);
         if (ev.phase === 'new') ctx.stroke(); else { ctx.fillStyle = '#e8eaf2'; ctx.fill(); }
-      } else if ($('tEvents').checked) {
+      } else if (on('tEvents')) {
         ctx.strokeStyle = 'rgba(176,127,229,.4)';
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, plotH); ctx.stroke();
         ctx.fillStyle = '#b07fe5'; ctx.beginPath(); ctx.arc(x, 14, 3, 0, 7); ctx.fill();
       }
     }
   }
-  /* --- Elliott --- */
-  if ($('tElliott').checked && pivots.length > 3) {
-    const zp = pivots.slice(-9);
-    ctx.strokeStyle = 'rgba(232,234,242,.5)'; ctx.lineWidth = 1.2;
-    for (let k = 1; k < zp.length; k++) {
-      if (zp[k].i < start && zp[k - 1].i < start) continue;
-      ctx.beginPath(); ctx.moveTo(X(zp[k - 1].i), Y(zp[k - 1].price));
-      ctx.lineTo(X(zp[k].i), Y(zp[k].price)); ctx.stroke();
-    }
-    const labels = ['1', '2', '3', '4', '5', 'A', 'B', 'C', '…'];
-    zp.forEach((p, k) => { if (p.i >= start) label(labels[k] || '', X(p.i) - 8, Y(p.price) + (p.type === 'H' ? -26 : 8), '#e8eaf2'); });
-    info.push(t('elliottNote'));
-  }
-  /* --- Fibonacci --- */
-  if ($('tFib').checked && pivots.length >= 2) {
-    // Anchor on the last MAJOR swing (biggest opposite-pivot leg in 160 bars),
-    // not whatever micro low/high happened last.
-    const recent = pivots.filter(p => p.i >= cs.length - 160);
-    let lo = null, hi = null, best = -1;
-    for (const p of recent) {
-      if (p.type === 'L' && (!lo || p.price < lo.price)) lo = p;
-      if (p.type === 'H' && (!hi || p.price > hi.price)) hi = p;
-    }
-    if (lo && hi && lo.price < hi.price) {
-      const a = lo.price, b = hi.price;
-      for (const f of [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.618]) {
-        const p = a + (b - a) * f; if (p < mn || p > mx) continue;
-        ctx.strokeStyle = 'rgba(232,234,242,.35)'; ctx.setLineDash([2, 4]);
-        ctx.beginPath(); ctx.moveTo(plotX, Y(p)); ctx.lineTo(plotW, Y(p)); ctx.stroke(); ctx.setLineDash([]);
-        label((f * 100).toFixed(1) + '% ' + fmtPrice(p), plotW - 4, Y(p) - 20, '#e8eaf2', true);
+
+  /* --- Elliott (planted snapshot) --- */
+  if (on('tElliott')) {
+    if (!A.elliott) captureAnchors('tElliott');
+    const zp = (A.elliott || []).map(p => ({ i: idxAtTime(cs, p.t), price: p.price, type: p.type }));
+    if (zp.length > 3) {
+      ctx.strokeStyle = 'rgba(232,234,242,.5)'; ctx.lineWidth = 1.2;
+      for (let k = 1; k < zp.length; k++) {
+        ctx.beginPath(); ctx.moveTo(X(zp[k - 1].i), Y(zp[k - 1].price));
+        ctx.lineTo(X(zp[k].i), Y(zp[k].price)); ctx.stroke();
       }
+      info.push(t('elliottNote'));
     }
   }
+
+  /* --- Fibonacci (direction-correct, extensions to 2.618) --- */
+  if (on('tFib')) {
+    if (!A.fib) captureAnchors('tFib');
+    if (A.fib) {
+      for (const lv of fibLevels(A.fib.lo.price, A.fib.hi.price, A.fib.dir)) {
+        if (lv.p < mn || lv.p > mx) continue;
+        ctx.strokeStyle = lv.kind === 'ext' ? 'rgba(240,200,110,.45)' : 'rgba(232,234,242,.35)';
+        ctx.setLineDash([2, 4]);
+        ctx.beginPath(); ctx.moveTo(plotX, Y(lv.p)); ctx.lineTo(plotW, Y(lv.p)); ctx.stroke(); ctx.setLineDash([]);
+      }
+      const near = fibLevels(A.fib.lo.price, A.fib.hi.price, A.fib.dir)
+        .sort((x, y) => Math.abs(x.p - last.c) - Math.abs(y.p - last.c))[0];
+      if (near) info.push('Fib ' + (A.fib.dir >= 0 ? '▲' : '▼') + ' ' + fmtPrice(A.fib.lo.price) + '→' + fmtPrice(A.fib.hi.price) +
+        ' • nearest ' + (near.f * 100).toFixed(1) + '% ' + fmtPrice(near.p));
+    }
+  }
+
   /* --- Natal transits --- */
-  if ($('tNatal').checked && $('natalDate').value) {
-    // Cached per (natal date, today): BODIES² longitudes must not recompute per drag frame.
-    const cacheKey = $('natalDate').value + ':' + fmtDate(Date.now()) + ':' + LANG;
+  if (on('tNatal') && val('natalDate', '')) {
+    const cacheKey = val('natalDate', '') + ':' + fmtDate(Date.now()) + ':' + LANG;
     if (paintOverlays._natalKey !== cacheKey) {
       paintOverlays._natalKey = cacheKey;
-      const natal = new Date($('natalDate').value + 'T12:00:00Z');
+      const natal = new Date(val('natalDate', '') + 'T12:00:00Z');
       const lines = [];
       for (const b of BODIES) {
         const np = geoLonC(b, natal.getTime());
@@ -1219,7 +1677,8 @@ function paintOverlays(ctx, H) {
     info.push(t('natalInfo') + ':\n' + (paintOverlays._natalLines.slice(0, 8).join('\n') || t('none')));
   }
   const infoText = info.join('\n');
-  if ($('chartInfo').textContent !== infoText) $('chartInfo').textContent = infoText;
+  const infoEl = elC('chartInfo');
+  if (infoEl && infoEl.textContent !== infoText) infoEl.textContent = infoText;
 }
 function drawChart() {
   // Buy/Sell markers as native series markers (educational confluence signals)
@@ -1304,23 +1763,32 @@ function astroEvents(fromDate, toDate, orb) {
   }
   return events.sort((a, b) => a.date - b.date);
 }
-function findCrossings(targetDeg, fromDate, maxDays) {
+/* Crossings of a target degree. Default = ALL bodies incl. Moon, Node and
+   outer planets (audit 20: the old 6-planet/14-cap broke the cycle
+   calculator); cap is PER PLANET so fast Moon cannot starve slow Saturn.
+   Half-day steps keep the Moon's 13°/day motion detectable. PTS passes
+   its own subset to avoid clutter. */
+function findCrossings(targetDeg, fromDate, maxDays, planets) {
   const out = [];
-  const planets = ['Sun', 'Mars', 'Jupiter', 'Saturn', 'Mercury', 'Venus'];
-  let prev = {};
-  for (const p of planets) prev[p] = geoLongitude(p, fromDate);
-  for (let k = 1; k <= maxDays && out.length < 14; k++) {
-    const d = new Date(fromDate.getTime() + k * 86400000);
-    for (const p of planets) {
+  const list = planets || PLANET_LIST;
+  const prev = {}; const counts = {};
+  for (const p of list) { prev[p] = geoLongitude(p, fromDate); counts[p] = 0; }
+  const steps = Math.ceil(maxDays * 2);
+  for (let k = 1; k <= steps; k++) {
+    const d = new Date(fromDate.getTime() + k * 43200000);
+    for (const p of list) {
+      if (counts[p] >= 4) continue;
       const lon = geoLongitude(p, d);
       let a = prev[p] - targetDeg, b = lon - targetDeg;
-      // normalize to [-180,180]
       a = ((a + 540) % 360) - 180; b = ((b + 540) % 360) - 180;
-      if (a !== 0 && Math.sign(a) !== Math.sign(b) && Math.abs(a) < 12 && Math.abs(b) < 12) out.push({ planet: p, date: d });
+      if (a !== 0 && Math.sign(a) !== Math.sign(b) && Math.abs(b - a) < 180) {
+        out.push({ planet: p, date: d }); counts[p]++;
+      }
       prev[p] = lon;
     }
+    if (list.every(p => counts[p] >= 4)) break;
   }
-  return out;
+  return out.sort((x, y) => x.date - y.date);
 }
 
 /* ================= Panels ================= */
@@ -1358,36 +1826,58 @@ $('calBtn').onclick = () => {
       evs.map(e => `<tr><td>${fmtDate(e.date.getTime())}</td><td>${eventLabel(e)}</td></tr>`).join('') + '</table>';
   }, 30);
 };
-/* Scanner */
+/* Scanner: MACD divergence primary (channel #1), classified harmonic GPL
+   line at the divergence point, nearest line + distance limit, settings
+   for timeframe / type / distance / recency (injected if index lacks them). */
 $('scanBtn').onclick = async () => {
   $('scanOut').innerHTML = '<p class="muted">' + t('scanning') + '</p>';
   const planet = $('scanPlanet').value;
-  const syms = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT', 'DOGEUSDT', 'BNBUSDT', 'PAXGUSDT'];
-  const rows = await Promise.all(syms.map(async s => {
+  const tf = ($('scanTf') || {}).value || '1d';
+  const divType = ($('scanDivType') || {}).value || 'macd';
+  const maxDist = parseFloat(($('scanMaxDist') || {}).value);
+  const lookback = parseInt(($('scanLookback') || {}).value) || 12;
+  const syms = [['btc', 'BTCUSDT'], ['eth', 'ETHUSDT'], ['sol', 'SOLUSDT'], ['xrp', 'XRPUSDT'],
+                ['doge', 'DOGEUSDT'], ['bnb', 'BNBUSDT'], ['gold', 'PAXGUSDT']];
+  const rows = await Promise.all(syms.map(async ([id, s]) => {
     try {
-      const cs = await fetchBinance(s, '1d');
-      const rsi = calcRSI(cs), piv = findPivots(cs), divs = findDivergences(cs, rsi, piv);
-      const recent = divs.filter(d => d.i >= cs.length - 12).pop();
+      const cs = await fetchBinance(s, tf);
+      const rsi = calcRSI(cs), macd = calcMACD(cs), piv = findPivots(cs);
+      const divs = findDivergences(cs, rsi, piv, macd)
+        .filter(d => divType === 'both' || d.kind === divType.toUpperCase());
+      const recent = divs.filter(d => d.confirmI >= cs.length - lookback).pop();
       const last = cs[cs.length - 1];
-      const ppd = (() => { let p = last.c / 360; const pw = Math.pow(10, Math.floor(Math.log10(p))); p = Math.max(1, Math.round(p / pw) * pw); while (last.c / p < 360) p /= 2; while (last.c / p > 3600) p *= 2; return p; })();
-      const refLon = geoLonC(planet, last.t);
-      let touch = false;
-      for (let i = cs.length - 5; i < cs.length; i++) {
-        const gp = gplPriceAt(planet, new Date(cs[i].t), ppd, last.c, refLon);
-        if (gp >= cs[i].l * 0.998 && gp <= cs[i].h * 1.002) touch = true;
+      const ppd = persistedPriceUnit(id, last.c);
+      let classHtml = '—';
+      if (recent) {
+        const atBar = cs[recent.confirmI];
+        const cls = classifyGplAt(atBar.c, atBar.t, planet, ppd, 'geo');
+        const within = !(maxDist > 0) || cls.distPct <= maxDist;
+        classHtml = (within ? '✓ ' : '') + cls.src + ' @ ' + fmtPrice(cls.p) +
+          ' (' + cls.distPct.toFixed(2) + '%)';
+      } else {
+        const sr = nearestAstroSR(last.c, last.t, { ppd, planets: [planet], aspects: [0, 60, 90, 120, 180], mirror: true });
+        const near = [sr.above, sr.below].filter(Boolean)
+          .sort((a, b) => Math.abs(a.p - last.c) - Math.abs(b.p - last.c))[0];
+        if (near) classHtml = near.src + ' @ ' + fmtPrice(near.p) +
+          ' (' + (Math.abs(near.p - last.c) / last.c * 100).toFixed(2) + '%)';
       }
       const rsiV = rsi[rsi.length - 1];
-      return `<tr><td>${s}</td><td>${fmtPrice(last.c)}</td><td>${rsiV != null ? rsiV.toFixed(1) : '—'}</td><td>${recent ? (recent.dir > 0 ? '<span class="up">' + t('bullDiv') + '</span>' : '<span class="down">' + t('bearDiv') + '</span>') + ' — ' + fmtDate(cs[recent.i].t) : t('noDiv')}</td><td>${touch ? '✓ ' + t('gplTouch') + ' (' + planetName(planet) + ')' : '—'}</td></tr>`;
-    } catch (e) { return `<tr><td>${s}</td><td colspan="4" class="down">${t('scanFail')}</td></tr>`; }
+      const label = marketLabel(id, 'binance', s);
+      return `<tr><td>${label}</td><td>${fmtPrice(last.c)}</td><td>${rsiV != null ? rsiV.toFixed(1) : '—'}</td><td>${recent ? (recent.dir > 0 ? '<span class="up">' + t('bullDiv') : '<span class="down">' + t('bearDiv')) + ' ' + recent.kind + '</span> — ' + t('confirmedAt') + ' ' + fmtDate(cs[recent.confirmI].t) : t('noDiv')}</td><td>${classHtml}</td></tr>`;
+    } catch (e) { return `<tr><td>${marketLabel(id, 'binance', s)}</td><td colspan="4" class="down">${t('scanFail')}</td></tr>`; }
   }));
-  $('scanOut').innerHTML = `<table><tr><th>${t('symbol')}</th><th>${t('priceCol')}</th><th>RSI</th><th>${t('result')}</th><th>GPL</th></tr>${rows.join('')}</table>`;
+  $('scanOut').innerHTML = `<table><tr><th>${t('symbol')}</th><th>${t('priceCol')}</th><th>RSI</th><th>${t('result')}</th><th>${t('gplClass')}</th></tr>${rows.join('')}</table>`;
 };
 /* Calculators */
 $('so9Btn').onclick = () => {
   const p = parseFloat($('so9Price').value);
   if (!p || p <= 0) { $('so9Out').innerHTML = '<p class="muted">' + t('needNumber') + '</p>'; return; }
-  $('so9Out').innerHTML = '<table><tr><th>' + t('angle') + '</th><th>▲</th><th>▼</th></tr>' +
-    so9Levels(p).map(l => `<tr><td>${l.ang}°</td><td class="up">${fmtPrice(l.up)}</td><td class="down">${fmtPrice(l.down)}</td></tr>`).join('') + '</table>';
+  const unit = so9UnitFor(p); // respects unit/angle settings (audit 6)
+  $('so9Out').innerHTML = '<p class="muted">Unit: ' + unit + '</p>' +
+    '<table><tr><th>' + t('angle') + '</th><th>▲</th><th>▼</th></tr>' +
+    so9Levels(p, unit, so9AnglesFor()).map(l => `<tr><td>${l.ang}°</td><td class="up">${fmtPrice(l.up)}</td><td class="down">${fmtPrice(l.down)}</td></tr>`).join('') +
+    so9NumberLevels(p, unit).map(l => `<tr><td>${l.n}</td><td class="up">${fmtPrice(l.up)}</td><td class="down">${fmtPrice(l.down)}</td></tr>`).join('') +
+    '</table>';
 };
 $('p2dBtn').onclick = () => {
   const p = parseFloat($('p2dPrice').value), sc = parseFloat($('p2dScale').value) || 360;
@@ -1398,26 +1888,32 @@ $('p2dBtn').onclick = () => {
 $('fanBtn').onclick = () => {
   const p = parseFloat($('fanP1').value), u = parseFloat($('fanUnit').value);
   if (!p || !u) { $('fanOut').innerHTML = '<p class="muted">' + t('needNumber') + '</p>'; return; }
-  const lines = [['8×1', 8], ['4×1', 4], ['2×1', 2], ['1×1', 1], ['1×2', 0.5], ['1×4', 0.25], ['1×8', 0.125]];
-  $('fanOut').innerHTML = '<table><tr><th>' + t('level') + '</th><th>' + t('angle') + '</th><th>@10</th><th>@50</th><th>@100</th></tr>' +
-    lines.map(([n, s]) => `<tr><td>${n}</td><td>${(Math.atan(s) * 180 / Math.PI).toFixed(1)}°</td><td>${fmtPrice(p + u * s * 10)}</td><td>${fmtPrice(p + u * s * 50)}</td><td>${fmtPrice(p + u * s * 100)}</td></tr>`).join('') + '</table>';
+  // Complete fan: 3x1/1x3 included, up AND down from the pivot (audit 15)
+  const lines = [['8×1', 8], ['4×1', 4], ['3×1', 3], ['2×1', 2], ['1×1', 1], ['1×2', 0.5], ['1×3', 1 / 3], ['1×4', 0.25], ['1×8', 0.125]];
+  $('fanOut').innerHTML = '<table><tr><th>' + t('level') + '</th><th>' + t('angle') + '</th><th>▲@10</th><th>▲@50</th><th>▲@100</th><th>▼@10</th><th>▼@50</th><th>▼@100</th></tr>' +
+    lines.map(([n, s]) => `<tr><td>${n}</td><td>${(Math.atan(s) * 180 / Math.PI).toFixed(1)}°</td>` +
+      [10, 50, 100].map(b => `<td class="up">${fmtPrice(p + u * s * b)}</td>`).join('') +
+      [10, 50, 100].map(b => `<td class="down">${fmtPrice(p - u * s * b)}</td>`).join('') + '</tr>').join('') + '</table>';
 };
 $('cycBtn').onclick = () => {
   const pl = $('cycPlanet').value, deg = parseFloat($('cycDeg').value);
   if (isNaN(deg)) { $('cycOut').innerHTML = '<p class="muted">' + t('needNumber') + '</p>'; return; }
-  const allCross = findCrossings(deg, new Date(), 900);
+  // All planets searched; slow outer planets may honestly have no crossing
+  // inside 900 days — then other planets' crossings are shown, labelled.
+  const allCross = findCrossings(rev(deg), new Date(), 900);
   const hits = allCross.filter(c => c.planet === pl);
   const all = hits.length ? hits : allCross;
   $('cycOut').innerHTML = (hits.length ? '' : '<p class="muted">' + t('cycOther') + '</p>') +
     '<table><tr><th>' + t('date') + '</th><th>' + t('body') + '</th></tr>' +
-    all.slice(0, 10).map(c => `<tr><td>${fmtDate(c.date.getTime())}</td><td>${planetName(c.planet)}</td></tr>`).join('') + '</table>';
+    all.slice(0, 12).map(c => `<tr><td>${fmtDate(c.date.getTime())}</td><td>${planetName(c.planet)}</td></tr>`).join('') + '</table>';
 };
 $('fibBtn').onclick = () => {
-  const lo = parseFloat($('fibLow').value), hi = parseFloat($('fibHigh').value);
-  if (!lo || !hi || lo === hi) { $('fibOut').innerHTML = '<p class="muted">' + t('needNumber') + '</p>'; return; }
-  const a = Math.min(lo, hi), b = Math.max(lo, hi);
+  const loIn = parseFloat($('fibLow').value), hiIn = parseFloat($('fibHigh').value);
+  if (!loIn || !hiIn || loIn === hiIn) { $('fibOut').innerHTML = '<p class="muted">' + t('needNumber') + '</p>'; return; }
+  const dir = ($('fibDir') || {}).value === 'down' ? -1 : 1;
+  const a = Math.min(loIn, hiIn), b = Math.max(loIn, hiIn);
   $('fibOut').innerHTML = '<table><tr><th>' + t('level') + '</th><th>' + t('priceCol') + '</th></tr>' +
-    [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.618].map(f => `<tr><td>${(f * 100).toFixed(1)}%</td><td>${fmtPrice(a + (b - a) * f)}</td></tr>`).join('') + '</table>';
+    fibLevels(a, b, dir).map(l => `<tr><td>${(l.f * 100).toFixed(1)}%${l.kind === 'ext' ? ' ext' : ''}</td><td>${fmtPrice(l.p)}</td></tr>`).join('') + '</table>';
 };
 /* Backtest (price-time squaring) */
 function fillPivotSelect() {
@@ -1432,7 +1928,7 @@ $('btBtn').onclick = () => {
   if (!p) { $('btOut').textContent = t('noData'); return; }
   const ppd = pricePerDegree('auto');
   const deg = rev(p.price / ppd);
-  const crossings = findCrossings(deg, new Date(STATE.candles[p.i].t), 730);
+  const crossings = findCrossings(deg, new Date(STATE.candles[p.i].t), 730, ['Sun', 'Mars', 'Jupiter', 'Saturn', 'Mercury', 'Venus']);
   let hits = 0; const rows = []; const future = [];
   for (const cr of crossings) {
     const idx = STATE.candles.findIndex(c => Math.abs(c.t - cr.date.getTime()) < 1.5 * daysPerBar() * 86400000);
@@ -1445,84 +1941,232 @@ $('btBtn').onclick = () => {
   $('btOut').innerHTML = `<p>${t('btResult')}: <b>${hits}/${rows.length}</b> — ${deg.toFixed(1)}°</p>` +
     (rows.length ? `<table><tr><th>${t('date')}</th><th>${t('body')}</th><th>✓</th></tr>${rows.join('')}</table>` : '') + futHtml;
 };
-/* ================= Signals engine (differentiator) — runs in the background;
-   its only visible output is the Buy/Sell markers drawn on the chart. ================= */
+/* ================= Signals engine — NO LOOKAHEAD (audit 1) =================
+   Every component is dated at the first bar where it is KNOWABLE:
+   - SMC break at its break bar (pivot already confirmed), OB/FVG only
+     after their knownI bar;
+   - divergence at its confirmation bar (pivot + strength), MACD primary;
+   - Sq9 levels from the last pivot CONFIRMED by that bar, unit from that
+     pivot's price (never the final pivot/price applied backwards);
+   - GPL touch only counts after a COMPLETED Monday-week close beyond the
+     line, and the marker sits at the confirmation bar — never at the
+     touch bar with a future weekly close smuggled in;
+   - ppd per bar = autoPriceUnit(that bar's close): the scale knowable then.
+   The in-app backtest walks this same function over truncated windows, so
+   markers and backtest are consistent by construction. */
 function computeSignals() {
   const cs = STATE.candles; if (!cs.length || !STATE.smc) return [];
-  const ppd = pricePerDegree('auto');
-  const last = cs[cs.length - 1];
-  const planets = ['Mars', 'Jupiter', 'Saturn'];
-  const refLons = {}; for (const pl of planets) refLons[pl] = geoLongitude(pl, new Date(last.t));
-  const pivPrice = STATE.pivots.length ? STATE.pivots[STATE.pivots.length - 1].price : last.c;
-  const so9 = so9Levels(pivPrice);
-  const out = [];
+  const settings = (typeof gplSettings === 'function' && document.getElementById('gplPlanet'))
+    ? gplSettings() : { system: 'geo', mirror: false, aspects: [0, 90], planets: ['Mars', 'Jupiter', 'Saturn'] };
+  const planets = settings.planets && settings.planets.length ? settings.planets : ['Mars', 'Jupiter', 'Saturn'];
+  const fams = gplFamilies(settings.aspects && settings.aspects.length ? settings.aspects : [0], !!settings.mirror);
   const from = Math.max(10, cs.length - 150);
-  for (let i = from; i < cs.length; i++) {
-    let score = 0; const comps = [];
-    for (const ev of STATE.smc.events) if (ev.i === i) { score += 2 * ev.dir; comps.push(ev.kind + (ev.dir > 0 ? ' ↑' : ' ↓')); }
-    for (const ob of STATE.smc.obs) if (ob.i < i && i - ob.i <= 40 && cs[i].l <= ob.top && cs[i].h >= ob.bot) { score += 1 * ob.dir; comps.push('OB'); break; }
-    for (const f of STATE.smc.fvgs) if (f.i < i && i - f.i <= 40 && cs[i].l <= f.top && cs[i].h >= f.bot) { score += 1 * f.dir; comps.push('FVG'); break; }
-    for (const dv of STATE.divergences) if (Math.abs(dv.i - i) <= 2) { score += 2 * dv.dir; comps.push('RSI Div'); }
-    /* --- Planetary-line component — CHANNEL RULES APPLIED (research/CHANNEL_METHODS.md §2-د + §1.4):
-       (1) WEEKLY-CLOSE CONFIRMATION: a planetary-line touch counts ONLY if the weekly close confirms —
-           it closes beyond the line in the signal's direction («الإغلاق الأسبوعي هو الحكم»).
-           Source: «شرح استراتيجية الفيبوناتشي علي الفريم الاسبوعي» (KeYTB628Pmk).
-       (2) TWO WEEKLY CLOSES beyond a major planetary line = confirmed breakout toward the next line
-           → stronger component. Sources: «كورس التحليل الرقمي والزمني | الدرس الرابع» (K-mPYQHi5us),
-           «شرح الشكل الرباعي والخماسي والسداسي» (2OILWSBbb0U).
-       (3) REPEATED-TOUCH RULE: a re-touch of the same line after a small bounce raises breakout odds
-           → extra weight when this bar re-touches a line already touched within the previous 40 bars.
-           Source: KeYTB628Pmk (same video as rule 1). */
-    for (const pl of planets) {
-      const gp = gplPriceAt(pl, new Date(cs[i].t), ppd, last.c, refLons[pl]);
-      if (!(gp >= cs[i].l * 0.997 && gp <= cs[i].h * 1.003)) continue;
-      const dirS = cs[i].c >= cs[i].o ? 1 : -1;
-      let gplScore = 1.5, gplTag = 'GPL ' + planetName(pl);
-      const wk = STATE.weekly[STATE.barWeek[i]];
-      if (wk) {
-        const lineAtWkEnd = gplPriceAt(pl, new Date(cs[wk.endIdx].t), ppd, last.c, refLons[pl]);
-        const beyond = dirS > 0 ? wk.close > lineAtWkEnd : wk.close < lineAtWkEnd;
-        if (!beyond) continue; // rule (1): weekly close does not confirm → component withheld; try next planet
-        gplTag += ' ✓W';
-        const pw = STATE.weekly[STATE.barWeek[i] - 1];
-        if (pw) {
-          const linePrev = gplPriceAt(pl, new Date(cs[pw.endIdx].t), ppd, last.c, refLons[pl]);
-          if (dirS > 0 ? pw.close > linePrev : pw.close < linePrev) { gplScore = 2.5; gplTag += '✓'; } // rule (2)
-        }
+  const acc = new Map(); // markerIdx -> {score, comps}
+  const add = (i, score, comp) => {
+    if (i < from || i >= cs.length) return;
+    let a = acc.get(i); if (!a) { a = { score: 0, comps: [] }; acc.set(i, a); }
+    a.score += score; a.comps.push(comp);
+  };
+  // SMC events / zones indexed by bar (no per-bar scans of full lists)
+  for (const ev of STATE.smc.events) add(ev.i, 2 * ev.dir, ev.kind + (ev.dir > 0 ? ' ↑' : ' ↓'));
+  const zoneAt = (zones, tag) => {
+    const seen = new Set();
+    for (const z of zones) {
+      const known = z.knownI != null ? z.knownI : z.i;
+      for (let i = Math.max(from, known + 1); i < Math.min(cs.length, known + 41); i++) {
+        if (seen.has(i)) continue;
+        if (cs[i].l <= z.top && cs[i].h >= z.bot) { add(i, 1 * z.dir, tag); seen.add(i); }
       }
-      let repeats = 0; // rule (3)
-      for (let j = Math.max(0, i - 40); j < i; j++) {
-        const gj = gplPriceAt(pl, new Date(cs[j].t), ppd, last.c, refLons[pl]);
-        if (gj >= cs[j].l * 0.997 && gj <= cs[j].h * 1.003) repeats++;
-      }
-      if (repeats > 0) { gplScore += 1; gplTag += ' ×' + (repeats + 1); }
-      score += gplScore * dirS; comps.push(gplTag);
-      break;
     }
-    for (const lv of so9) {
-      if ((cs[i].l <= lv.up && cs[i].h >= lv.up) || (cs[i].l <= lv.down && cs[i].h >= lv.down)) { score += 1 * (cs[i].c >= cs[i].o ? 1 : -1); comps.push('Sq9'); break; }
-    }
-    if (Math.abs(score) >= 3) out.push({ i, dir: Math.sign(score), score: Math.abs(score), comps });
+  };
+  zoneAt(STATE.smc.obs, 'OB'); zoneAt(STATE.smc.fvgs, 'FVG');
+  // Divergence at confirmation bar; MACD primary, RSI confirms at half weight
+  const divByBar = new Map();
+  for (const dv of STATE.divergences) {
+    const k = dv.confirmI + ':' + dv.dir;
+    if (!divByBar.has(k)) divByBar.set(k, []);
+    divByBar.get(k).push(dv);
   }
+  for (const list of divByBar.values()) {
+    const macd = list.find(d => d.kind === 'MACD'), rsiD = list.find(d => d.kind === 'RSI');
+    const dv = macd || rsiD;
+    let w = macd ? 2.5 : 1.5;
+    if (macd && rsiD) w += 0.5;
+    add(dv.confirmI, w * dv.dir, (macd ? 'MACD Div' : 'RSI Div') + (macd && rsiD ? '+RSI' : ''));
+  }
+  // Sq9 from last confirmed pivot at each bar
+  const sq9UnitSel = document.getElementById('so9Unit');
+  const sq9Manual = sq9UnitSel && sq9UnitSel.value === 'custom'
+    ? parseFloat((document.getElementById('so9UnitCustom') || {}).value)
+    : (sq9UnitSel && sq9UnitSel.value !== 'auto' ? parseFloat(sq9UnitSel.value) : null);
+  const sq9Angles = (typeof so9AnglesFor === 'function') ? so9AnglesFor() : [90, 180, 270, 360];
+  let pivPtr = -1, sq9Cache = null, sq9CachePivotI = -1;
+  for (let i = from; i < cs.length; i++) {
+    while (pivPtr + 1 < STATE.pivots.length &&
+           (STATE.pivots[pivPtr + 1].confirmI != null ? STATE.pivots[pivPtr + 1].confirmI : STATE.pivots[pivPtr + 1].i + 3) <= i)
+      pivPtr++;
+    if (pivPtr < 0) continue;
+    const pv = STATE.pivots[pivPtr];
+    if (sq9CachePivotI !== pv.i) {
+      sq9CachePivotI = pv.i;
+      sq9Cache = so9Levels(pv.price, sq9Manual > 0 ? sq9Manual : autoPriceUnit(pv.price), sq9Angles);
+    }
+    for (const lv of sq9Cache) {
+      if ((cs[i].l <= lv.up && cs[i].h >= lv.up) || (lv.down != null && cs[i].l <= lv.down && cs[i].h >= lv.down)) {
+        add(i, 1 * (cs[i].c >= cs[i].o ? 1 : -1), 'Sq9 ' + lv.ang + '°'); break;
+      }
+    }
+  }
+  /* GPL touches with completed-week confirmation. Touch arrays per
+     planet+family with prefix sums for the repeated-touch rule. */
+  const touchFrom = Math.max(0, from - 40);
+  for (const planet of planets) {
+    const lons = new Float64Array(cs.length - touchFrom);
+    for (let i = touchFrom; i < cs.length; i++) lons[i - touchFrom] = planetLon(planet, cs[i].t, settings.system);
+    for (const fam of fams) {
+      const touch = new Uint8Array(cs.length - touchFrom);
+      for (let i = touchFrom; i < cs.length; i++) {
+        const ppdI = autoPriceUnit(cs[i].c);
+        const gp = gplLinePrice(fam, lons[i - touchFrom], ppdI, cs[i].c, 0);
+        if (gp >= cs[i].l * 0.997 && gp <= cs[i].h * 1.003) touch[i - touchFrom] = 1;
+      }
+      const prefix = new Int32Array(touch.length + 1);
+      for (let i = 0; i < touch.length; i++) prefix[i + 1] = prefix[i] + touch[i];
+      for (let i = from; i < cs.length; i++) {
+        if (!touch[i - touchFrom]) continue;
+        const wk = STATE.weekly[STATE.barWeek[i]];
+        if (!wk || !wk.complete || wk.confirmIdx == null) continue; // incomplete week confirms nothing
+        const dirS = cs[i].c >= cs[i].o ? 1 : -1;
+        const lineAt = (barIdx, ref) => gplLinePrice(fam,
+          planetLon(planet, cs[barIdx].t, settings.system),
+          autoPriceUnit(cs[barIdx].c), ref, 0);
+        const beyond = dirS > 0 ? wk.close > lineAt(wk.endIdx, cs[i].c)
+                                : wk.close < lineAt(wk.endIdx, cs[i].c);
+        if (!beyond) continue;
+        let score = 1.5, tag = 'GPL ' + planetName(planet) + ' ' + fam.label + ' ✓W';
+        const pw = STATE.weekly[STATE.barWeek[i] - 1];
+        if (pw && pw.complete) {
+          const prevBeyond = dirS > 0 ? pw.close > lineAt(pw.endIdx, cs[i].c)
+                                      : pw.close < lineAt(pw.endIdx, cs[i].c);
+          if (prevBeyond) { score = 2.5; tag += '✓'; } // two weekly closes beyond
+        }
+        const repeats = prefix[i - touchFrom] - prefix[Math.max(0, i - 40 - touchFrom)];
+        if (repeats > 0) { score += 1; tag += ' ×' + (repeats + 1); } // repeated touch
+        add(wk.confirmIdx, score * dirS, tag); // marker at CONFIRMATION bar
+      }
+    }
+  }
+  const out = [];
+  for (const [i, a] of [...acc.entries()].sort((x, y) => x[0] - y[0]))
+    if (Math.abs(a.score) >= 3) out.push({ i, dir: Math.sign(a.score), score: Math.abs(a.score), comps: a.comps });
   return out.slice(-20);
 }
-/* ================= AI analyst (rule-based) ================= */
+/* ================= Active-tools reading (audit 13) =================
+   Brief and the text report READ the tools the user actually switched on:
+   GPL nearest astro S/R naming planet+aspect, Sq9 levels, Gann Square
+   position/dates, fan line nearest price, Fib, SMC, signals, PTS, natal. */
+function activeToolsSummary() {
+  const cs = STATE.candles; if (!cs.length) return [];
+  const last = cs[cs.length - 1];
+  const A = getAnchors() || {};
+  const on = id => { const e = $(id); return !!(e && e.checked); };
+  const lines = [];
+  if (on('tGPL')) {
+    const s = gplSettings();
+    const sr = nearestAstroSR(last.c, last.t, { ppd: s.ppd, system: s.system, planets: s.planets, aspects: s.aspects, mirror: s.mirror });
+    lines.push('GPL (' + s.planets.map(planetName).join('+') + ', unit ' + s.ppd + '): ' +
+      (sr.below ? t('nearestBelow') + ' ' + fmtPrice(sr.below.p) + ' (' + sr.below.src + ')' : '') +
+      (sr.above && sr.below ? ' • ' : '') +
+      (sr.above ? t('nearestAbove') + ' ' + fmtPrice(sr.above.p) + ' (' + sr.above.src + ')' : ''));
+  }
+  if (on('tSO9') && A.so9) {
+    const unit = so9UnitFor(A.so9.price);
+    const levels = [];
+    for (const lv of so9Levels(A.so9.price, unit, so9AnglesFor())) {
+      levels.push({ p: lv.up, src: 'Sq9 ' + lv.ang + '°' });
+      if (lv.down != null) levels.push({ p: lv.down, src: 'Sq9 ' + lv.ang + '°' });
+    }
+    for (const lv of so9NumberLevels(A.so9.price, unit)) {
+      levels.push({ p: lv.up, src: 'Sq9 ' + lv.n });
+      if (lv.down != null) levels.push({ p: lv.down, src: 'Sq9 ' + lv.n });
+    }
+    const above = levels.filter(l => l.p > last.c).sort((a, b) => a.p - b.p)[0];
+    const below = levels.filter(l => l.p < last.c).sort((a, b) => b.p - a.p)[0];
+    lines.push('Sq9 @ ' + fmtPrice(A.so9.price) + ' (unit ' + unit + '): ' +
+      (below ? fmtPrice(below.p) + ' (' + below.src + ')' : '—') + ' ← ' + fmtPrice(last.c) + ' → ' +
+      (above ? fmtPrice(above.p) + ' (' + above.src + ')' : '—'));
+  }
+  if (on('tGSq') && A.gsq) {
+    const N = ($('gsqN') || {}).value === 'custom' ? (parseInt(($('gsqCustomN') || {}).value) || 144)
+      : parseInt(($('gsqN') || {}).value || '144');
+    const unit = ($('gsqUnit') || {}).value === 'auto'
+      ? ((A.gsq.unitByN && A.gsq.unitByN[N]) || squareUnit(cs, N, A.gsq.price))
+      : parseFloat(($('gsqUnit') || {}).value);
+    const dirS = A.gsq.type === 'L' ? 1 : -1;
+    const centre = A.gsq.price + dirS * N * unit / 2;
+    const barMs = TF_MS[STATE.tf] || 86400000;
+    lines.push(t('autoSquare') + ' ' + N + '×' + unit + ' @ ' + fmtPrice(A.gsq.price) + ': ' +
+      t('autoCenter') + ' ' + fmtPrice(centre) + ' (' + fmtDate(A.gsq.t + N / 2 * barMs) + '), ' +
+      t('autoEnd') + ' ' + fmtDate(A.gsq.t + N * barMs) + ', ' +
+      ((dirS > 0 ? last.c > centre : last.c < centre) ? t('cfGannCentreOk') : t('cfGannCentreNo')));
+  }
+  if ((on('tFan') || on('tAstroFan')) && A.fan) {
+    const anchorI = idxAtTime(cs, A.fan.t);
+    const dir = A.fan.type === 'L' ? 1 : -1;
+    const unit = A.fan.dynUnit || atr(cs);
+    const bars = Math.max(0, cs.length - 1 - anchorI);
+    const names = [[0.125, '1×8'], [0.25, '1×4'], [1 / 3, '1×3'], [0.5, '1×2'], [1, '1×1'], [2, '2×1'], [3, '3×1'], [4, '4×1'], [8, '8×1']];
+    const near = names.map(([r, n]) => ({ n, p: A.fan.price + dir * unit * r * bars }))
+      .sort((a, b) => Math.abs(a.p - last.c) - Math.abs(b.p - last.c))[0];
+    lines.push('Fan @ ' + fmtPrice(A.fan.price) + ' (dynamic 1×1=' + fmtPrice(unit) + '): nearest ' +
+      near.n + ' @ ' + fmtPrice(near.p));
+  }
+  if (on('tFib') && A.fib) {
+    const near = fibLevels(A.fib.lo.price, A.fib.hi.price, A.fib.dir)
+      .sort((a, b) => Math.abs(a.p - last.c) - Math.abs(b.p - last.c))[0];
+    if (near) lines.push('Fib ' + (A.fib.dir >= 0 ? '▲' : '▼') + ': nearest ' +
+      (near.f * 100).toFixed(1) + '% @ ' + fmtPrice(near.p));
+  }
+  if (on('tSMC') && STATE.smc) {
+    const ev = STATE.smc.events[STATE.smc.events.length - 1];
+    lines.push('SMC: ' + (STATE.smc.trend > 0 ? t('smcTrendUp') : STATE.smc.trend < 0 ? t('smcTrendDown') : t('smcTrendRange')) +
+      (ev ? ' • ' + ev.kind + ' ' + fmtDate(cs[ev.i].t) : ''));
+  }
+  if (on('tSignals')) {
+    const sig = STATE.signals[STATE.signals.length - 1];
+    lines.push(t('tSignals') + ': ' + (sig
+      ? (sig.dir > 0 ? t('buySig') : t('sellSig')) + ' ' + sig.score.toFixed(1) + ' (' + sig.comps.join(' + ') + ') — ' + fmtDate(cs[sig.i].t)
+      : t('autoNoSig')));
+  }
+  if (on('tSquare') && STATE.lastCrossings && STATE.lastCrossings.length) {
+    const next = STATE.lastCrossings.filter(c => c.date.getTime() >= last.t).slice(0, 3);
+    if (next.length) lines.push(t('sqInfo') + ': ' +
+      next.map(c => planetName(c.planet) + ' ' + fmtDate(c.date.getTime())).join(' • '));
+  }
+  if (on('tNatal') && paintOverlays._natalLines && paintOverlays._natalLines.length)
+    lines.push(t('natalInfo') + ': ' + paintOverlays._natalLines.slice(0, 4).join('؛ '));
+  return lines;
+}
+/* ================= Text report of active tools (rule-based) ================= */
 $('aiBtn').onclick = () => {
   const cs = STATE.candles; if (!cs.length) { $('aiOut').textContent = t('noData'); return; }
   const lines = [t('aiHead')];
-  const last = cs[cs.length - 1];
-  const trend = STATE.smc.trend;
+  const trend = STATE.smc ? STATE.smc.trend : 0;
   lines.push('• ' + t('trend') + ': ' + (trend > 0 ? t('smcTrendUp') : trend < 0 ? t('smcTrendDown') : t('smcTrendRange')));
   const rsiV = STATE.rsi[STATE.rsi.length - 1];
-  if (rsiV) lines.push('• ' + t('rsiNow') + ': ' + rsiV.toFixed(1));
-  const dv = STATE.divergences[STATE.divergences.length - 1];
-  if (dv && dv.i >= cs.length - 15) lines.push('• ' + (dv.dir > 0 ? t('bullDiv') : t('bearDiv')) + ' — ' + fmtDate(cs[dv.i].t));
+  if (rsiV != null) lines.push('• ' + t('rsiNow') + ': ' + rsiV.toFixed(1));
+  const dv = [...STATE.divergences].reverse().find(d => d.kind === 'MACD') || STATE.divergences[STATE.divergences.length - 1];
+  if (dv && dv.confirmI >= cs.length - 15)
+    lines.push('• ' + (dv.dir > 0 ? t('bullDiv') : t('bearDiv')) + ' ' + dv.kind + ' — ' +
+      t('confirmedAt') + ' ' + fmtDate(cs[dv.confirmI].t));
   const ph = moonPhase(new Date());
   lines.push('• ' + t('moonPhases')[moonPhaseKey(ph.elong)] + ' (' + (ph.illum * 100).toFixed(0) + '%)');
   const rets = BODIES.filter(b => isRetrograde(b, new Date()));
   if (rets.length) lines.push('• ' + t('activeRetro') + ': ' + rets.map(planetName).join('، '));
-  const ev = STATE.smc.events[STATE.smc.events.length - 1];
-  if (ev) lines.push('• SMC: ' + ev.kind + ' — ' + fmtDate(cs[ev.i].t));
+  const toolLines = activeToolsSummary();
+  lines.push('• ' + t('activeTools') + ':');
+  if (toolLines.length) for (const l of toolLines) lines.push('  - ' + l);
+  else lines.push('  - ' + t('noActiveTools'));
   $('aiOut').textContent = lines.join('\n');
 };
 /* ================= Daily brief ================= */
@@ -1540,14 +2184,26 @@ function buildBrief() {
   for (const e of evs.slice(0, 8)) lines.push('  - ' + fmtDate(e.date.getTime()) + ' — ' + eventLabel(e));
   if (STATE.candles.length) {
     const last = STATE.candles[STATE.candles.length - 1];
-    const trend = STATE.smc.trend;
+    const trend = STATE.smc ? STATE.smc.trend : 0;
     lines.push('', '📈 ' + t('marketState') + ' (' + STATE.symbol + ' • ' + STATE.source + '):');
     lines.push('  ' + t('lastClose') + ': ' + fmtPrice(last.c));
     lines.push('  ' + t('trend') + ': ' + (trend > 0 ? t('smcTrendUp') : trend < 0 ? t('smcTrendDown') : t('smcTrendRange')));
     const rsiV = STATE.rsi[STATE.rsi.length - 1];
-    if (rsiV) lines.push('  ' + t('rsiNow') + ': ' + rsiV.toFixed(1));
-    const dv = STATE.divergences[STATE.divergences.length - 1];
-    if (dv && dv.i >= STATE.candles.length - 15) lines.push('  ' + (dv.dir > 0 ? t('bullDiv') : t('bearDiv')) + ' — ' + fmtDate(STATE.candles[dv.i].t));
+    if (rsiV != null) lines.push('  ' + t('rsiNow') + ': ' + rsiV.toFixed(1));
+    const dv = [...STATE.divergences].reverse().find(d => d.kind === 'MACD') || STATE.divergences[STATE.divergences.length - 1];
+    if (dv && dv.confirmI >= STATE.candles.length - 15)
+      lines.push('  ' + (dv.dir > 0 ? t('bullDiv') : t('bearDiv')) + ' ' + dv.kind + ' — ' +
+        t('confirmedAt') + ' ' + fmtDate(STATE.candles[dv.confirmI].t));
+    // Nearest astro S/R always in the brief (reference Daily Report core)
+    const sr = nearestAstroSR(last.c, last.t, {});
+    if (sr.below || sr.above) lines.push('  ' + t('astroSR') + ': ' +
+      (sr.below ? fmtPrice(sr.below.p) + ' (' + sr.below.src + ')' : '—') + ' ← ' + fmtPrice(last.c) + ' → ' +
+      (sr.above ? fmtPrice(sr.above.p) + ' (' + sr.above.src + ')' : '—'));
+    const toolLines = activeToolsSummary();
+    if (toolLines.length) {
+      lines.push('  ' + t('activeTools') + ':');
+      for (const l of toolLines) lines.push('    - ' + l);
+    }
   }
   lines.push('', '— ' + t('briefEdu'));
   return lines.join('\n');
@@ -1567,7 +2223,7 @@ $('briefCopy').onclick = async () => {
   if (ok) { $('briefCopy').textContent = t('copied'); setTimeout(() => $('briefCopy').textContent = t('briefCopy'), 1500); }
 };
 /* ================= Alerts ================= */
-function saveAlerts() { localStorage.setItem('gannAlerts', JSON.stringify(STATE.alerts)); }
+function saveAlerts() { safeSet('gannAlerts', JSON.stringify(STATE.alerts)); }
 function renderAlerts() {
   $('alertList').innerHTML = STATE.alerts.length
     ? '<table>' + STATE.alerts.map((a, k) => `<tr><td>${t({ aspect: 'atAspect', retro: 'atRetro', moon: 'atMoon', div: 'atDiv' }[a.type])}</td><td>${a.planet ? planetName(a.planet) : ''}</td><td><button class="btn" onclick="delAlert(${k})">${t('delete')}</button></td></tr>`).join('') + '</table>'
@@ -1587,7 +2243,8 @@ function fireAlert(msg) {
 setInterval(() => {
   const now = new Date(); const dayKey = fmtDate(now.getTime());
   for (const a of STATE.alerts) {
-    for (const k of Object.keys(a.fired || {})) if (k < fmtDate(now.getTime() - 7 * 86400000)) delete a.fired[k];
+    if (!a.fired || typeof a.fired !== 'object') a.fired = {};
+    for (const k of Object.keys(a.fired)) if (k < fmtDate(now.getTime() - 7 * 86400000)) delete a.fired[k];
     if (a.fired[dayKey]) continue;
     let hit = null;
     if (a.type === 'moon') { const ph = moonPhase(now); if (ph.elong < 6 || ph.elong > 354 || Math.abs(ph.elong - 180) < 6) hit = t('moonPhases')[moonPhaseKey(ph.elong)]; }
@@ -1600,48 +2257,55 @@ setInterval(() => {
     }
     if (a.type === 'div' && STATE.candles.length) {
       const dv = STATE.divergences[STATE.divergences.length - 1];
-      if (dv && dv.i >= STATE.candles.length - 3) hit = (dv.dir > 0 ? t('bullDiv') : t('bearDiv')) + ' — ' + STATE.symbol;
+      if (dv && dv.confirmI >= STATE.candles.length - 3) hit = (dv.dir > 0 ? t('bullDiv') : t('bearDiv')) + ' ' + dv.kind + ' — ' + STATE.symbol;
     }
     if (hit) { a.fired[dayKey] = true; saveAlerts(); fireAlert(hit); }
   }
 }, 60000);
-/* ================= Auto-Analysis mode (Khaled's request 2026-12-10) =================
-   One toggle: the platform analyzes the current chart by itself and draws the
-   full Gann cycle — main pivot, Gann Square (channel N rules), GPL, fan,
-   Square of 9, Fibonacci, SMC, Buy/Sell confluence (channel signal rules:
-   weekly-close confirmation + repeated touch, see computeSignals).
-   Rule-based and educational; no profit promises. Manual drawings untouched. */
-const AUTO = { on: false, saved: null, key: '', mode: 'high' };
-try { const m = localStorage.getItem('gannDecisionMode'); if (m === 'high' || m === 'rr') AUTO.mode = m; } catch (e) {}
-/* Two honestly-labelled decision modes, switchable in the panel.
-   Mode A «نسبة نجاح عالية» (v6 config, dev/optimize.js): daily,
-   strength>=75, Gann+SMC+Classic agree, target 0.4R, stop 3xATR14,
-   max hold 60 bars, fees 0.1%/side. IS 77.6% +0.078R (259) |
-   OOS 72.8% +0.028R (217).
-   Mode B «ربح 2:1» (v7 config, dev/search_2r_creative.js filter
-   cciTrend+donchianBreak+trend): daily, strength>=85, CCI(20) beyond
-   ±100, Donchian prior-20 breakout, SMC trend aligned, target 2R,
-   stop 3xATR14, time stop 20 bars, fees 0.1%/side.
-   IS 65.43% +0.595R (81) | OOS 57.53% +0.336R (73).
-   Both tuned/selected on first 60% of 3000-bar series, validated on
-   the untouched last 40%. Default: Mode A (Khaled's >70% minimum). */
-const AUTO_MODES = {
-  high: { thr: 75, targetR: 0.4, stopATR: 3, timeStop: 60, fee: 0.002, tf: '1d' },
-  rr: { thr: 85, targetR: 2, stopATR: 3, timeStop: 20, fee: 0.002, tf: '1d' },
+/* ================= Unified Auto Decision (Khaled 2026-12-11) =================
+   Works on EVERY timeframe he chooses — never forced to daily. Per-TF
+   configs are EXACTLY the backtested picks (dev/BACKTEST_PER_TF.md):
+   confluenceDecision()+decisionFeatures() on the 400-bar window, entry at
+   decision close, stop=stopATR×ATR14, target=targetR×risk, time-stop bars,
+   fees 0.1%/side, OOS = last 40% per symbol (BTC/ETH/SOL/PAXG pooled).
+   1m/5m/15m: NO profitable >=2R config after fees in ~57.6k configs/TF —
+   decision is always Wait with the honest note, never a faked config.
+   30s/3m/30m: untested — also Wait, no borrowed numbers. */
+const AUTO = { on: false, saved: null, key: '', decision: null, btKey: '', btHtml: '',
+               appliedKey: '', frameKey: '', userUnchecked: new Set(), busy: false, pendingRun: false };
+const DECISION_TF_CONFIG = {
+  '30s': { tradeable: false, tested: false },
+  '1m':  { tradeable: false, tested: true },
+  '3m':  { tradeable: false, tested: false },
+  '5m':  { tradeable: false, tested: true },
+  '15m': { tradeable: false, tested: true },
+  '30m': { tradeable: false, tested: false },
+  '1h': { thr: 75, filters: ['cciTrend', 'donchianBreak', 'elliott', 'trend'],
+          targetR: 3, stopATR: 6, timeStop: 80, fee: 0.002,
+          validation: { trades: 338, win: 42.6, expR: 0.086 } },
+  '4h': { thr: 55, filters: ['agree5', 'donchianBreak'],
+          targetR: 2.5, stopATR: 3, timeStop: 80, fee: 0.002,
+          validation: { trades: 107, win: 44.9, expR: 0.269 } },
+  '1d': { thr: 95, filters: ['agree4', 'cciTrend', 'donchianBreak'],
+          targetR: 3, stopATR: 3, timeStop: 80, fee: 0.002,
+          validation: { trades: 44, win: 54.5, expR: 0.715 } },
+  '1w': { thr: 75, filters: ['classic'],
+          targetR: 2.5, stopATR: 1, timeStop: 20, fee: 0.002, lowConfidence: true,
+          validation: { trades: 62, win: 43.6, expR: 0.335 } },
 };
-let AUTO_PARAMS = AUTO_MODES[AUTO.mode];
-function setDecisionMode(mode) {
-  if (!AUTO_MODES[mode] || mode === AUTO.mode) return;
-  AUTO.mode = mode;
-  AUTO_PARAMS = AUTO_MODES[mode];
-  AUTO.btKey = ''; AUTO.btHtml = '';
-  try { localStorage.setItem('gannDecisionMode', mode); } catch (e) {}
-  if (AUTO.on) runAutoAnalysis(); // recomputes decision, arrows, panel, backtest
+function decisionConfigFor(tf) {
+  const cfg = DECISION_TF_CONFIG[tf];
+  if (!cfg || cfg.tradeable === false)
+    return { tradeable: false, tested: !!(cfg && cfg.tested), thr: null,
+             filters: [], targetR: null, stopATR: null, timeStop: null,
+             fee: 0.002, validation: null, lowConfidence: false };
+  const out = Object.assign({ tradeable: true, tested: true }, cfg);
+  out.targetR = Math.max(2, out.targetR || 2); // 2:1 floor, always
+  return out;
 }
-/* Feature definitions copied 1:1 from dev/search_2r_creative.js so the
-   live decision is the backtested decision: CCI(20) on typical price,
-   Donchian high/low of the prior 20 bars (excluding decision bar),
-   SMC trend from analyzeSMC on the same 400-bar window used in extraction. */
+let AUTO_PARAMS = decisionConfigFor(STATE.tf || '1d');
+/* Feature definitions: CCI(20) on typical price, Donchian prior-20
+   breakout (excluding decision bar), SMC trend alignment. */
 function decisionFeatures(cs, dir) {
   const i = cs.length - 1, c = cs[i];
   let cci = null;
@@ -1666,30 +2330,45 @@ function decisionFeatures(cs, dir) {
     trend: smcTrend === dir,
   };
 }
-function decisionTradeable(d) {
-  if (!d || d.dir === 0 || STATE.tf !== AUTO_PARAMS.tf || d.strength < AUTO_PARAMS.thr) return false;
-  if (AUTO.mode === 'high') {
-    const need = [t('cfGann'), 'SMC', t('cfClassic')];
-    return need.every(name => { const v = d.votes.find(x => x.school === name); return v && v.dir === d.dir; });
-  }
-  const f = d.feat || decisionFeatures(STATE.candles, d.dir);
-  return !!(f.cciTrend && f.donchianBreak && f.trend);
+/* Filter semantics exactly per dev/BACKTEST_PER_TF.md: a school is
+   "aligned" when its vote exists and vote.dir === decision.dir;
+   agree4 = >=4 of the 5 schools aligned; agree5 = all 5 present+aligned;
+   elliott/classic = that school aligned. Votes matched by stable key
+   (language-proof), same schools the backtest matched by name. */
+function decisionTradeable(d, tf) {
+  if (!d || d.dir === 0) return false;
+  const cfg = decisionConfigFor(tf || d.tf || STATE.tf);
+  if (!cfg.tradeable) return false; // no profitable/untested TF: always Wait
+  if (d.strength < cfg.thr) return false;
+  const f = d.feat || decisionFeatures(STATE.candles.slice(-400), d.dir);
+  const aligned = key => { const v = (d.votes || []).find(x => x.key === key);
+                           return !!v && v.dir === d.dir; };
+  const agree = ['gann', 'smc', 'elliott', 'fib', 'classic'].filter(aligned).length;
+  const present = (d.votes || []).length;
+  const PRED = {
+    cciTrend: !!f.cciTrend, donchianBreak: !!f.donchianBreak, trend: !!f.trend,
+    gann: aligned('gann'), smc: aligned('smc'), elliott: aligned('elliott'),
+    fib: aligned('fib'), classic: aligned('classic'),
+    gsc: aligned('gann') && aligned('smc') && aligned('classic'),
+    agree4: agree >= 4, agree5: agree >= 5,
+    agreeAll: present >= 4 && agree === present,
+    noDisagree: present > 0 && agree === present,
+  };
+  return (cfg.filters || []).every(name => PRED[name] === true);
 }
-/* Live decision on the same 400-bar window the backtest signals were
-   extracted with (dev/extract_signals.js), features attached at the
-   decision bar so gating never drifts from the decision candle. */
+/* Live decision on a 400-bar window, features attached at the decision bar. */
 function confluenceDecisionWindowed() {
   const cs = STATE.candles;
   if (cs.length <= 400) {
     const d = confluenceDecision();
-    if (d) d.feat = decisionFeatures(cs, d.dir);
+    if (d) { d.feat = decisionFeatures(cs, d.dir); d.tf = STATE.tf; }
     return d;
   }
-  const saved = { candles: STATE.candles, rsi: STATE.rsi, pivots: STATE.pivots, smc: STATE.smc, divergences: STATE.divergences, signals: STATE.signals, weekly: STATE.weekly, barWeek: STATE.barWeek };
+  const saved = { candles: STATE.candles, rsi: STATE.rsi, macd: STATE.macd, pivots: STATE.pivots, smc: STATE.smc, divergences: STATE.divergences, signals: STATE.signals, weekly: STATE.weekly, barWeek: STATE.barWeek };
   STATE.candles = cs.slice(-400);
   computeIndicators();
   const d = confluenceDecision();
-  if (d) d.feat = decisionFeatures(STATE.candles, d.dir);
+  if (d) { d.feat = decisionFeatures(STATE.candles, d.dir); d.tf = STATE.tf; }
   Object.assign(STATE, saved);
   return d;
 }
@@ -1745,23 +2424,20 @@ function confluenceDecision() {
     let dir = 0; const reasons = [];
     if (mp) {
       const N = AUTO_N[STATE.tf] || 144;
-      const visN = Math.min(cs.length, 180);
-      let mn = Infinity, mx = -Infinity;
-      for (const c of cs.slice(-visN)) { mn = Math.min(mn, c.l); mx = Math.max(mx, c.h); }
-      const unit = Math.pow(10, Math.max(0, Math.round(Math.log10(((mx - mn) || mp.pivot.price * 0.1) / N))));
+      const unit = squareUnit(cs, N, mp.pivot.price); // shared with painter (audit 3)
       const height = N * unit, dirS = mp.pivot.type === 'L' ? 1 : -1;
       const centre = mp.pivot.price + dirS * height / 2;
       const beyond = dirS > 0 ? last.c > centre : last.c < centre;
       dir += beyond ? dirS : -dirS * 0.5;
       reasons.push(beyond ? t('cfGannCentreOk') : t('cfGannCentreNo'));
       // Square of 9: price above/below nearest 180° level of pivot
-      const lv = so9Levels(mp.pivot.price).find(l => l.ang === 180);
+      const lv = so9Levels(mp.pivot.price, so9UnitFor(mp.pivot.price), [180])[0];
       if (lv) { const d = last.c > (dirS > 0 ? lv.up : lv.down) ? dirS : -dirS * 0.5; dir += d * 0.5; reasons.push('Sq9 180°'); }
     }
     // GPL proximity with channel weekly confirmation (reuse signal comps)
     const sig = [...STATE.signals].reverse().find(sg => sg.i >= cs.length - 10 && sg.comps.some(c => c.includes('GPL')));
     if (sig) { dir += sig.dir; reasons.push(sig.comps.filter(c => c.includes('GPL')).join(' ')); }
-    if (dir !== 0) votes.push({ school: t('cfGann'), dir: Math.sign(dir), weight: 3 * Math.min(1, Math.abs(dir) / 2), reason: reasons.join(' • ') });
+    if (dir !== 0) votes.push({ key: 'gann', school: t('cfGann'), dir: Math.sign(dir), weight: 3 * Math.min(1, Math.abs(dir) / 2), reason: reasons.join(' • ') });
   }
   /* --- SMC school (weight 3) --- */
   if (STATE.smc) {
@@ -1769,9 +2445,9 @@ function confluenceDecision() {
     if (dir) reasons.push(dir > 0 ? t('smcTrendUp') : t('smcTrendDown'));
     const ev = [...STATE.smc.events].reverse().find(e => e.i >= cs.length - 20);
     if (ev) { dir += ev.dir; reasons.push(ev.kind + ' ' + fmtDate(cs[ev.i].t)); }
-    for (const ob of STATE.smc.obs) if (ob.i < i && i - ob.i <= 40 && last.l <= ob.top && last.h >= ob.bot) { dir += ob.dir * 0.5; reasons.push('OB'); break; }
-    for (const f of STATE.smc.fvgs) if (f.i < i && i - f.i <= 40 && last.l <= f.top && last.h >= f.bot) { dir += f.dir * 0.5; reasons.push('FVG'); break; }
-    if (dir !== 0) votes.push({ school: 'SMC', dir: Math.sign(dir), weight: 3 * Math.min(1, Math.abs(dir) / 2.5), reason: reasons.join(' • ') });
+    for (const ob of STATE.smc.obs) if ((ob.knownI != null ? ob.knownI : ob.i) < i && i - (ob.knownI != null ? ob.knownI : ob.i) <= 40 && last.l <= ob.top && last.h >= ob.bot) { dir += ob.dir * 0.5; reasons.push('OB'); break; }
+    for (const f of STATE.smc.fvgs) if ((f.knownI != null ? f.knownI : f.i) < i && i - (f.knownI != null ? f.knownI : f.i) <= 40 && last.l <= f.top && last.h >= f.bot) { dir += f.dir * 0.5; reasons.push('FVG'); break; }
+    if (dir !== 0) votes.push({ key: 'smc', school: 'SMC', dir: Math.sign(dir), weight: 3 * Math.min(1, Math.abs(dir) / 2.5), reason: reasons.join(' • ') });
   }
   /* --- Elliott position (weight 1.5) --- */
   {
@@ -1785,7 +2461,7 @@ function confluenceDecision() {
       else if (!hh && !hl) { dir = -1; reasons.push(t('cfElliottDown')); }
       else reasons.push(t('cfElliottCorr'));
     }
-    if (dir !== 0) votes.push({ school: t('cfElliott'), dir, weight: 1.5, reason: reasons.join(' • ') });
+    if (dir !== 0) votes.push({ key: 'elliott', school: t('cfElliott'), dir, weight: 1.5, reason: reasons.join(' • ') });
   }
   /* --- Fibonacci (weight 1.5) --- */
   if (mp) {
@@ -1794,7 +2470,7 @@ function confluenceDecision() {
     let dir = 0; const reasons = ['Fib ' + (pos * 100).toFixed(0) + '%'];
     if (mp.dir > 0) dir = pos >= 0.5 ? 1 : (pos >= 0.382 ? 0.5 : -0.5);
     else dir = pos <= 0.5 ? -1 : (pos <= 0.618 ? -0.5 : 0.5);
-    votes.push({ school: 'Fibonacci', dir: Math.sign(dir), weight: 1.5 * Math.abs(dir), reason: reasons.join(' • ') });
+    votes.push({ key: 'fib', school: 'Fibonacci', dir: Math.sign(dir), weight: 1.5 * Math.abs(dir), reason: reasons.join(' • ') });
   }
   /* --- Classic indicators (weight 2.5) --- */
   {
@@ -1810,16 +2486,12 @@ function confluenceDecision() {
       else if (rsiV >= 75) { dir -= 0.5; reasons.push('RSI ' + rsiV.toFixed(0) + ' ⚠'); }
       else if (rsiV <= 25) { dir += 0.5; reasons.push('RSI ' + rsiV.toFixed(0) + ' ⚠'); }
     }
-    const _e12 = emaSeries(closes, 12), _e26 = emaSeries(closes, 26);
-    const macdLine = _e12.map((v, j) => v != null && _e26[j] != null ? v - _e26[j] : null);
-    const macdVals = macdLine.filter(v => v != null);
-    const signalLine = emaSeries(macdVals, 9);
-    const hist = macdVals.length && signalLine[signalLine.length - 1] != null ? macdVals[macdVals.length - 1] - signalLine[signalLine.length - 1] : null;
+    const hist = STATE.macd && STATE.macd.hist ? STATE.macd.hist[i] : calcMACD(cs).hist[i];
     if (hist != null) { dir += hist > 0 ? 0.5 : -0.5; reasons.push('MACD ' + (hist > 0 ? '▲' : '▼')); }
     const vols = cs.slice(-21, -1).map(c => c.v || 0);
     const avgVol = vols.length ? vols.reduce((s, v) => s + v, 0) / vols.length : 0;
     if (avgVol > 0 && (last.v || 0) > avgVol * 1.5) reasons.push(t('cfVol') + ' ' + ((last.v || 0) / avgVol).toFixed(1) + '×');
-    if (dir !== 0) votes.push({ school: t('cfClassic'), dir: Math.sign(dir), weight: 2.5 * Math.min(1, Math.abs(dir) / 2.5), reason: reasons.join(' • ') });
+    if (dir !== 0) votes.push({ key: 'classic', school: t('cfClassic'), dir: Math.sign(dir), weight: 2.5 * Math.min(1, Math.abs(dir) / 2.5), reason: reasons.join(' • ') });
   }
   const totalW = votes.reduce((s, v) => s + v.weight, 0);
   const net = votes.reduce((s, v) => s + v.dir * v.weight, 0);
@@ -1827,62 +2499,108 @@ function confluenceDecision() {
   const dir = strength >= 35 ? Math.sign(net) : 0;
   return { dir, strength: Math.round(strength), votes, atIdx: i, atTime: last.t };
 }
-function runAutoAnalysis() {
+function autoSrLevels(mp) {
+  const cs = STATE.candles, last = cs[cs.length - 1];
+  const { pivot, hi, lo } = mp;
+  const N = AUTO_N[STATE.tf] || 144;
+  const levels = [];
+  const sqUnit = so9UnitFor(pivot.price); // respects settings (audit 13)
+  for (const lv of so9Levels(pivot.price, sqUnit, so9AnglesFor())) {
+    levels.push({ p: lv.up, src: 'Sq9 ' + lv.ang + '°' });
+    if (lv.down != null) levels.push({ p: lv.down, src: 'Sq9 ' + lv.ang + '°' });
+  }
+  for (const lv of so9NumberLevels(pivot.price, sqUnit)) {
+    levels.push({ p: lv.up, src: 'Sq9 ' + lv.n });
+    if (lv.down != null) levels.push({ p: lv.down, src: 'Sq9 ' + lv.n });
+  }
+  for (const lv of fibLevels(lo.price, hi.price, mp.dir))
+    levels.push({ p: lv.p, src: 'Fib ' + (lv.f * 100).toFixed(1) + '%' + (lv.kind === 'ext' ? ' ext' : '') });
+  const s = gplSettings(); // respects GPL planet/aspects/system/mirror/unit
+  const sr = nearestAstroSR(last.c, last.t, { ppd: s.ppd, system: s.system, planets: s.planets, aspects: s.aspects, mirror: s.mirror });
+  if (sr.above) levels.push(sr.above);
+  if (sr.below) levels.push(sr.below);
+  const A = getAnchors() || {};
+  const unit = (A.gsq && A.gsq.unitByN && A.gsq.unitByN[N]) || squareUnit(cs, N, pivot.price);
+  const height = N * unit, dirS = pivot.type === 'L' ? 1 : -1;
+  for (const f of [0.25, 0.5, 0.75, 1])
+    levels.push({ p: pivot.price + dirS * height * f, src: t('autoSquare') + ' ' + N + ' ' + (f * 100) + '%' });
+  if (A.fan) {
+    const anchorI = idxAtTime(cs, A.fan.t);
+    const bars = Math.max(0, cs.length - 1 - anchorI);
+    const dir = A.fan.type === 'L' ? 1 : -1;
+    for (const [r, n] of [[0.5, '1×2'], [1, '1×1'], [2, '2×1']])
+      levels.push({ p: A.fan.price + dir * (A.fan.dynUnit || atr(cs)) * r * bars, src: 'Fan ' + n });
+  }
+  if (STATE.smc) for (const ob of STATE.smc.obs.slice(-4)) {
+    levels.push({ p: ob.top, src: 'OB' }); levels.push({ p: ob.bot, src: 'OB' });
+  }
+  const seen = new Set();
+  return levels.filter(l => l.p > 0 && isFinite(l.p))
+    .filter(l => { const k = l.p.toPrecision(8); if (seen.has(k)) return false; seen.add(k); return true; });
+}
+function runAutoAnalysis(opts) {
+  opts = opts || {};
+  if (!AUTO.on) return;
+  if (AUTO.busy) { AUTO.pendingRun = true; return; }
+  if (!opts.immediate) {
+    // Async/busy state (audit 19/24): panel shows progress, UI never freezes
+    const panel = $('autoPanel');
+    if (panel && !panel.querySelector('.autogrid')) {
+      panel.hidden = false; panel.setAttribute('aria-busy', 'true');
+      panel.innerHTML = '<p class="muted">' + t('autoBusy') + '</p>';
+    }
+    AUTO.busy = true;
+    setTimeout(() => {
+      AUTO.busy = false;
+      computeAutoAnalysis();
+      if (AUTO.pendingRun) { AUTO.pendingRun = false; runAutoAnalysis(); }
+    }, 30);
+    return;
+  }
+  computeAutoAnalysis();
+}
+function computeAutoAnalysis() {
   const cs = STATE.candles, panel = $('autoPanel');
   if (!AUTO.on || !cs.length || !panel) return;
   const mp = majorPivot(cs);
-  if (!mp) { panel.innerHTML = ''; return; }
+  if (!mp) { panel.innerHTML = ''; panel.hidden = true; return; }
   const { pivot, dir, hi, lo } = mp;
   const N = AUTO_N[STATE.tf] || 144;
-  // Draw everything automatically via the existing tool painters
-  $('gsqMode').value = 'N';
-  $('gsqN').value = String(N); $('gsqCustomN').hidden = true;
-  $('gsqUnit').value = 'auto';
-  STATE.gsqPivotIdx = pivot.i;
-  for (const id of AUTO_TOOLS) $(id).checked = true;
+  AUTO_PARAMS = decisionConfigFor(STATE.tf);
+  const applyKey = STATE.marketId + ':' + STATE.tf;
+  if (AUTO.appliedKey !== applyKey) {
+    /* Apply the full Gann cycle ONCE per market/timeframe. Refreshes must
+       not re-check tools the user unchecked or reset his settings. */
+    AUTO.appliedKey = applyKey;
+    AUTO.applying = true;
+    $('gsqMode').value = 'N';
+    $('gsqN').value = String(N); $('gsqCustomN').hidden = true;
+    $('gsqUnit').value = 'auto';
+    STATE.gsqPivotIdx = pivot.i;
+    for (const id of AUTO_TOOLS) if (!AUTO.userUnchecked.has(id)) $(id).checked = true;
+    AUTO.applying = false;
+    captureAnchors(); // plant anchors for this market/timeframe
+  }
   AUTO.decision = confluenceDecisionWindowed();
   drawChart();
-  /* Takeover framing: auto-analysis controls the view — frame the pivot,
-     the full Gann square and the current price in one sensible window. */
-  if (AUTO.frameKey !== STATE.marketId + ':' + STATE.tf + ':' + pivot.i) {
-    AUTO.frameKey = STATE.marketId + ':' + STATE.tf + ':' + pivot.i;
+  if (AUTO.frameKey !== applyKey + ':' + pivot.i) {
+    AUTO.frameKey = applyKey + ':' + pivot.i;
     const lastI = cs.length - 1;
     const from = Math.max(0, pivot.i - 12);
     const to = Math.max(lastI + 10, Math.min(pivot.i + N + 12, lastI + 40));
     GannChart.setVisibleRange(from, to);
   }
-  /* --- panel --- */
   const last = cs[cs.length - 1];
   const trend = STATE.smc && STATE.smc.trend ? STATE.smc.trend : dir;
   const trendTxt = trend > 0 ? t('autoUp') : trend < 0 ? t('autoDown') : t('autoRange');
-  // Candidate S/R levels from the drawn tools
-  const levels = [];
-  for (const lv of so9Levels(pivot.price)) {
-    levels.push({ p: lv.up, src: 'Sq9 ' + lv.ang + '°' });
-    levels.push({ p: lv.down, src: 'Sq9 ' + lv.ang + '°' });
-  }
-  const a = Math.min(lo.price, hi.price), b = Math.max(lo.price, hi.price);
-  for (const f of [0.236, 0.382, 0.5, 0.618, 0.786])
-    levels.push({ p: a + (b - a) * f, src: 'Fib ' + (f * 100).toFixed(1) + '%' });
-  const ppd = pricePerDegree($('gplScale').value);
-  const planet = $('gplPlanet').value;
-  levels.push({ p: gplPriceAt(planet, new Date(last.t), ppd, last.c, geoLongitude(planet, new Date(last.t))), src: 'GPL ' + planetName(planet) });
-  // Gann Square geometry (same unit logic as the painter)
-  const visN = Math.min(cs.length, 180);
-  let mn = Infinity, mx = -Infinity;
-  for (const c of cs.slice(-visN)) { mn = Math.min(mn, c.l); mx = Math.max(mx, c.h); }
-  const unit = Math.pow(10, Math.max(0, Math.round(Math.log10(((mx - mn) || pivot.price * 0.1) / N))));
-  const height = N * unit, dirS = pivot.type === 'L' ? 1 : -1;
-  levels.push({ p: pivot.price + dirS * height, src: t('autoSquare') + ' ' + N });
-  levels.push({ p: pivot.price + dirS * height / 2, src: t('autoCenter') });
-  if (STATE.smc) for (const ob of STATE.smc.obs.slice(-4)) {
-    levels.push({ p: ob.top, src: 'OB' }); levels.push({ p: ob.bot, src: 'OB' });
-  }
-  const above = levels.filter(l => l.p > last.c).sort((x, y) => x.p - y.p)[0];
-  const below = levels.filter(l => l.p < last.c).sort((x, y) => y.p - x.p)[0];
-  const fmtLv = l => l ? fmtPrice(l.p) + ' (' + l.src + ') <span class="muted">' +
-    ((l.p - last.c) / last.c * 100 >= 0 ? '+' : '') + ((l.p - last.c) / last.c * 100).toFixed(2) + '%</span>' : '—';
-  // Confluence (channel rules inside computeSignals)
+  const levels = autoSrLevels(mp);
+  const above = levels.filter(l => l.p > last.c).sort((x, y) => x.p - y.p).slice(0, 3);
+  const below = levels.filter(l => l.p < last.c).sort((x, y) => y.p - x.p).slice(0, 3);
+  const fmtLv = l => fmtPrice(l.p) + ' (' + l.src + ') <span class="muted">' +
+    ((l.p - last.c) / last.c * 100 >= 0 ? '+' : '') + ((l.p - last.c) / last.c * 100).toFixed(2) + '%</span>';
+  const A = getAnchors() || {};
+  const unit = (A.gsq && A.gsq.unitByN && A.gsq.unitByN[N]) || squareUnit(cs, N, pivot.price);
+  const height = N * unit;
   const sig = [...STATE.signals].reverse().find(sg => sg.i >= cs.length - 30);
   const sigHtml = sig
     ? t('autoLastSig') + ': <b class="' + (sig.dir > 0 ? 'up' : 'down') + '">' + (sig.dir > 0 ? t('buySig') : t('sellSig')) +
@@ -1893,9 +2611,9 @@ function runAutoAnalysis() {
   const vols = cs.slice(-21, -1).map(c => c.v || 0);
   const avgVol = vols.length ? vols.reduce((s, v) => s + v, 0) / vols.length : 0;
   const relVol = avgVol > 0 ? (last.v || 0) / avgVol : null;
-  // Next Gann time-cycle dates: square centre/end + pivot-degree crossings
   const barMs = daysPerBar() * 86400000;
   const centreT = cs[pivot.i].t + (N / 2) * barMs, endT = cs[pivot.i].t + N * barMs;
+  const ppd = pricePerDegree($('gplScale').value);
   const deg = rev(pivot.price / ppd);
   const crossings = findCrossingsCached(deg, last.t, 730).slice(0, 3);
   panel.innerHTML =
@@ -1908,8 +2626,8 @@ function runAutoAnalysis() {
     '<div class="autocell"><span>' + t('autoSquare') + '</span><b>N=' + N + ' ×' + unit + '</b><small>' + fmtPrice(height) + '</small></div>' +
     '<div class="autocell"><span>' + t('autoRsi') + '</span><b>' + (rsiV != null ? rsiV.toFixed(1) : '—') + '</b>' +
       (relVol != null ? '<small>' + t('autoVol') + ' ' + relVol.toFixed(2) + '×</small>' : '') + '</div>' +
-    '<div class="autocell wide"><span>' + t('autoResist') + '</span><b>' + fmtLv(above) + '</b></div>' +
-    '<div class="autocell wide"><span>' + t('autoSupport') + '</span><b>' + fmtLv(below) + '</b></div>' +
+    '<div class="autocell wide"><span>' + t('autoResist') + '</span><b>' + (above.length ? above.map(fmtLv).join('<br>') : '—') + '</b></div>' +
+    '<div class="autocell wide"><span>' + t('autoSupport') + '</span><b>' + (below.length ? below.map(fmtLv).join('<br>') : '—') + '</b></div>' +
     '</div>' +
     '<div class="autorow"><span>' + t('autoScore') + '</span><span>' + sigHtml + '</span></div>' +
     '<div class="scorebar"><div class="scorefill ' + (sig && sig.dir < 0 ? 'down' : 'up') + '" style="width:' + scorePct.toFixed(0) + '%"></div></div>' +
@@ -1919,145 +2637,322 @@ function runAutoAnalysis() {
     '</span></div>' +
     '<p class="muted">' + t('autoNote') + '</p>';
   panel.hidden = false;
+  panel.removeAttribute('aria-busy');
+  scheduleBacktest();
 }
 function decisionHtml() {
   const d = AUTO.decision;
   if (!d) return '';
+  const cfg = decisionConfigFor(STATE.tf);
   const tradeable = decisionTradeable(d);
   const label = tradeable ? (d.dir > 0 ? '▲ ' + t('buySig') : '▼ ' + t('sellSig')) : '◆ ' + t('cfWait');
   const cls = tradeable ? (d.dir > 0 ? 'up' : 'down') : '';
   const votes = d.votes.map(v =>
     '<div class="autorow"><span>' + (v.dir > 0 ? '▲' : '▼') + ' ' + v.school + ' (' + v.weight.toFixed(1) + ')</span><span>' + v.reason + '</span></div>').join('');
-  const toggle = '<div class="modetoggle" role="group">' +
-    '<button type="button" data-decision-mode="high" class="' + (AUTO.mode === 'high' ? 'active' : '') + '" aria-pressed="' + (AUTO.mode === 'high') + '">🎯 ' + t('cfModeHigh') + ' 72.8%</button>' +
-    '<button type="button" data-decision-mode="rr" class="' + (AUTO.mode === 'rr' ? 'active' : '') + '" aria-pressed="' + (AUTO.mode === 'rr') + '">💰 ' + t('cfModeRR') + ' 57.5%</button></div>';
-  const filters = AUTO.mode === 'high' ? t('cfGann') + '+SMC+' + t('cfClassic') : t('cfFilters');
-  const params = '<div class="autorow"><span>' + t('cfParams') + '</span><span>1D • ≥' + AUTO_PARAMS.thr + '% • ' +
-    filters + ' • ' + AUTO_PARAMS.targetR + 'R / ' + AUTO_PARAMS.stopATR + '×ATR • ' +
-    t('cfTimeStop') + ' ' + AUTO_PARAMS.timeStop + '</span></div>' +
-    '<div class="autorow"><span>✅</span><span>' + t(AUTO.mode === 'high' ? 'cfValidatedHigh' : 'cfValidatedRR') + '</span></div>' +
-    (STATE.tf !== AUTO_PARAMS.tf ? '<div class="autorow"><span>ℹ️</span><span>' + t('cfDailyOnly') + '</span></div>' : '');
-  return toggle + '<div class="decision"><span>' + t('cfDecision') + '</span>' +
-    '<b class="' + cls + '">' + label + ' — ' + t('cfStrength') + ' ' + d.strength + '%</b></div>' + params + votes + backtestHtml();
+  let params;
+  if (!cfg.tradeable) {
+    // Honest Wait: no invented params/numbers for this timeframe.
+    params = '<div class="autorow"><span>ℹ️ ' + STATE.tf.toUpperCase() + '</span><span>' +
+      t('cfNoConfig') + (cfg.tested ? '' : '<br>' + t('cfUntested')) + '</span></div>';
+  } else {
+    const filterNames = { cciTrend: 'CCI', donchianBreak: 'Donchian', trend: 'SMC trend',
+      elliott: t('cfElliott'), classic: t('cfClassic'), gann: t('cfGann'), smc: 'SMC', fib: 'Fibonacci',
+      agree4: t('cfAgree4'), agree5: t('cfAgree5') };
+    params = '<div class="autorow"><span>' + t('cfParams') + ' (' + STATE.tf.toUpperCase() + ')</span><span>≥' + cfg.thr + '% • ' +
+      (cfg.filters || []).map(f => filterNames[f] || f).join(' + ') + ' • ' +
+      cfg.targetR + 'R / ' + cfg.stopATR + '×ATR • ' + t('cfTimeStop') + ' ' + cfg.timeStop + '</span></div>' +
+      '<div class="autorow"><span>✅ ' + t('valLabel') + '</span><span>' + cfg.validation.trades + ' ' + t('cfBtTrades') +
+      ' • ' + cfg.validation.win + '% • +' + cfg.validation.expR + 'R' +
+      (cfg.lowConfidence ? '<br>⚠️ ' + t('cfLowConf') : '') + '</span></div>';
+  }
+  return '<div class="decision"><span>' + t('cfDecision') + '</span>' +
+    '<b class="' + cls + '">' + label + ' — ' + t('cfStrength') + ' ' + d.strength + '%</b></div>' +
+    params + votes + (cfg.tradeable ? backtestHtml() : '');
 }
-/* In-app honest backtest of the merged decision on the loaded candles,
-   exact rules of the active mode (AUTO_PARAMS): walk-forward (data up to
-   each bar only), entry at decision close, fees 0.1%/side, one position
-   at a time, both-hit bar counts as stop. */
+/* In-app honest backtest of THIS timeframe's config on the loaded candles:
+   walk-forward (data up to each bar only, same computeSignals/decision),
+   entry at decision close, fees 0.1%/side, one position at a time,
+   both-hit bar counts as stop. Chunked async so the phone never freezes. */
 function backtestHtml() {
-  if (STATE.tf !== AUTO_PARAMS.tf) return '';
-  const key = AUTO.mode + ':' + STATE.marketId + ':' + STATE.tf + ':' + STATE.candles.length + ':' + (STATE.candles.length ? STATE.candles[STATE.candles.length - 1].t : 0);
+  const key = STATE.marketId + ':' + STATE.tf + ':' + STATE.candles.length + ':' +
+    (STATE.candles.length ? STATE.candles[STATE.candles.length - 1].t : 0);
   if (AUTO.btKey === key && AUTO.btHtml) return AUTO.btHtml;
+  if (STATE.candles.length < 260) return '';
+  return '<div class="autorow"><span>📊 ' + t('cfBacktest') + '</span><span>' + t('btBusy') + '</span></div>';
+}
+function scheduleBacktest() {
   const cs = STATE.candles.slice();
-  if (cs.length < 260) return '';
-  const saved = { candles: STATE.candles, rsi: STATE.rsi, pivots: STATE.pivots, smc: STATE.smc, divergences: STATE.divergences, signals: STATE.signals, weekly: STATE.weekly, barWeek: STATE.barWeek };
+  if (cs.length < 260) return;
+  const cfg = decisionConfigFor(STATE.tf);
+  if (!cfg.tradeable) return;
+  const key = STATE.marketId + ':' + STATE.tf + ':' + cs.length + ':' + cs[cs.length - 1].t;
+  if (AUTO.btKey === key && AUTO.btHtml) return;
+  if (AUTO.btRunningKey === key) return;
+  AUTO.btRunningKey = key;
+  const tf = STATE.tf;
   const sigs = [];
-  for (let i = 200; i < cs.length - 1; i++) {
-    STATE.candles = cs.slice(Math.max(0, i - 399), i + 1);
-    computeIndicators();
-    const d = confluenceDecision();
-    if (d) d.feat = decisionFeatures(STATE.candles, d.dir);
-    if (decisionTradeable(d)) sigs.push({ i, dir: d.dir });
-  }
-  Object.assign(STATE, saved);
-  let trades = 0, wins = 0, losses = 0, sumR = 0, busyUntil = -1;
-  for (const sg of sigs) {
-    if (sg.i <= busyUntil) continue;
-    const entry = cs[sg.i].c;
-    let atrSum = 0; for (let j = sg.i - 13; j <= sg.i; j++) atrSum += Math.max(cs[j].h - cs[j].l, Math.abs(cs[j].h - cs[j - 1].c), Math.abs(cs[j].l - cs[j - 1].c));
-    const risk = AUTO_PARAMS.stopATR * atrSum / 14; if (!risk) continue;
-    const stop = entry - sg.dir * risk, target = entry + sg.dir * AUTO_PARAMS.targetR * risk;
-    let R = null, exitI = Math.min(cs.length - 1, sg.i + AUTO_PARAMS.timeStop);
-    for (let j = sg.i + 1; j <= exitI; j++) {
-      if (sg.dir > 0 ? cs[j].l <= stop : cs[j].h >= stop) { R = -1; exitI = j; break; }
-      if (sg.dir > 0 ? cs[j].h >= target : cs[j].l <= target) { R = AUTO_PARAMS.targetR; exitI = j; break; }
+  let i = 200;
+  const step = () => {
+    if (AUTO.btRunningKey !== key) return; // superseded by market/tf change
+    const saved = { candles: STATE.candles, rsi: STATE.rsi, macd: STATE.macd, pivots: STATE.pivots, smc: STATE.smc, divergences: STATE.divergences, signals: STATE.signals, weekly: STATE.weekly, barWeek: STATE.barWeek };
+    const endI = Math.min(cs.length - 1, i + 25);
+    for (; i < endI; i++) {
+      STATE.candles = cs.slice(Math.max(0, i - 399), i + 1);
+      computeIndicators();
+      const d = confluenceDecision();
+      if (d) { d.feat = decisionFeatures(STATE.candles, d.dir); d.tf = tf; }
+      if (decisionTradeable(d, tf)) sigs.push({ i, dir: d.dir });
     }
-    if (R === null) R = sg.dir * (cs[exitI].c - entry) / risk;
-    R -= AUTO_PARAMS.fee * entry / risk;
-    trades++; sumR += R; if (R > 0) wins++; else losses++; busyUntil = exitI;
-  }
-  const html = trades
-    ? '<div class="autorow"><span>📊 ' + t('cfBacktest') + '</span><span>' + trades + ' ' + t('cfBtTrades') + ' • ' + wins + ' ' + t('cfBtWin') + ' • ' + losses + ' ' + t('cfBtLoss') + ' • ' + t('cfBtRate') + ' ' + (wins / trades * 100).toFixed(1) + '% • ' + (sumR / trades >= 0 ? '+' : '') + (sumR / trades).toFixed(2) + 'R</span></div>'
-    : '';
-  AUTO.btKey = key; AUTO.btHtml = html;
-  return html;
+    Object.assign(STATE, saved);
+    if (i < cs.length - 1) { setTimeout(step, 0); return; }
+    let trades = 0, wins = 0, losses = 0, sumR = 0, busyUntil = -1;
+    for (const sg of sigs) {
+      if (sg.i <= busyUntil) continue;
+      const entry = cs[sg.i].c;
+      let atrSum = 0; for (let j = sg.i - 13; j <= sg.i; j++) atrSum += Math.max(cs[j].h - cs[j].l, Math.abs(cs[j].h - cs[j - 1].c), Math.abs(cs[j].l - cs[j - 1].c));
+      const risk = cfg.stopATR * atrSum / 14; if (!risk) continue;
+      const stop = entry - sg.dir * risk, target = entry + sg.dir * cfg.targetR * risk;
+      let R = null, exitI = Math.min(cs.length - 1, sg.i + cfg.timeStop);
+      for (let j = sg.i + 1; j <= exitI; j++) {
+        if (sg.dir > 0 ? cs[j].l <= stop : cs[j].h >= stop) { R = -1; exitI = j; break; }
+        if (sg.dir > 0 ? cs[j].h >= target : cs[j].l <= target) { R = cfg.targetR; exitI = j; break; }
+      }
+      if (R === null) R = sg.dir * (cs[exitI].c - entry) / risk;
+      R -= cfg.fee * entry / risk;
+      trades++; sumR += R; if (R > 0) wins++; else losses++; busyUntil = exitI;
+    }
+    AUTO.btKey = key;
+    AUTO.btHtml = trades
+      ? '<div class="autorow"><span>📊 ' + t('cfBacktest') + ' (' + tf.toUpperCase() + ')</span><span>' + trades + ' ' + t('cfBtTrades') + ' • ' + wins + ' ' + t('cfBtWin') + ' • ' + losses + ' ' + t('cfBtLoss') + ' • ' + t('cfBtRate') + ' ' + (wins / trades * 100).toFixed(1) + '% • ' + (sumR / trades >= 0 ? '+' : '') + (sumR / trades).toFixed(2) + 'R</span></div>'
+      : '<div class="autorow"><span>📊 ' + t('cfBacktest') + ' (' + tf.toUpperCase() + ')</span><span>0 ' + t('cfBtTrades') + '</span></div>';
+    AUTO.btRunningKey = '';
+    if (AUTO.on && STATE.tf === tf) runAutoAnalysis({ immediate: true });
+  };
+  setTimeout(step, 0);
 }
 function setAutoAnalysis(on, fromUser) {
   AUTO.on = !!on;
   const btn = $('autoBtn');
   if (btn) { btn.classList.toggle('active', AUTO.on); btn.textContent = AUTO.on ? t('autoOn') : t('autoBtn'); btn.setAttribute('aria-pressed', String(AUTO.on)); }
-  try { localStorage.setItem('gannAuto', AUTO.on ? '1' : '0'); } catch (e) {}
+  safeSet('gannAuto', AUTO.on ? '1' : '0');
   if (AUTO.on) {
     if (!AUTO.saved) {
-      AUTO.saved = {};
-      for (const id of AUTO_TOOLS) AUTO.saved[id] = $(id).checked;
+      // Capture EVERYTHING auto may overwrite, incl. view (audit 19)
+      AUTO.saved = captureToolSettings();
       AUTO.saved.gsqPivotIdx = STATE.gsqPivotIdx;
+      AUTO.saved.anchors = JSON.parse(JSON.stringify(STATE.anchors));
+      AUTO.saved.view = (window.GannChart && GannChart.visibleRange) ? GannChart.visibleRange() : null;
     }
+    AUTO.userUnchecked = new Set();
+    AUTO.appliedKey = ''; AUTO.frameKey = '';
     runAutoAnalysis();
     if (fromUser && window.innerWidth <= 900) {
       const panel = $('autoPanel');
-      if (panel && !panel.hidden) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      setTimeout(() => { if (panel && !panel.hidden) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 80);
     }
   } else {
+    AUTO.decision = null; AUTO.btRunningKey = '';
     if (AUTO.saved) {
-      for (const id of AUTO_TOOLS) $(id).checked = !!AUTO.saved[id];
+      applyToolSettings(AUTO.saved);
       STATE.gsqPivotIdx = AUTO.saved.gsqPivotIdx;
+      if (AUTO.saved.anchors) STATE.anchors = AUTO.saved.anchors;
+      const view = AUTO.saved.view;
       AUTO.saved = null;
+      drawChart();
+      if (view && isFinite(view.from) && isFinite(view.to)) GannChart.setVisibleRange(view.from, view.to);
+      else if (STATE.candles.length) GannChart.setVisibleRange(Math.max(0, STATE.candles.length - 160), STATE.candles.length + 6);
+    } else {
+      drawChart();
+      if (STATE.candles.length) GannChart.setVisibleRange(Math.max(0, STATE.candles.length - 160), STATE.candles.length + 6);
     }
-    const panel = $('autoPanel'); if (panel) { panel.hidden = true; panel.innerHTML = ''; }
-    AUTO.frameKey = '';
-    drawChart(); // manual drawings live in chart.js and are untouched
-    if (STATE.candles.length) GannChart.setVisibleRange(Math.max(0, STATE.candles.length - 160), STATE.candles.length + 6);
+    const panel = $('autoPanel'); if (panel) { panel.hidden = true; panel.innerHTML = ''; panel.removeAttribute('aria-busy'); }
+    AUTO.frameKey = ''; AUTO.appliedKey = '';
   }
 }
-/* ================= Preferences (persisted across visits) =================
-   The trader's own setup is restored exactly; first visit = clean chart. */
+/* ================= Preferences + clean open =================
+   Khaled (v12): entry is a truly EMPTY chart — no tools drawn, unified
+   decision OFF, no persisted tool-on state resurrecting clutter. Market,
+   timeframe and tool SETTINGS restore; tools/indicators start off every
+   entry and are added only when he wants them. */
 const TOOL_IDS = ['tGPL', 'tSO9', 'tGSq', 'tFan', 'tAstroFan', 'tSquare', 'tSMC', 'tEvents', 'tMoon', 'tElliott', 'tFib', 'tRSI', 'tSignals', 'tNatal'];
+const SETTING_SELECTS = ['gplPlanet', 'gplScale', 'gplSystem', 'gplCycles', 'gplStyle',
+  'gsqMode', 'gsqN', 'gsqUnit', 'gsqGrid', 'gsqRepeat', 'so9Unit', 'so9Angles',
+  'fanPlanet', 'fanSystem', 'fanScale', 'fanUnitSel', 'fanModeSel',
+  'scanPlanet', 'scanTf', 'scanDivType', 'fibDir', 'cycPlanet', 'alertPlanet', 'alertType'];
+const SETTING_INPUTS = ['gsqCustomN', 'fanUnitVal', 'gplScaleCustom', 'so9UnitCustom',
+  'natalDate', 'orbInput', 'scanMaxDist', 'scanLookback'];
+const SETTING_CHECKS = ['gplMirror', 'gsqCircle', 'gsqCross', 'ptsHits', 'ptsMoves'];
+function captureToolSettings() {
+  const out = { tools: {}, selects: {}, inputs: {}, checks: {} };
+  for (const id of TOOL_IDS) if ($(id)) out.tools[id] = !!$(id).checked;
+  for (const id of SETTING_SELECTS) if ($(id)) out.selects[id] = $(id).value;
+  for (const id of SETTING_INPUTS) if ($(id)) out.inputs[id] = $(id).value;
+  for (const id of SETTING_CHECKS) if ($(id)) out.checks[id] = !!$(id).checked;
+  out.gplAspects = [...document.querySelectorAll('.gplAspect:checked')].map(c => c.value);
+  out.gplExtra = [...document.querySelectorAll('.gplPlanetChk:checked')].map(c => c.value);
+  return out;
+}
+function applyToolSettings(s) {
+  if (!s || typeof s !== 'object') return;
+  if (s.tools) for (const id of TOOL_IDS) if ($(id) && id in s.tools) $(id).checked = !!s.tools[id];
+  if (s.selects) for (const id of SETTING_SELECTS) {
+    const el = $(id); if (!el || !(id in s.selects)) continue;
+    if ([...el.options].some(o => o.value === String(s.selects[id]))) el.value = s.selects[id];
+  }
+  if (s.inputs) for (const id of SETTING_INPUTS) if ($(id) && id in s.inputs) $(id).value = s.inputs[id];
+  if (s.checks) for (const id of SETTING_CHECKS) if ($(id) && id in s.checks) $(id).checked = !!s.checks[id];
+  if (Array.isArray(s.gplAspects)) document.querySelectorAll('.gplAspect').forEach(c => c.checked = s.gplAspects.includes(c.value));
+  if (Array.isArray(s.gplExtra)) document.querySelectorAll('.gplPlanetChk').forEach(c => c.checked = s.gplExtra.includes(c.value));
+  if (s.selects && s.selects.fanPlanet && $('fanPlanet')) $('fanPlanet').dataset.userSet = '1';
+  syncCustomInputs();
+}
+function syncCustomInputs() {
+  if ($('gsqCustomN')) $('gsqCustomN').hidden = !$('gsqN') || $('gsqN').value !== 'custom';
+  if ($('fanUnitVal')) $('fanUnitVal').hidden = !(($('fanUnitSel') && $('fanUnitSel').value === 'custom') ||
+    ($('fanModeSel') && $('fanModeSel').value === 'custom'));
+  if ($('gplScaleCustom')) $('gplScaleCustom').hidden = !$('gplScale') || $('gplScale').value !== 'custom';
+  if ($('so9UnitCustom')) $('so9UnitCustom').hidden = !$('so9Unit') || $('so9Unit').value !== 'custom';
+}
+/* Optional controls injected only when index.html lacks them (ids noted in
+   the v12 report): fractional/custom price units, fan mode, scanner
+   settings, fib direction, visible market-search results. */
+function ensureOptionalControls() {
+  const addOptions = (id, opts) => {
+    const sel = $(id); if (!sel) return;
+    for (const [v, label] of opts)
+      if (![...sel.options].some(o => o.value === v)) {
+        const o = document.createElement('option'); o.value = v; o.textContent = label; sel.appendChild(o);
+      }
+  };
+  addOptions('gplScale', [['0.001', '0.001'], ['0.01', '0.01'], ['custom', 'مخصص Custom…']]);
+  addOptions('fanScale', [['0.001', '0.001'], ['0.01', '0.01']]);
+  addOptions('gsqUnit', [['0.001', '×0.001'], ['0.01', '×0.01'], ['0.1', '×0.1']]);
+  addOptions('so9Unit', [['0.001', '0.001'], ['0.01', '0.01'], ['custom', 'مخصص Custom…']]);
+  const addInputAfter = (afterId, id, placeholder) => {
+    if ($(id) || !$(afterId)) return;
+    const inp = document.createElement('input');
+    inp.type = 'number'; inp.step = 'any'; inp.min = '0'; inp.id = id;
+    inp.placeholder = placeholder; inp.hidden = true; inp.style.width = '110px';
+    $(afterId).after(inp);
+  };
+  addInputAfter('gplScale', 'gplScaleCustom', 'Price Unit');
+  addInputAfter('so9Unit', 'so9UnitCustom', 'Sq9 Unit');
+  if (!$('fanModeSel') && $('fanUnitSel')) {
+    const lab = document.createElement('label'); lab.className = 'setlab';
+    lab.innerHTML = 'وضع المروحة Fan mode<select id="fanModeSel">' +
+      '<option value="dynamic">ديناميكي Dynamic (range/bars)</option>' +
+      '<option value="atr">ATR14</option>' +
+      '<option value="scale">وحدة السعر Price Unit</option>' +
+      '<option value="custom">مخصص Custom…</option></select>';
+    $('fanUnitSel').closest('label').before(lab);
+  }
+  if (!$('scanTf') && $('scanBtn')) {
+    const box = document.createElement('div'); box.className = 'toolsettings';
+    box.innerHTML =
+      '<label class="setlab">الإطار Timeframe<select id="scanTf">' +
+      '<option value="15m">15m</option><option value="1h">1H</option><option value="4h">4H</option>' +
+      '<option value="1d" selected>1D</option><option value="1w">1W</option></select></label>' +
+      '<label class="setlab">الدايفرجنس Divergence<select id="scanDivType">' +
+      '<option value="macd" selected>MACD</option><option value="rsi">RSI</option><option value="both">MACD+RSI</option></select></label>' +
+      '<label class="setlab">أقصى بعد عن خط GPL % Max GPL distance %<input type="number" id="scanMaxDist" step="any" min="0" placeholder="∞" style="width:80px"></label>' +
+      '<label class="setlab">نافذة الحداثة Recency (bars)<input type="number" id="scanLookback" step="1" min="1" value="12" style="width:80px"></label>';
+    $('scanBtn').before(box);
+  }
+  if (!$('fibDir') && $('fibHigh')) {
+    const lab = document.createElement('label'); lab.className = 'setlab';
+    lab.innerHTML = 'اتجاه الموجة Leg direction<select id="fibDir">' +
+      '<option value="up">صاعدة Up (low→high)</option><option value="down">هابطة Down (high→low)</option></select>';
+    $('fibHigh').closest('label').after(lab);
+  }
+  if (!$('marketSearchResults') && $('marketSearch')) {
+    const box = document.createElement('div');
+    box.id = 'marketSearchResults'; box.className = 'marketresults'; box.hidden = true;
+    box.setAttribute('role', 'listbox'); box.setAttribute('aria-label', 'Market search results');
+    $('marketSearch').after(box);
+  }
+  syncCustomInputs();
+}
 function savePrefs() {
   try {
-    const tools = {}; for (const id of TOOL_IDS) tools[id] = !!$(id).checked;
     const inds = {}; document.querySelectorAll('#indGrid input[data-ind]').forEach(cb => inds[cb.dataset.ind] = cb.checked);
-    localStorage.setItem('gannPrefs', JSON.stringify({
-      market: $('marketSel').value, tf: $('tfSel').value, tools, inds,
+    safeSet('gannPrefs', JSON.stringify({
+      market: $('marketSel').value, tf: $('tfSel').value, inds,
       chartType: $('chartTypeSel').value, log: logOn,
-      gplPlanet: $('gplPlanet').value, gplScale: $('gplScale').value,
-      gsqMode: $('gsqMode').value, gsqN: $('gsqN').value, gsqUnit: $('gsqUnit').value, gsqGrid: $('gsqGrid').value,
-      fanPlanet: $('fanPlanet').value,
-      gplSystem: $('gplSystem').value, gplCycles: $('gplCycles').value, gplStyle: $('gplStyle').value,
-      gplMirror: $('gplMirror').checked,
-      gplAspects: [...document.querySelectorAll('.gplAspect:checked')].map(c => c.value),
-      gplExtra: [...document.querySelectorAll('.gplPlanetChk:checked')].map(c => c.value),
-      so9Unit: $('so9Unit').value, so9Angles: $('so9Angles').value,
-      fanSystem: $('fanSystem').value, fanScale: $('fanScale').value,
-      ptsHits: $('ptsHits').checked, ptsMoves: $('ptsMoves').checked,
+      settings: captureToolSettings(),
     }));
   } catch (e) {}
 }
 function restorePrefs() {
-  let p = null;
-  try { p = JSON.parse(localStorage.getItem('gannPrefs') || 'null'); } catch (e) {}
-  if (!p) return false;
+  const p = safeJSON('gannPrefs', null);
+  const migrated = safeGet('gannV12') === '1';
+  if (!p || typeof p !== 'object' || Array.isArray(p)) {
+    // First visit defaults: Sq9 auto unit + cardinal angles
+    if ($('so9Unit')) $('so9Unit').value = 'auto';
+    if ($('so9Angles')) $('so9Angles').value = 'cardinal';
+    safeSet('gannV12', '1');
+    return false;
+  }
   const LEGACY = { 'stooq:xauusd': 'm:gold', 'stooq:xagusd': 'm:silver', 'stooq:aapl.us': 'm:aapl', 'stooq:msft.us': 'm:msft', 'stooq:tsla.us': 'm:tsla', 'stooq:nvda.us': 'm:nvda', 'stooq:spy.us': 'm:sp500', 'stooq:^spx': 'm:sp500', 'stooq:^ndx': 'm:nasdaq', 'stooq:^nkx': 'm:nikkei', 'stooq:eurusd': 'm:eurusd', 'stooq:gbpusd': 'm:gbpusd', 'stooq:usdjpy': 'm:usdjpy', 'stooq:cl.f': 'm:wti', 'stooq:cb.f': 'm:brent', 'binance:BTCUSDT': 'm:btc', 'binance:ETHUSDT': 'm:eth', 'binance:SOLUSDT': 'm:sol', 'binance:XRPUSDT': 'm:xrp', 'binance:DOGEUSDT': 'm:doge', 'binance:BNBUSDT': 'm:bnb', 'binance:PAXGUSDT': 'm:gold' };
   if (p.market && LEGACY[p.market]) p.market = LEGACY[p.market];
   if (p.market && [...$('marketSel').options].some(o => o.value === p.market)) $('marketSel').value = p.market;
   if (p.tf && [...$('tfSel').options].some(o => o.value === p.tf)) $('tfSel').value = p.tf;
-  if (p.tools) for (const id of TOOL_IDS) if (id in p.tools) $(id).checked = !!p.tools[id];
-  if (p.inds) document.querySelectorAll('#indGrid input[data-ind]').forEach(cb => {
-    if (cb.dataset.ind in p.inds) { cb.checked = !!p.inds[cb.dataset.ind]; GannChart.setIndicator(cb.dataset.ind, cb.checked); }
-  });
-  for (const id of ['gplPlanet', 'gplScale', 'gsqMode', 'gsqN', 'gsqUnit', 'gsqGrid', 'fanPlanet', 'gplSystem', 'gplCycles', 'gplStyle', 'so9Unit', 'so9Angles', 'fanSystem', 'fanScale'])
-    if (p[id] && [...$(id).options].some(o => o.value === p[id])) $(id).value = p[id];
-  $('gsqCustomN').hidden = $('gsqN').value !== 'custom';
-  if ('gplMirror' in p) $('gplMirror').checked = !!p.gplMirror;
-  if (p.gplAspects) document.querySelectorAll('.gplAspect').forEach(c => c.checked = p.gplAspects.includes(c.value));
-  if (p.gplExtra) document.querySelectorAll('.gplPlanetChk').forEach(c => c.checked = p.gplExtra.includes(c.value));
-  if ('ptsHits' in p) $('ptsHits').checked = !!p.ptsHits;
-  if ('ptsMoves' in p) $('ptsMoves').checked = !!p.ptsMoves;
-  if (p.chartType) { $('chartTypeSel').value = p.chartType; GannChart.setChartType(p.chartType); }
+  if (p.settings) applyToolSettings(p.settings);
+  else { // v11 flat prefs shape
+    const flat = { tools: p.tools || {}, selects: {}, inputs: {}, checks: {},
+                   gplAspects: p.gplAspects, gplExtra: p.gplExtra };
+    for (const id of SETTING_SELECTS) if (p[id] != null) flat.selects[id] = p[id];
+    if ('gplMirror' in p) flat.checks.gplMirror = p.gplMirror;
+    if ('ptsHits' in p) flat.checks.ptsHits = p.ptsHits;
+    if ('ptsMoves' in p) flat.checks.ptsMoves = p.ptsMoves;
+    applyToolSettings(flat);
+  }
+  if (!migrated) {
+    // v12 migration: Sq9 auto+cardinal defaults (v11 saved 1/all even when
+    // never chosen), clean entry below handles tool clutter.
+    if ($('so9Unit')) $('so9Unit').value = 'auto';
+    if ($('so9Angles')) $('so9Angles').value = 'cardinal';
+    safeSet('gannV12', '1');
+  }
+  if (p.chartType && [...$('chartTypeSel').options].some(o => o.value === p.chartType)) {
+    $('chartTypeSel').value = p.chartType; GannChart.setChartType(p.chartType);
+  }
   if (p.log) { logOn = true; $('logBtn').classList.add('active'); GannChart.setLogScale(true); }
+  /* CLEAN OPEN: tools + indicators OFF on entry, whatever was persisted. */
+  for (const id of TOOL_IDS) if ($(id)) $(id).checked = false;
+  document.querySelectorAll('#indGrid input[data-ind]').forEach(cb => {
+    cb.checked = false; GannChart.setIndicator(cb.dataset.ind, false);
+  });
+  syncCustomInputs();
   return true;
 }
+/* Drawings: validate + migrate legacy kind:symbol keys to m:marketId.
+   chart.js loaded its copy before app.js runs, so mutate its objects in
+   place (getDrawings returns shared refs) AND fix storage for next load. */
+function migrateDrawings() {
+  const legacyToId = {};
+  for (const id in MARKETS) for (const [kind, sym] of MARKETS[id].sources) {
+    legacyToId[kind + ':' + sym] = id;
+    legacyToId[kind + ':' + MARKETS[id].code] = id;
+  }
+  const validPt = pt => pt && isFinite(pt.time) && isFinite(pt.price);
+  const fix = d => {
+    if (!d || typeof d !== 'object' || typeof d.type !== 'string' || !validPt(d.p1)) return null;
+    if (d.p2 && !validPt(d.p2)) delete d.p2;
+    if (d.p3 && !validPt(d.p3)) delete d.p3;
+    if (d.sym && !String(d.sym).startsWith('m:') && legacyToId[d.sym]) d.sym = 'm:' + legacyToId[d.sym];
+    return d;
+  };
+  try {
+    const stored = safeJSON('gannDrawings', []);
+    if (Array.isArray(stored)) safeSet('gannDrawings', JSON.stringify(stored.map(fix).filter(Boolean)));
+  } catch (e) {}
+  try {
+    if (window.GannChart && GannChart.getDrawings)
+      for (const d of GannChart.getDrawings()) fix(d);
+  } catch (e) {}
+}
 /* ================= Wiring & init ================= */
+ensureOptionalControls();
 document.querySelectorAll('#mainTabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#mainTabs button').forEach(x => x.classList.remove('active'));
   document.querySelectorAll('.tabpage').forEach(x => x.classList.remove('active'));
@@ -2071,14 +2966,11 @@ document.querySelectorAll('#mainTabs button').forEach(b => b.onclick = () => {
     if (!$('fanUnit').value) $('fanUnit').value = atr(STATE.candles).toFixed(4);
     const mp = majorPivot(STATE.candles);
     if (mp && !$('fibLow').value) { $('fibLow').value = mp.lo.price; $('fibHigh').value = mp.hi.price; }
+    if (mp && $('fibDir')) $('fibDir').value = mp.dir >= 0 ? 'up' : 'down';
     if (mp && !$('cycDeg').value) $('cycDeg').value = rev(mp.pivot.price / pricePerDegree('auto')).toFixed(1);
   }
 });
 $('autoBtn').onclick = () => setAutoAnalysis(!AUTO.on, true);
-$('autoPanel').addEventListener('click', e => {
-  const b = e.target.closest('[data-decision-mode]');
-  if (b) setDecisionMode(b.dataset.decisionMode);
-});
 $('loadBtn').onclick = loadMarket;
 $('retryBtn').onclick = loadMarket;
 $('marketSel').addEventListener('change', loadMarket);
@@ -2096,28 +2988,63 @@ document.querySelectorAll('#indGrid input[data-ind]').forEach(cb => {
     savePrefs();
   });
 });
-/* Market search: filter the market list as you type; Enter picks first match */
-if ($('marketSearch')) {
-  $('marketSearch').addEventListener('input', e => {
-    const q = e.target.value.trim().toLowerCase();
-    document.querySelectorAll('#marketSel option').forEach(o => {
-      o.hidden = !!q && !o.textContent.toLowerCase().includes(q) && !o.value.toLowerCase().includes(q);
-    });
-    document.querySelectorAll('#marketSel optgroup').forEach(g => {
-      g.hidden = ![...g.querySelectorAll('option')].some(o => !o.hidden);
-    });
-  });
-  $('marketSearch').addEventListener('keydown', e => {
-    if (e.key !== 'Enter') return;
-    const first = [...document.querySelectorAll('#marketSel option')].find(o => !o.hidden);
-    if (first) { $('marketSel').value = first.value; e.target.value = ''; e.target.dispatchEvent(new Event('input')); loadMarket(); }
+/* Market search: visible tappable results (Arabic + English names, honest
+   proxy labels); Enter picks the first match. */
+function marketMatches(q) {
+  q = (q || '').trim().toLowerCase();
+  if (!q) return [];
+  return Object.keys(MARKETS).filter(id => {
+    const d = MARKETS[id];
+    return id.includes(q) || d.code.toLowerCase().includes(q) ||
+      (d.ar && d.ar.toLowerCase().includes(q)) || (d.en && d.en.toLowerCase().includes(q));
   });
 }
-/* Drawing tools */
+function renderSearchResults() {
+  const box = $('marketSearchResults'), input = $('marketSearch');
+  if (!box || !input) return;
+  const matches = marketMatches(input.value);
+  box.innerHTML = '';
+  box.hidden = !matches.length;
+  for (const id of matches) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'marketresult'; b.setAttribute('role', 'option');
+    b.textContent = marketLabel(id, MARKETS[id].sources[0][0], MARKETS[id].sources[0][1]) +
+      ' • ' + SOURCE_NAME[MARKETS[id].sources[0][0]];
+    b.onclick = () => {
+      $('marketSel').value = 'm:' + id;
+      input.value = ''; box.hidden = true; box.innerHTML = '';
+      loadMarket();
+    };
+    box.appendChild(b);
+  }
+}
+if ($('marketSearch')) {
+  $('marketSearch').addEventListener('input', renderSearchResults);
+  $('marketSearch').addEventListener('keydown', e => {
+    if (e.key === 'Escape') { const box = $('marketSearchResults'); if (box) box.hidden = true; return; }
+    if (e.key !== 'Enter') return;
+    const first = marketMatches(e.target.value)[0];
+    if (first) {
+      $('marketSel').value = 'm:' + first; e.target.value = '';
+      const box = $('marketSearchResults'); if (box) { box.hidden = true; box.innerHTML = ''; }
+      loadMarket();
+    }
+  });
+}
+/* Drawing tools: rail mirrors chart state via onToolChange/getDrawingTool
+   (chart auto-returns to cursor after completion/eraser and toggles off
+   on re-tap — the rail must never lie about the active tool). */
+function syncDrawRail(tool) {
+  const active = tool || (window.GannChart && GannChart.getDrawingTool ? GannChart.getDrawingTool() : 'cursor');
+  document.querySelectorAll('#drawTools button[data-tool]').forEach(x => {
+    const on = x.dataset.tool === active;
+    x.classList.toggle('active', on);
+    x.setAttribute('aria-pressed', String(on));
+  });
+}
 document.querySelectorAll('#drawTools button[data-tool]').forEach(b => b.onclick = () => {
-  document.querySelectorAll('#drawTools button[data-tool]').forEach(x => { x.classList.remove('active'); x.setAttribute('aria-pressed', 'false'); });
-  b.classList.add('active'); b.setAttribute('aria-pressed', 'true');
-  GannChart.setDrawingTool(b.dataset.tool);
+  GannChart.setDrawingTool(b.dataset.tool); // re-tap toggles to cursor in chart.js
+  syncDrawRail();
 });
 $('clearDrawBtn').onclick = () => GannChart.clearDrawings();
 $('chartTypeSel').addEventListener('change', e => { GannChart.setChartType(e.target.value); savePrefs(); });
@@ -2131,7 +3058,7 @@ LIVE.clockTimer = setInterval(tickClock, 1000);
 setInterval(() => {
   if (STATE.kind === 'binance' && LIVE.mode === 'ws' && LIVE.connected &&
       Date.now() - LIVE.lastWsMsg > 35000 && !STATE.loading) {
-    const seq = LIVE.seq, sym = STATE.symbol, tf = STATE.tf;
+    const seq = LIVE.seq, sym = STATE.sourceSym, tf = STATE.tf; // exchange symbol (audit 8)
     stopWS(); LIVE.connected = false; LIVE.mode = '';
     startPolling(sym, tf, seq); scheduleReconnect(sym, tf, seq);
   }
@@ -2145,8 +3072,20 @@ if ($('backChartBtn') && 'IntersectionObserver' in window) {
   }, { threshold: 0.05 }).observe($('tvwrap'));
   btn.onclick = () => $('tvwrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-for (const id of ['tGPL', 'tSO9', 'tGSq', 'gsqMode', 'gsqN', 'gsqUnit', 'gsqGrid', 'gsqCustomN', 'tFan', 'tAstroFan', 'tSquare', 'tSMC', 'tEvents', 'tMoon', 'tElliott', 'tFib', 'tSignals', 'tNatal', 'gplPlanet', 'gplScale', 'fanPlanet', 'natalDate', 'gplSystem', 'gplCycles', 'gplStyle', 'gplMirror', 'so9Unit', 'so9Angles', 'fanSystem', 'fanScale', 'fanUnitSel', 'ptsHits', 'ptsMoves', 'gsqCircle', 'gsqCross', 'gsqRepeat'])
-  $(id).addEventListener('change', () => { savePrefs(); if (STATE.candles.length) drawChart(); });
+for (const id of ['tGPL', 'tSO9', 'tGSq', 'gsqMode', 'gsqN', 'gsqUnit', 'gsqGrid', 'gsqCustomN', 'tFan', 'tAstroFan', 'tSquare', 'tSMC', 'tEvents', 'tMoon', 'tElliott', 'tFib', 'tSignals', 'tNatal', 'gplPlanet', 'gplScale', 'gplScaleCustom', 'fanPlanet', 'natalDate', 'orbInput', 'gplSystem', 'gplCycles', 'gplStyle', 'gplMirror', 'so9Unit', 'so9UnitCustom', 'so9Angles', 'fanSystem', 'fanScale', 'fanUnitSel', 'fanModeSel', 'ptsHits', 'ptsMoves', 'gsqCircle', 'gsqCross', 'gsqRepeat', 'scanTf', 'scanDivType', 'scanMaxDist', 'scanLookback', 'fibDir']) {
+  const el = $(id); if (!el) continue;
+  el.addEventListener('change', () => {
+    if (id === 'fanPlanet') el.dataset.userSet = '1'; // persists (audit 7)
+    if (TOOL_IDS.includes(id)) {
+      if (el.checked) captureAnchors(id); // deliberate plant
+      if (AUTO.on && !AUTO.applying) {
+        if (el.checked) AUTO.userUnchecked.delete(id); else AUTO.userUnchecked.add(id);
+      }
+    }
+    syncCustomInputs();
+    savePrefs(); if (STATE.candles.length) drawChart();
+  });
+}
 $('tRSI').addEventListener('change', () => {
   const cb = document.querySelector('#indGrid input[data-ind="rsi"]');
   if (cb) cb.checked = $('tRSI').checked;
@@ -2154,27 +3093,68 @@ $('tRSI').addEventListener('change', () => {
   savePrefs();
   if (STATE.candles.length) drawChart();
 });
-$('gsqN').addEventListener('change', () => { $('gsqCustomN').hidden = $('gsqN').value !== 'custom'; });
-$('fanUnitSel').addEventListener('change', () => { $('fanUnitVal').hidden = $('fanUnitSel').value !== 'custom'; });
+if ($('fanModeSel')) $('fanModeSel').addEventListener('change', () => {
+  if ($('fanUnitSel')) $('fanUnitSel').value = $('fanModeSel').value === 'custom' ? 'custom' : 'auto';
+  syncCustomInputs();
+});
 $('fanUnitVal').addEventListener('change', () => { if (STATE.candles.length) drawChart(); });
 document.querySelectorAll('.gplAspect').forEach(c => c.addEventListener('change', () => { savePrefs(); if (STATE.candles.length) drawChart(); }));
 fillPlanetSelects();
 GannChart.init($('tvchart'), {
   onBarClick: idx => {
-    if ($('tGSq').checked) { STATE.gsqPivotIdx = idx; drawChart(); }
+    if ($('tGSq').checked) { STATE.gsqPivotIdx = idx; captureAnchors('tGSq'); drawChart(); }
   },
   onNeedOlder: loadOlder,
+  onToolChange: tool => syncDrawRail(tool),
+  onDrawingDone: () => syncDrawRail(),
+  confirmClear: count => typeof window.confirm !== 'function' ||
+    window.confirm(t('clearConfirm') + ' (' + count + ')'),
   symbolLabel: () => STATE.symbol + ' • ' + STATE.tf.toUpperCase(),
 });
+syncDrawRail();
+/* Legend local time: chart.js prints UTC; rewrite that one stamp to the
+   user's local time (guarded against observer loops). */
+(function legendLocalTime() {
+  const el = $('tvLegend');
+  if (!el || typeof MutationObserver === 'undefined') return;
+  let rewriting = false;
+  const fmt = ms => {
+    const d = new Date(ms);
+    const pad2 = n => String(n).padStart(2, '0');
+    let tz = '';
+    try {
+      const parts = new Intl.DateTimeFormat(LANG === 'ar' ? 'ar-EG' : 'en-US',
+        { timeZoneName: 'short' }).formatToParts(d);
+      const tzp = parts.find(p => p.type === 'timeZoneName');
+      if (tzp) tz = ' ' + tzp.value;
+    } catch (e) {}
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) +
+      ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + tz;
+  };
+  new MutationObserver(() => {
+    if (rewriting) return;
+    const m = el.innerHTML.match(/(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}) UTC/);
+    if (!m) return;
+    const ms = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+    const local = fmt(ms);
+    if (local === m[0]) return; // already local (UTC zone): never loop
+    rewriting = true;
+    el.innerHTML = el.innerHTML.replace(m[0], local);
+    rewriting = false;
+  }).observe(el, { childList: true, characterData: true, subtree: true });
+})();
 GannChart.setOverlayPainter(paintOverlays);
+migrateDrawings();
 const hadPrefs = restorePrefs();
+updateMarketOptions();
 setLang(LANG);
 renderAlerts();
-/* Clean open (Khaled's order): clean candles only; Auto-Analysis stays OFF
-   unless he himself enabled it on a previous visit. */
-let autoPref = null;
-try { autoPref = localStorage.getItem('gannAuto'); } catch (e) {}
-if (autoPref === '1') setAutoAnalysis(true);
+/* CLEAN OPEN (Khaled v12): empty chart on entry — tools off (restorePrefs),
+   unified decision OFF regardless of any persisted pref. He turns things
+   on when he wants them. */
+AUTO.on = false;
+if ($('autoBtn')) { $('autoBtn').classList.remove('active'); $('autoBtn').textContent = t('autoBtn'); $('autoBtn').setAttribute('aria-pressed', 'false'); }
+if ($('autoPanel')) { $('autoPanel').hidden = true; $('autoPanel').innerHTML = ''; }
 loadMarket();
 
 /* ================= TradingView-parity UI (v9) =================
@@ -2212,19 +3192,39 @@ function tvToast(msg) {
   clearTimeout(tvToast._t);
   tvToast._t = setTimeout(() => { el.hidden = true; }, 6000);
 }
+let _dialogReturnFocus = null;
 function openDialog(title, build) {
   const dlg = $('tvDialog'); if (!dlg) return;
+  _dialogReturnFocus = document.activeElement;
   $('tvDialogTitle').textContent = title;
   const body = $('tvDialogBody'); body.innerHTML = '';
   build(body);
   dlg.hidden = false;
+  document.body.classList.add('dialog-open');
   requestAnimationFrame(() => dlg.classList.add('open'));
+  const first = dlg.querySelector('input, select, button:not(#tvDialogClose)') || $('tvDialogClose');
+  if (first) setTimeout(() => { try { first.focus(); } catch (e) {} }, 60);
 }
 function closeDialog() {
   const dlg = $('tvDialog'); if (!dlg) return;
   dlg.classList.remove('open');
+  document.body.classList.remove('dialog-open');
   setTimeout(() => { dlg.hidden = true; }, 160);
+  if (_dialogReturnFocus && _dialogReturnFocus.focus) { try { _dialogReturnFocus.focus(); } catch (e) {} }
+  _dialogReturnFocus = null;
 }
+document.addEventListener('keydown', e => {
+  const dlg = $('tvDialog');
+  if (!dlg || dlg.hidden) return;
+  if (e.key === 'Escape') { closeDialog(); return; }
+  if (e.key !== 'Tab') return;
+  const focusables = [...dlg.querySelectorAll('button, input, select, textarea, [tabindex]')]
+    .filter(el => !el.disabled && el.offsetParent !== null);
+  if (!focusables.length) return;
+  const first = focusables[0], lastEl = focusables[focusables.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); lastEl.focus(); }
+  else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); first.focus(); }
+});
 if ($('tvDialogClose')) $('tvDialogClose').onclick = closeDialog;
 if ($('tvDialog')) $('tvDialog').addEventListener('click', e => { if (e.target === $('tvDialog')) closeDialog(); });
 
@@ -2328,7 +3328,7 @@ function openSettings() {
     row(tt('lastLine'), checkInp('lastPriceLine'));
     const reset = document.createElement('button'); reset.className = 'btn'; reset.textContent = tt('reset');
     reset.onclick = () => {
-      GannChart.setSettings({ bg: '#0b0b1e', gridColor: 'rgba(124,92,255,.14)', gridVisible: true,
+      GannChart.setSettings({ bg: '#131722', gridColor: 'rgba(42,46,57,.55)', gridVisible: true,
         upColor: '#26a69a', downColor: '#ef5350', wickVisible: true, borderVisible: true,
         scaleSide: 'right', scaleMode: 0, crosshairMode: 1, lastPriceLine: true, countdown: true });
       closeDialog(); openSettings();
@@ -2339,16 +3339,21 @@ function openSettings() {
 if ($('gearBtn')) $('gearBtn').onclick = openSettings;
 
 /* ---------- templates ---------- */
-function loadTemplates() { try { return JSON.parse(localStorage.getItem('gannTemplates') || '[]'); } catch (e) { return []; } }
-function saveTemplates(t) { try { localStorage.setItem('gannTemplates', JSON.stringify(t)); } catch (e) {} }
+function loadTemplates() {
+  const t = safeJSON('gannTemplates', []);
+  return Array.isArray(t) ? t.filter(x => x && typeof x === 'object' && typeof x.name === 'string') : [];
+}
+function saveTemplates(t) { safeSet('gannTemplates', JSON.stringify(t)); }
 function captureTemplate(name) {
-  const tools = {}; for (const id of TOOL_IDS) tools[id] = !!$(id).checked;
-  return { name: name, market: $('marketSel').value, tf: $('tfSel').value, tools: tools,
+  return { name: name, market: $('marketSel').value, tf: $('tfSel').value,
+    toolSettings: captureToolSettings(), // full tool settings (audit 35)
     inds: GannChart.getIndicators(), indCfg: GannChart.getIndCfg(),
     chartType: $('chartTypeSel').value, settings: GannChart.getSettings() };
 }
 function applyTemplate(tpl) {
-  if (tpl.tools) for (const id of TOOL_IDS) if (id in tpl.tools) $(id).checked = !!tpl.tools[id];
+  if (!tpl || typeof tpl !== 'object') return;
+  if (tpl.toolSettings) applyToolSettings(tpl.toolSettings);
+  else if (tpl.tools) for (const id of TOOL_IDS) if (id in tpl.tools) $(id).checked = !!tpl.tools[id];
   if (tpl.indCfg) for (const k in tpl.indCfg) GannChart.setIndCfg(k, tpl.indCfg[k]);
   if (tpl.inds) for (const k in tpl.inds) { GannChart.setIndicator(k, tpl.inds[k]); syncIndCheckbox(k, tpl.inds[k]); }
   if (tpl.settings) GannChart.setSettings(tpl.settings);
@@ -2384,8 +3389,11 @@ function openTemplates() {
 if ($('tplBtn')) $('tplBtn').onclick = openTemplates;
 
 /* ---------- price alerts (in-app + Notification API, while open) ---------- */
-function loadPriceAlerts() { try { return JSON.parse(localStorage.getItem('gannPriceAlerts') || '[]'); } catch (e) { return []; } }
-function savePriceAlerts(a) { try { localStorage.setItem('gannPriceAlerts', JSON.stringify(a)); } catch (e) {} }
+function loadPriceAlerts() {
+  const a = safeJSON('gannPriceAlerts', []);
+  return Array.isArray(a) ? a.filter(x => x && typeof x === 'object' && x.market && isFinite(x.price)) : [];
+}
+function savePriceAlerts(a) { safeSet('gannPriceAlerts', JSON.stringify(a)); }
 function firePriceAlert(a, price) {
   const msg = '⏰ ' + tt('alertFired') + ': ' + a.code + ' ' + (a.dir === 'above' ? '≥' : '≤') + ' ' + fmtPrice(a.price) + ' (' + fmtPrice(price) + ')';
   tvToast(msg);
@@ -2443,36 +3451,39 @@ function openAlerts() {
 }
 if ($('alertBtn')) $('alertBtn').onclick = openAlerts;
 
-/* ---------- watchlist (real mini prices, 60s refresh while open) ---------- */
+/* ---------- watchlist (real mini prices, 60s refresh while open) ----------
+   Same primary source as the chart for every market (audit 5/29), Arabic
+   honest labels, loading state, rows built ONCE and updated in place —
+   never rebuilt under the user's finger — and tap closes the panel. */
 let watchTimer = null;
 async function fetchWatchPrices() {
   const out = {}; // marketId -> {price, chg}
-  const binSyms = [], binIds = {};
+  const binSyms = [], binIds = {}, krakenPairs = {};
   for (const id in MARKETS) {
     const src = MARKETS[id].sources[0];
     if (src[0] === 'binance') { binSyms.push(src[1]); binIds[src[1]] = id; }
+    else if (src[0] === 'kraken') krakenPairs[id] = src[1];
   }
   const jobs = [];
   if (binSyms.length) jobs.push((async () => {
-    const r = await fetch(BINANCE_REST + '/api/v3/ticker/24hr?symbols=' + encodeURIComponent(JSON.stringify(binSyms)));
+    const r = await fetchWithTimeout(BINANCE_REST + '/api/v3/ticker/24hr?symbols=' + encodeURIComponent(JSON.stringify(binSyms)));
     const arr = await r.json();
     for (const t of arr) if (binIds[t.symbol]) out[binIds[t.symbol]] = { price: +t.lastPrice, chg: +t.priceChangePercent };
   })());
-  jobs.push((async () => { // Kraken forex
-    const pairs = { eurusd: 'ZEURZUSD', gbpusd: 'ZGBPZUSD', usdjpy: 'ZUSDZJPY' };
-    const r = await fetch('https://api.kraken.com/0/public/Ticker?pair=' + Object.values(pairs).join(','));
+  if (Object.keys(krakenPairs).length) jobs.push((async () => {
+    const r = await fetchWithTimeout('https://api.kraken.com/0/public/Ticker?pair=' + Object.values(krakenPairs).join(','));
     const j = await r.json();
-    for (const id in pairs) {
-      const t = j.result && j.result[pairs[id]];
+    for (const id in krakenPairs) {
+      const t = j.result && j.result[krakenPairs[id]];
       if (t) { const price = +t.c[0], open = +t.o; out[id] = { price: price, chg: open ? (price - open) / open * 100 : 0 }; }
     }
   })());
   const hlIds = Object.keys(MARKETS).filter(id => MARKETS[id].sources[0][0] === 'hl');
-  jobs.push((async () => { // Hyperliquid xyz: last two daily candles per coin
+  jobs.push((async () => {
     await Promise.all(hlIds.map(async id => {
       const coin = MARKETS[id].sources[0][1];
       const now = Date.now();
-      const r = await fetch('https://api.hyperliquid.xyz/info', { method: 'POST',
+      const r = await fetchWithTimeout('https://api.hyperliquid.xyz/info', { method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'candleSnapshot', req: { coin: coin, interval: '1d', startTime: now - 3 * 86400000, endTime: now } }) });
       const arr = await r.json();
@@ -2486,21 +3497,48 @@ async function fetchWatchPrices() {
   await Promise.allSettled(jobs);
   return out;
 }
+const _watchRows = {};
+function buildWatchRows(box) {
+  box.innerHTML = '';
+  for (const id in _watchRows) delete _watchRows[id];
+  for (const id in MARKETS) {
+    const rowEl = document.createElement('button');
+    rowEl.type = 'button';
+    rowEl.className = 'watchrow';
+    rowEl.innerHTML = '<span class="wsym"></span><span class="wprice">…</span><span class="wchg">…</span>';
+    rowEl.querySelector('.wsym').textContent =
+      marketLabel(id, MARKETS[id].sources[0][0], MARKETS[id].sources[0][1]);
+    rowEl.onclick = () => {
+      $('marketSel').value = 'm:' + id;
+      toggleWatchlist(false); // close on tap
+      loadMarket();
+    };
+    box.appendChild(rowEl);
+    _watchRows[id] = rowEl;
+  }
+}
 async function renderWatchlist() {
   const box = $('watchList'); if (!box) return;
+  if (!Object.keys(_watchRows).length || _watchRows._lang !== LANG) {
+    buildWatchRows(box);
+    _watchRows._lang = LANG;
+    const loading = document.createElement('p');
+    loading.className = 'muted watchloading'; loading.textContent = t('watchLoading');
+    box.prepend(loading);
+  }
   const prices = await fetchWatchPrices();
-  box.innerHTML = '';
+  const loadingEl = box.querySelector('.watchloading');
+  if (loadingEl) loadingEl.remove();
   for (const id in MARKETS) {
+    const rowEl = _watchRows[id]; if (!rowEl) continue;
     const p = prices[id];
-    const rowEl = document.createElement('button');
-    rowEl.className = 'watchrow' + (STATE.marketId === id ? ' active' : '');
-    const chg = p ? p.chg : null;
-    rowEl.innerHTML = '<span class="wsym">' + MARKETS[id].code + '</span>' +
-      '<span class="wprice">' + (p ? fmtPrice(p.price) : '—') + '</span>' +
-      '<span class="wchg ' + (chg == null ? '' : chg >= 0 ? 'up' : 'down') + '">' +
-      (chg == null ? '—' : (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%') + '</span>';
-    rowEl.onclick = () => { $('marketSel').value = 'm:' + id; loadMarket(); renderWatchlist(); };
-    box.appendChild(rowEl);
+    rowEl.classList.toggle('active', STATE.marketId === id);
+    rowEl.querySelector('.wsym').textContent =
+      marketLabel(id, MARKETS[id].sources[0][0], MARKETS[id].sources[0][1]);
+    rowEl.querySelector('.wprice').textContent = p ? fmtPrice(p.price) : '—';
+    const chgEl = rowEl.querySelector('.wchg');
+    chgEl.textContent = p ? (p.chg >= 0 ? '+' : '') + p.chg.toFixed(2) + '%' : '—';
+    chgEl.className = 'wchg ' + (!p ? '' : p.chg >= 0 ? 'up' : 'down');
     if (p) checkPriceAlerts(id, p.price);
   }
 }
@@ -2548,6 +3586,7 @@ function syncImmersiveBar() {
     document.querySelectorAll('#tfBar button[data-tf]').forEach(b => {
       const c = document.createElement('button');
       c.textContent = b.textContent; c.dataset.tf = b.dataset.tf;
+      c.setAttribute('aria-label', 'الإطار الزمني ' + b.textContent + ' · Timeframe ' + b.textContent);
       c.onclick = () => { b.click(); syncImmersiveBar(); };
       tfBox.appendChild(c);
     });
@@ -2636,9 +3675,10 @@ document.addEventListener('keydown', e => {
   }
 });
 
-/* Restore indicator on/off from indCfg (dialog-added indicators survive reload) */
-(function restoreIndCfgOn() {
+/* CLEAN OPEN: indicators start OFF on entry too — persisted indicator
+   state must not resurrect clutter (Khaled v12). He re-adds what he wants. */
+(function cleanOpenIndicators() {
   const inds = GannChart.getIndicators();
-  for (const k in inds) { syncIndCheckbox(k, inds[k]); }
+  for (const k in inds) { GannChart.setIndicator(k, false); syncIndCheckbox(k, false); }
   GannChart.refreshIndicators();
 })();

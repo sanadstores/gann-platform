@@ -1,5 +1,13 @@
-const CACHE = 'gann-free-v16';
-const ASSETS = ['./', './index.html', './style.css?v=11', './astro.js?v=11', './lightweight-charts.js?v=11', './chart.js?v=11', './app.js?v=11',
+/* Free Gann Platform service worker.
+   ONE version constant drives everything: asset ?v=, cache name, and
+   (mirrored as APP_VERSION in index.html) the reload guard. Bump
+   VERSION here + APP_VERSION/?v= in index.html together. */
+const VERSION = '12';
+const CACHE = 'gann-free-v17';
+const ASSETS = ['./', './index.html',
+  './style.css?v=' + VERSION, './astro.js?v=' + VERSION,
+  './lightweight-charts.js?v=' + VERSION, './chart.js?v=' + VERSION,
+  './app.js?v=' + VERSION,
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 // Install: precache the shell for offline use, then take over immediately —
@@ -10,14 +18,13 @@ self.addEventListener('install', e => {
   );
 });
 
-// Activate: self-healing — wipe EVERY existing cache (all versions, no
-// exceptions) so no stale build can survive an update, then claim clients.
-// The fetch handler re-caches fresh responses at runtime, so the offline
-// fallback rebuilds from the network on the very next load.
+// Activate: delete only OLD caches (previous versions), never the current
+// precache — wiping our own cache here forced a full re-download and broke
+// offline right after every update. Then claim clients.
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(ks => Promise.all(ks.map(k => caches.delete(k))))
+      .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -26,8 +33,7 @@ self.addEventListener('activate', e => {
 // - Navigations/HTML and code (.js/.css/.webmanifest): NETWORK-FIRST.
 //   Fresh code always wins when the network answers; the cache is only an
 //   offline fallback, never a source of stale app.js/index.html.
-// - Icons/images: CACHE-FIRST (they are content-hashed by filename/version
-//   in practice and rarely change), network fallback that repopulates cache.
+// - Icons/images: CACHE-FIRST, network fallback that repopulates cache.
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return; // external APIs: network only

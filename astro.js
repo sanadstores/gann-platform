@@ -53,7 +53,8 @@ function sunPos(d) {
   const xv = cosd(E) - e, yv = Math.sqrt(1 - e * e) * sind(E);
   const v = atan2d(yv, xv);
   const lon = rev(v + w);
-  return { lon, x: Math.cos(lon * D2R), y: Math.sin(lon * D2R) }; // geocentric unit-ish (r≈1)
+  const r = Math.hypot(xv, yv); // true Earth-Sun distance in AU (~0.983-1.017), not a forced 1
+  return { lon, r, x: r * Math.cos(lon * D2R), y: r * Math.sin(lon * D2R) }; // geocentric Sun vector (AU)
 }
 function moonPos(d) {
   const p = solvePosition('Moon', d);
@@ -83,10 +84,8 @@ function geoLongitude(body, date) {
   if (body === 'Node') return rev(elements('Moon', d)[0]);
   const p = solvePosition(body, d);
   const s = sunPos(d);
-  // Sun geocentric position vector (AU): xs = -r_sun_helio... Sun helio is 0; geo = helio_planet - helio_earth; earth helio = -sun geo
-  const rs = 1.0; // approx 1 AU scaling is fine for longitude
-  const xs = -rs * s.x, ys = -rs * s.y;
-  const xg = p.xh - xs, yg = p.yh - ys;
+  // geo = helio_planet - helio_earth, and helio_earth = -(geocentric Sun vector, true r in AU)
+  const xg = p.xh + s.x, yg = p.yh + s.y;
   return rev(atan2d(yg, xg));
 }
 
@@ -100,6 +99,7 @@ function geoLonLat(body, date) {
   const d = dayNumber(date);
   if (body === 'Moon') { const m = moonPos(d); return { lon: m.lon, lat: m.lat }; }
   if (body === 'Sun') return { lon: sunPos(d).lon, lat: 0 };
+  if (body === 'Node') return { lon: rev(elements('Moon', d)[0]), lat: 0 };
   const p = solvePosition(body, d);
   const s = sunPos(d);
   const xg = p.xh + s.x, yg = p.yh + s.y, zg = p.zh;
@@ -123,12 +123,18 @@ var ASPECTS = [ // var for the same reason as BODIES above
   { angle: 90, name: 'square' }, { angle: 120, name: 'trine' }, { angle: 180, name: 'opposition' }
 ];
 function aspectBetween(lon1, lon2) {
-  let diff = Math.abs(rev(lon1 - lon2 + 180) - 180); // 0..180 separation... compute properly:
   let sep = Math.abs(lon1 - lon2) % 360; if (sep > 180) sep = 360 - sep;
-  return sep;
+  return sep; // 0..180 separation
 }
-window.ASTRO = { BODIES, rev, dayNumber, geoLongitude, helioLongitude, geoLonLat, isRetrograde, moonPhase, ASPECTS, aspectBetween, elements, sunPos, moonPos };
+/* Geocentric declination (degrees, +north) from ecliptic lon/lat. */
+function declination(body, date) {
+  const { lon, lat } = geoLonLat(body, date);
+  const eps = 23.4393; // mean obliquity, educational accuracy
+  return Math.asin(Math.max(-1, Math.min(1,
+    sind(lat) * cosd(eps) + cosd(lat) * sind(eps) * sind(lon)))) * R2D;
+}
+window.ASTRO = { BODIES, rev, dayNumber, geoLongitude, helioLongitude, geoLonLat, declination, isRetrograde, moonPhase, ASPECTS, aspectBetween, elements, sunPos, moonPos };
 /* Also publish the names app.js reads as bare globals as explicit window
    properties, so they resolve identically in browsers (classic scripts) and
    in strict-eval test harnesses where top-level declarations do not leak. */
-Object.assign(window, { BODIES, ASPECTS, rev, geoLongitude, helioLongitude, geoLonLat, isRetrograde, moonPhase, aspectBetween });
+Object.assign(window, { BODIES, ASPECTS, rev, geoLongitude, helioLongitude, geoLonLat, declination, isRetrograde, moonPhase, aspectBetween });
