@@ -1,4 +1,4 @@
-const CACHE = 'gann-free-v13';
+const CACHE = 'gann-free-v14';
 const ASSETS = ['./', './index.html', './style.css', './astro.js', './lightweight-charts.js', './chart.js', './app.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 

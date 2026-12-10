@@ -468,7 +468,7 @@ async function loadMarket() {
   if (!sourceSupportsTf(def.sources[0][0], STATE.tf)) { STATE.tf = '1m'; $('tfSel').value = '1m'; }
   STATE.kind = def.sources[0][0];
   syncTfButtons();
-  GannChart.setTimeframe(STATE.tf);
+  GannChart.setTimeframe(STATE.tf, TF_MS[STATE.tf]);
   savePrefs();
   stopLive();
   STATE.loading = true;
@@ -706,15 +706,18 @@ function pricePerDegree(manual) {
   return ppd;
 }
 function gplPriceAt(planet, date, ppd, refPrice, refLon) {
+  // Exact GPL definition: price = (longitude + 360k) * ppd, i.e. price/ppd ≡ lon (mod 360).
+  // k is chosen per point nearest the reference price so the line is continuous
+  // across the 360°→0° longitude wrap (a fixed k produced a 360*ppd jump).
   const lon = geoLonC(planet, date.getTime());
-  const k = Math.round((refPrice / ppd - refLon) / 360);
+  const k = Math.round((refPrice / ppd - lon) / 360);
   return (lon + 360 * k) * ppd;
 }
 function so9Levels(pivot) {
   const out = []; const sq = Math.sqrt(pivot);
   for (const ang of [45, 90, 135, 180, 225, 270, 315, 360, 540, 720]) {
     const f = ang / 180;
-    out.push({ ang, up: Math.pow(sq + f, 2), down: Math.pow(Math.max(sq - f, 0.01), 2) });
+    out.push({ ang, up: Math.pow(sq + f, 2), down: sq > f ? Math.pow(sq - f, 2) : null });
   }
   return out;
 }
@@ -779,25 +782,16 @@ function paintOverlays(ctx, H) {
   let mn = Infinity, mx = -Infinity;
   for (const c of vis) { mn = Math.min(mn, c.l); mx = Math.max(mx, c.h); }
   const pad = (mx - mn) * 0.08 || 1; mn -= pad; mx += pad;
-  const plotW = H.plotW, plotH = H.plotH;
+  const plotW = (H.plotX || 0) + H.plotW, plotH = H.plotH, plotX = H.plotX || 0;
   const X = H.x, Y = H.y;
   const bw = Math.max(1, Math.abs(H.x(1) - H.x(0)) * 0.65);
   const info = [];
   const last = cs[cs.length - 1];
   const ppd = pricePerDegree($('gplScale').value);
-  /* Readable label pill (phone-first): dark backing, clamped inside plot. */
-  const label = (txt, x, y, color, alignRight) => {
-    ctx.font = 'bold 11px Tahoma, sans-serif';
-    const w = ctx.measureText(txt).width + 10;
-    let lx = alignRight ? x - w : x;
-    lx = Math.max(2, Math.min(lx, plotW - w - 2));
-    const ly = Math.max(2, Math.min(y - 9, plotH - 20));
-    ctx.fillStyle = 'rgba(13,16,23,.82)';
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(lx, ly, w, 17, 4); else ctx.rect(lx, ly, w, 17);
-    ctx.fill();
-    ctx.fillStyle = color; ctx.fillText(txt, lx + 5, ly + 12.5);
-  };
+  /* Khaled's rule: NO text drawn on the chart — candles/lines/arrows only.
+     All words live in panels/legend. label() is deliberately a no-op so every
+     overlay tool keeps its geometry but paints zero glyphs. */
+  const label = () => {};
   /* Nearest bar index to a timestamp (binary search — overlay repaints per frame) */
   const idxNear = ms => {
     let lo = 0, hi = cs.length - 1;
@@ -813,11 +807,15 @@ function paintOverlays(ctx, H) {
     ctx.lineWidth = 1.6;
     for (const off of [-360, 0, 360]) {
       ctx.strokeStyle = off === 0 ? '#f0c86e' : 'rgba(240,200,110,.45)';
-      ctx.beginPath(); let started = false;
+      ctx.beginPath(); let started = false, prevP = null;
       for (let i = start; i < end; i++) {
         const p = gplPriceAt(planet, new Date(cs[i].t), ppd, last.c, refLon) + off * ppd;
-        if (p < mn - pad * 4 || p > mx + pad * 4) { started = false; continue; }
+        if (p < mn - pad * 4 || p > mx + pad * 4) { started = false; prevP = null; continue; }
+        // Break the polyline at the 360° wrap jump; the ±360 sibling lines
+        // carry the visual continuity (exact GPL family, no fake diagonal).
+        if (prevP != null && Math.abs(p - prevP) > 180 * ppd) started = false;
         if (!started) { ctx.moveTo(X(i), Y(p)); started = true; } else ctx.lineTo(X(i), Y(p));
+        prevP = p;
       }
       ctx.stroke();
     }
@@ -832,9 +830,9 @@ function paintOverlays(ctx, H) {
     ctx.font = '10px Tahoma';
     for (const lv of so9Levels(lastPivot.price)) {
       for (const [p, col] of [[lv.up, '#4da3ff'], [lv.down, '#b07fe5']]) {
-        if (p > mn && p < mx) {
+        if (p != null && p > mn && p < mx) {
           ctx.strokeStyle = col + 'aa'; ctx.setLineDash([5, 4]);
-          ctx.beginPath(); ctx.moveTo(0, Y(p)); ctx.lineTo(plotW, Y(p)); ctx.stroke(); ctx.setLineDash([]);
+          ctx.beginPath(); ctx.moveTo(plotX, Y(p)); ctx.lineTo(plotW, Y(p)); ctx.stroke(); ctx.setLineDash([]);
           label('Sq9 ' + lv.ang + '° ' + fmtPrice(p), 6, Y(p) - 12, col);
         }
       }
@@ -896,9 +894,9 @@ function paintOverlays(ctx, H) {
         const a = lo.i < hi.i ? lo : hi, b = lo.i < hi.i ? hi : lo;
         const range = Math.abs(hi.price - lo.price);
         let f = 1; while (range / f > 620 && f < 1000) f *= 10;
-        const bars = Math.max(4, Math.round(range / f));
+        const bars = range / f; // exact: time width = price range / f bars (fractional index is exact on the time scale)
         drawSquare(a.i, a.price, a.i + bars, b.price, 'Range Sq ÷' + f, 1);
-        info.push('Range Square: ' + fmtPrice(range) + ' → ' + bars + ' bars (÷' + f + ')');
+        info.push('Range Square: ' + fmtPrice(range) + ' → ' + bars.toFixed(2) + ' bars (÷' + f + ')');
       }
     } else {
       /* Square of N (§2-ب): N bars forward from the pivot; height = N × price unit (1/10/100);
@@ -936,6 +934,7 @@ function paintOverlays(ctx, H) {
   }
   const lows = pivots.filter(p => p.type === 'L'), highs = pivots.filter(p => p.type === 'H');
   if ($('tFan').checked) {
+    info.push('Gann Fan 1×1 = ATR14 = ' + fmtPrice(atrV) + ' / bar');
     if (lows.length) drawFan(lows[lows.length - 1], 1, atrV, 'rgba(77,163,255,.55)', 'Fan 1×1=ATR');
     if (highs.length) drawFan(highs[highs.length - 1], -1, atrV, 'rgba(229,83,75,.55)', '');
   }
@@ -951,7 +950,7 @@ function paintOverlays(ctx, H) {
   if ($('tSquare').checked && lastPivot) {
     const deg = rev(lastPivot.price / ppd);
     ctx.strokeStyle = 'rgba(240,200,110,.8)'; ctx.fillStyle = '#f0c86e';
-    ctx.beginPath(); ctx.moveTo(0, Y(lastPivot.price)); ctx.lineTo(plotW, Y(lastPivot.price)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(plotX, Y(lastPivot.price)); ctx.lineTo(plotW, Y(lastPivot.price)); ctx.stroke();
     const crossings = findCrossingsCached(deg, cs[Math.max(0, lastPivot.i)].t, 730);
     STATE.lastCrossings = crossings;
     ctx.font = '10px Tahoma';
@@ -1007,12 +1006,12 @@ function paintOverlays(ctx, H) {
       const x = X(idx);
       if (ev.kind === 'moon') {
         if (!$('tMoon').checked) continue;
-        ctx.fillStyle = '#e8eaf2'; ctx.fillText(ev.phase === 'new' ? '🌑' : '🌕', x - 6, plotH - 4);
+        ctx.strokeStyle = '#e8eaf2'; ctx.beginPath(); ctx.arc(x, plotH - 8, 4, 0, 7);
+        if (ev.phase === 'new') ctx.stroke(); else { ctx.fillStyle = '#e8eaf2'; ctx.fill(); }
       } else if ($('tEvents').checked) {
         ctx.strokeStyle = 'rgba(176,127,229,.4)';
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, plotH); ctx.stroke();
-        ctx.fillStyle = '#b07fe5';
-        ctx.fillText(ev.kind === 'station' ? '⟲ ' + planetName(ev.planet) : '∠', x + 2, 40);
+        ctx.fillStyle = '#b07fe5'; ctx.beginPath(); ctx.arc(x, 14, 3, 0, 7); ctx.fill();
       }
     }
   }
@@ -1044,7 +1043,7 @@ function paintOverlays(ctx, H) {
       for (const f of [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.618]) {
         const p = a + (b - a) * f; if (p < mn || p > mx) continue;
         ctx.strokeStyle = 'rgba(232,234,242,.35)'; ctx.setLineDash([2, 4]);
-        ctx.beginPath(); ctx.moveTo(0, Y(p)); ctx.lineTo(plotW, Y(p)); ctx.stroke(); ctx.setLineDash([]);
+        ctx.beginPath(); ctx.moveTo(plotX, Y(p)); ctx.lineTo(plotW, Y(p)); ctx.stroke(); ctx.setLineDash([]);
         label((f * 100).toFixed(1) + '% ' + fmtPrice(p), plotW - 4, Y(p) - 20, '#e8eaf2', true);
       }
     }
@@ -1081,7 +1080,7 @@ function drawChart() {
       color: sg.dir > 0 ? '#26a69a' : '#ef5350',
       shape: sg.dir > 0 ? 'arrowUp' : 'arrowDown',
       size: 1,
-      text: sg.dir > 0 ? t('buySig') : t('sellSig'),
+      text: '',
     }));
     GannChart.setMarkers(window.__lastMarkers);
   } else if (window.GannChart) { window.__lastMarkers = []; GannChart.setMarkers([]); }
@@ -1095,7 +1094,7 @@ function drawChart() {
       color: d.dir > 0 ? '#26a69a' : '#ef5350',
       shape: d.dir > 0 ? 'arrowUp' : 'arrowDown',
       size: 2,
-      text: (d.dir > 0 ? t('buySig') : t('sellSig')) + ' ' + d.strength + '%',
+      text: '',
     }]));
   }
   if (window.GannChart) GannChart.requestOverlay();
@@ -2012,3 +2011,404 @@ let autoPref = null;
 try { autoPref = localStorage.getItem('gannAuto'); } catch (e) {}
 if (autoPref === '1') setAutoAnalysis(true);
 loadMarket();
+
+/* ================= TradingView-parity UI (v9) =================
+   Indicators dialog, chart settings, templates, price alerts, watchlist,
+   fullscreen, keyboard shortcuts. All words live here in panels/dialogs —
+   never drawn on the chart (Khaled's rule). */
+const TVL = {
+  ar: { ind: 'المؤشرات', search: 'ابحث عن مؤشر…', period: 'الفترة', color: 'اللون', width: 'السُمك',
+    settings: 'إعدادات الشارت', bg: 'خلفية الشارت', grid: 'الشبكة', gridColor: 'لون الشبكة',
+    up: 'شمعة صاعدة', down: 'شمعة هابطة', wick: 'الفتائل', border: 'حدود الشموع',
+    scaleSide: 'مكان مقياس السعر', right: 'يمين', left: 'يسار', scaleMode: 'نوع المقياس',
+    normal: 'عادي', log: 'لوغاريتمي', pct: 'نسبة مئوية', crosshair: 'الكروسهير', magnet: 'مغناطيسي',
+    countdown: 'عدّاد إغلاق الشمعة', lastLine: 'خط آخر سعر', reset: 'استعادة الافتراضي',
+    templates: 'قوالب الشارت', tplName: 'اسم القالب', save: 'حفظ', apply: 'تطبيق', del: 'حذف',
+    noTpl: 'لا قوالب محفوظة بعد.', alerts: 'تنبيهات السعر', above: 'يخترق فوق', below: 'يكسر تحت',
+    addAlert: 'أضف التنبيه', noAlerts: 'لا تنبيهات سعر. تعمل أثناء فتح التطبيق.',
+    alertFired: 'تنبيه سعر', watch: 'قائمة المراقبة', triggered: 'انطلق', active: 'نشط',
+    mult: 'المضاعف', fast: 'سريع', slow: 'بطيء', signal: 'إشارة' },
+  en: { ind: 'Indicators', search: 'Search indicators…', period: 'Period', color: 'Color', width: 'Width',
+    settings: 'Chart settings', bg: 'Chart background', grid: 'Grid', gridColor: 'Grid color',
+    up: 'Up candle', down: 'Down candle', wick: 'Wicks', border: 'Candle borders',
+    scaleSide: 'Price scale side', right: 'Right', left: 'Left', scaleMode: 'Scale mode',
+    normal: 'Normal', log: 'Logarithmic', pct: 'Percentage', crosshair: 'Crosshair', magnet: 'Magnet',
+    countdown: 'Bar-close countdown', lastLine: 'Last price line', reset: 'Reset defaults',
+    templates: 'Chart templates', tplName: 'Template name', save: 'Save', apply: 'Apply', del: 'Delete',
+    noTpl: 'No saved templates yet.', alerts: 'Price alerts', above: 'Crosses above', below: 'Crosses below',
+    addAlert: 'Add alert', noAlerts: 'No price alerts. They run while the app is open.',
+    alertFired: 'Price alert', watch: 'Watchlist', triggered: 'Triggered', active: 'Active',
+    mult: 'Multiplier', fast: 'Fast', slow: 'Slow', signal: 'Signal' },
+};
+const tt = k => (TVL[LANG] && TVL[LANG][k]) || TVL.ar[k] || k;
+function tvToast(msg) {
+  const el = $('tvToast'); if (!el) return;
+  el.textContent = msg; el.hidden = false;
+  clearTimeout(tvToast._t);
+  tvToast._t = setTimeout(() => { el.hidden = true; }, 6000);
+}
+function openDialog(title, build) {
+  const dlg = $('tvDialog'); if (!dlg) return;
+  $('tvDialogTitle').textContent = title;
+  const body = $('tvDialogBody'); body.innerHTML = '';
+  build(body);
+  dlg.hidden = false;
+  requestAnimationFrame(() => dlg.classList.add('open'));
+}
+function closeDialog() {
+  const dlg = $('tvDialog'); if (!dlg) return;
+  dlg.classList.remove('open');
+  setTimeout(() => { dlg.hidden = true; }, 160);
+}
+if ($('tvDialogClose')) $('tvDialogClose').onclick = closeDialog;
+if ($('tvDialog')) $('tvDialog').addEventListener('click', e => { if (e.target === $('tvDialog')) closeDialog(); });
+
+/* ---------- indicators dialog ---------- */
+const IND_CATALOG = [
+  ['ema9', 'EMA 9', ['period', 'color', 'width']], ['ema20', 'EMA 20', ['period', 'color', 'width']],
+  ['ema50', 'EMA 50', ['period', 'color', 'width']], ['ema200', 'EMA 200', ['period', 'color', 'width']],
+  ['sma20', 'SMA 20', ['period', 'color', 'width']], ['sma50', 'SMA 50', ['period', 'color', 'width']],
+  ['bb', 'Bollinger Bands', ['period', 'mult', 'color', 'width']],
+  ['vwap', 'VWAP', ['color', 'width']], ['volume', 'Volume / الحجم', []],
+  ['rsi', 'RSI', ['period', 'color', 'width']],
+  ['macd', 'MACD', ['fast', 'slow', 'signal']],
+];
+function syncIndCheckbox(name, on) {
+  const cb = document.querySelector('#indGrid input[data-ind="' + name + '"]');
+  if (cb) cb.checked = on;
+  if (name === 'rsi' && $('tRSI')) $('tRSI').checked = on;
+}
+function openIndicators() {
+  openDialog(tt('ind'), body => {
+    const search = document.createElement('input');
+    search.type = 'search'; search.className = 'marketsearch dlgsearch'; search.placeholder = tt('search');
+    body.appendChild(search);
+    const list = document.createElement('div');
+    body.appendChild(list);
+    const render = () => {
+      const q = search.value.trim().toLowerCase();
+      const inds = GannChart.getIndicators(), cfgAll = GannChart.getIndCfg();
+      list.innerHTML = '';
+      for (const [name, label, fields] of IND_CATALOG) {
+        if (q && !label.toLowerCase().includes(q) && !name.includes(q)) continue;
+        const row = document.createElement('div'); row.className = 'indrow';
+        const head = document.createElement('label'); head.className = 'chk indhead';
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!inds[name];
+        cb.onchange = () => { GannChart.setIndicator(name, cb.checked); syncIndCheckbox(name, cb.checked); savePrefs(); render(); };
+        head.appendChild(cb); head.appendChild(document.createTextNode(' ' + label));
+        row.appendChild(head);
+        if (inds[name] && fields.length) {
+          const optsRow = document.createElement('div'); optsRow.className = 'indopts';
+          for (const f of fields) {
+            const lab = document.createElement('label');
+            lab.appendChild(document.createTextNode(tt(f) + ' '));
+            const inp = document.createElement('input');
+            if (f === 'color') { inp.type = 'color'; inp.value = cfgAll[name].color || '#4da3ff'; }
+            else { inp.type = 'number'; inp.value = cfgAll[name][f]; inp.min = f === 'width' ? 0.5 : 1; inp.step = f === 'width' || f === 'mult' ? 0.5 : 1; inp.style.width = '64px'; }
+            inp.onchange = () => {
+              const v = f === 'color' ? inp.value : parseFloat(inp.value);
+              if (f !== 'color' && (!isFinite(v) || v <= 0)) return;
+              GannChart.setIndCfg(name, { [f]: v });
+            };
+            lab.appendChild(inp); optsRow.appendChild(lab);
+          }
+          row.appendChild(optsRow);
+        }
+        list.appendChild(row);
+      }
+    };
+    search.addEventListener('input', render);
+    render();
+  });
+}
+if ($('indBtn')) $('indBtn').onclick = openIndicators;
+
+/* ---------- chart settings dialog ---------- */
+function openSettings() {
+  openDialog(tt('settings'), body => {
+    const cfg = GannChart.getSettings();
+    const row = (label, control) => {
+      const r = document.createElement('div'); r.className = 'setrow';
+      const s = document.createElement('span'); s.textContent = label;
+      r.appendChild(s); r.appendChild(control); body.appendChild(r);
+    };
+    const colorInp = (key) => {
+      const i = document.createElement('input'); i.type = 'color';
+      i.value = /^#[0-9a-f]{6}$/i.test(cfg[key]) ? cfg[key] : '#131722';
+      i.onchange = () => GannChart.setSettings({ [key]: i.value });
+      return i;
+    };
+    const checkInp = (key) => {
+      const i = document.createElement('input'); i.type = 'checkbox'; i.checked = !!cfg[key];
+      i.onchange = () => GannChart.setSettings({ [key]: i.checked });
+      return i;
+    };
+    const selInp = (key, options, numeric) => {
+      const s = document.createElement('select');
+      for (const [v, label] of options) { const o = document.createElement('option'); o.value = v; o.textContent = label; s.appendChild(o); }
+      s.value = String(cfg[key]);
+      s.onchange = () => GannChart.setSettings({ [key]: numeric ? parseInt(s.value) : s.value });
+      return s;
+    };
+    row(tt('bg'), colorInp('bg'));
+    row(tt('up'), colorInp('upColor'));
+    row(tt('down'), colorInp('downColor'));
+    row(tt('grid'), checkInp('gridVisible'));
+    row(tt('wick'), checkInp('wickVisible'));
+    row(tt('border'), checkInp('borderVisible'));
+    row(tt('scaleSide'), selInp('scaleSide', [['right', tt('right')], ['left', tt('left')]]));
+    row(tt('scaleMode'), selInp('scaleMode', [[0, tt('normal')], [1, tt('log')], [2, tt('pct')]], true));
+    row(tt('crosshair'), selInp('crosshairMode', [[1, tt('magnet')], [0, tt('normal')]], true));
+    row(tt('countdown'), checkInp('countdown'));
+    row(tt('lastLine'), checkInp('lastPriceLine'));
+    const reset = document.createElement('button'); reset.className = 'btn'; reset.textContent = tt('reset');
+    reset.onclick = () => {
+      GannChart.setSettings({ bg: '#131722', gridColor: 'rgba(42,46,57,.55)', gridVisible: true,
+        upColor: '#26a69a', downColor: '#ef5350', wickVisible: true, borderVisible: true,
+        scaleSide: 'right', scaleMode: 0, crosshairMode: 1, lastPriceLine: true, countdown: true });
+      closeDialog(); openSettings();
+    };
+    body.appendChild(reset);
+  });
+}
+if ($('gearBtn')) $('gearBtn').onclick = openSettings;
+
+/* ---------- templates ---------- */
+function loadTemplates() { try { return JSON.parse(localStorage.getItem('gannTemplates') || '[]'); } catch (e) { return []; } }
+function saveTemplates(t) { try { localStorage.setItem('gannTemplates', JSON.stringify(t)); } catch (e) {} }
+function captureTemplate(name) {
+  const tools = {}; for (const id of TOOL_IDS) tools[id] = !!$(id).checked;
+  return { name: name, market: $('marketSel').value, tf: $('tfSel').value, tools: tools,
+    inds: GannChart.getIndicators(), indCfg: GannChart.getIndCfg(),
+    chartType: $('chartTypeSel').value, settings: GannChart.getSettings() };
+}
+function applyTemplate(tpl) {
+  if (tpl.tools) for (const id of TOOL_IDS) if (id in tpl.tools) $(id).checked = !!tpl.tools[id];
+  if (tpl.indCfg) for (const k in tpl.indCfg) GannChart.setIndCfg(k, tpl.indCfg[k]);
+  if (tpl.inds) for (const k in tpl.inds) { GannChart.setIndicator(k, tpl.inds[k]); syncIndCheckbox(k, tpl.inds[k]); }
+  if (tpl.settings) GannChart.setSettings(tpl.settings);
+  if (tpl.chartType) { $('chartTypeSel').value = tpl.chartType; GannChart.setChartType(tpl.chartType); }
+  if (tpl.market && [...$('marketSel').options].some(o => o.value === tpl.market)) $('marketSel').value = tpl.market;
+  if (tpl.tf && [...$('tfSel').options].some(o => o.value === tpl.tf)) $('tfSel').value = tpl.tf;
+  savePrefs(); closeDialog(); loadMarket();
+}
+function openTemplates() {
+  openDialog(tt('templates'), body => {
+    const rowEl = document.createElement('div'); rowEl.className = 'setrow';
+    const nameInp = document.createElement('input'); nameInp.type = 'text'; nameInp.placeholder = tt('tplName'); nameInp.className = 'marketsearch';
+    const saveBtn = document.createElement('button'); saveBtn.className = 'btn gold'; saveBtn.textContent = tt('save');
+    saveBtn.onclick = () => {
+      const name = nameInp.value.trim() || ('Template ' + (loadTemplates().length + 1));
+      const tpls = loadTemplates().filter(t => t.name !== name);
+      tpls.push(captureTemplate(name)); saveTemplates(tpls); openTemplates();
+    };
+    rowEl.appendChild(nameInp); rowEl.appendChild(saveBtn); body.appendChild(rowEl);
+    const tpls = loadTemplates();
+    if (!tpls.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = tt('noTpl'); body.appendChild(p); }
+    for (const tpl of tpls) {
+      const r = document.createElement('div'); r.className = 'setrow';
+      const s = document.createElement('span'); s.textContent = tpl.name;
+      const apply = document.createElement('button'); apply.className = 'btn'; apply.textContent = tt('apply');
+      apply.onclick = () => applyTemplate(tpl);
+      const del = document.createElement('button'); del.className = 'btn'; del.textContent = tt('del');
+      del.onclick = () => { saveTemplates(loadTemplates().filter(t => t.name !== tpl.name)); openTemplates(); };
+      r.appendChild(s); r.appendChild(apply); r.appendChild(del); body.appendChild(r);
+    }
+  });
+}
+if ($('tplBtn')) $('tplBtn').onclick = openTemplates;
+
+/* ---------- price alerts (in-app + Notification API, while open) ---------- */
+function loadPriceAlerts() { try { return JSON.parse(localStorage.getItem('gannPriceAlerts') || '[]'); } catch (e) { return []; } }
+function savePriceAlerts(a) { try { localStorage.setItem('gannPriceAlerts', JSON.stringify(a)); } catch (e) {} }
+function firePriceAlert(a, price) {
+  const msg = '⏰ ' + tt('alertFired') + ': ' + a.code + ' ' + (a.dir === 'above' ? '≥' : '≤') + ' ' + fmtPrice(a.price) + ' (' + fmtPrice(price) + ')';
+  tvToast(msg);
+  try {
+    if (window.Notification && Notification.permission === 'granted')
+      new Notification('منصة جان المجانية', { body: msg, icon: 'icon-192.png' });
+  } catch (e) {}
+}
+function checkPriceAlerts(marketId, price) {
+  if (!marketId || !isFinite(price)) return;
+  const alerts = loadPriceAlerts(); let changed = false;
+  for (const a of alerts) {
+    if (a.triggered || a.market !== marketId) continue;
+    if ((a.dir === 'above' && price >= a.price) || (a.dir === 'below' && price <= a.price)) {
+      a.triggered = Date.now(); changed = true; firePriceAlert(a, price);
+    }
+  }
+  if (changed) savePriceAlerts(alerts);
+}
+setInterval(() => {
+  if (STATE.candles.length && STATE.marketId)
+    checkPriceAlerts(STATE.marketId, STATE.candles[STATE.candles.length - 1].c);
+}, 2000);
+function openAlerts() {
+  openDialog(tt('alerts'), body => {
+    const last = STATE.candles.length ? STATE.candles[STATE.candles.length - 1].c : '';
+    const r = document.createElement('div'); r.className = 'setrow';
+    const dirSel = document.createElement('select');
+    dirSel.innerHTML = '<option value="above">' + tt('above') + '</option><option value="below">' + tt('below') + '</option>';
+    const priceInp = document.createElement('input'); priceInp.type = 'number'; priceInp.step = 'any'; priceInp.value = last; priceInp.style.width = '130px';
+    const add = document.createElement('button'); add.className = 'btn gold'; add.textContent = tt('addAlert');
+    add.onclick = () => {
+      const price = parseFloat(priceInp.value);
+      if (!isFinite(price) || price <= 0 || !STATE.marketId) return;
+      const alerts = loadPriceAlerts();
+      alerts.push({ id: 'a' + Date.now().toString(36), market: STATE.marketId, code: STATE.symbol,
+        dir: dirSel.value, price: price, created: Date.now(), triggered: null });
+      savePriceAlerts(alerts);
+      try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
+      openAlerts();
+    };
+    r.appendChild(dirSel); r.appendChild(priceInp); r.appendChild(add); body.appendChild(r);
+    const alerts = loadPriceAlerts();
+    if (!alerts.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = tt('noAlerts'); body.appendChild(p); }
+    for (const a of alerts.slice().reverse()) {
+      const rowEl = document.createElement('div'); rowEl.className = 'setrow';
+      const s = document.createElement('span');
+      s.textContent = a.code + ' ' + (a.dir === 'above' ? '≥' : '≤') + ' ' + fmtPrice(a.price) +
+        ' — ' + (a.triggered ? tt('triggered') : tt('active'));
+      const del = document.createElement('button'); del.className = 'btn'; del.textContent = tt('del');
+      del.onclick = () => { savePriceAlerts(loadPriceAlerts().filter(x => x.id !== a.id)); openAlerts(); };
+      rowEl.appendChild(s); rowEl.appendChild(del); body.appendChild(rowEl);
+    }
+  });
+}
+if ($('alertBtn')) $('alertBtn').onclick = openAlerts;
+
+/* ---------- watchlist (real mini prices, 60s refresh while open) ---------- */
+let watchTimer = null;
+async function fetchWatchPrices() {
+  const out = {}; // marketId -> {price, chg}
+  const binSyms = [], binIds = {};
+  for (const id in MARKETS) {
+    const src = MARKETS[id].sources[0];
+    if (src[0] === 'binance') { binSyms.push(src[1]); binIds[src[1]] = id; }
+  }
+  const jobs = [];
+  if (binSyms.length) jobs.push((async () => {
+    const r = await fetch(BINANCE_REST + '/api/v3/ticker/24hr?symbols=' + encodeURIComponent(JSON.stringify(binSyms)));
+    const arr = await r.json();
+    for (const t of arr) if (binIds[t.symbol]) out[binIds[t.symbol]] = { price: +t.lastPrice, chg: +t.priceChangePercent };
+  })());
+  jobs.push((async () => { // Kraken forex
+    const pairs = { eurusd: 'ZEURZUSD', gbpusd: 'ZGBPZUSD', usdjpy: 'ZUSDZJPY' };
+    const r = await fetch('https://api.kraken.com/0/public/Ticker?pair=' + Object.values(pairs).join(','));
+    const j = await r.json();
+    for (const id in pairs) {
+      const t = j.result && j.result[pairs[id]];
+      if (t) { const price = +t.c[0], open = +t.o; out[id] = { price: price, chg: open ? (price - open) / open * 100 : 0 }; }
+    }
+  })());
+  const hlIds = Object.keys(MARKETS).filter(id => MARKETS[id].sources[0][0] === 'hl');
+  jobs.push((async () => { // Hyperliquid xyz: last two daily candles per coin
+    await Promise.all(hlIds.map(async id => {
+      const coin = MARKETS[id].sources[0][1];
+      const now = Date.now();
+      const r = await fetch('https://api.hyperliquid.xyz/info', { method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'candleSnapshot', req: { coin: coin, interval: '1d', startTime: now - 3 * 86400000, endTime: now } }) });
+      const arr = await r.json();
+      if (Array.isArray(arr) && arr.length) {
+        const last = arr[arr.length - 1], prev = arr.length > 1 ? arr[arr.length - 2] : last;
+        const price = +last.c, prevClose = +prev.c;
+        out[id] = { price: price, chg: prevClose ? (price - prevClose) / prevClose * 100 : 0 };
+      }
+    }));
+  })());
+  await Promise.allSettled(jobs);
+  return out;
+}
+async function renderWatchlist() {
+  const box = $('watchList'); if (!box) return;
+  const prices = await fetchWatchPrices();
+  box.innerHTML = '';
+  for (const id in MARKETS) {
+    const p = prices[id];
+    const rowEl = document.createElement('button');
+    rowEl.className = 'watchrow' + (STATE.marketId === id ? ' active' : '');
+    const chg = p ? p.chg : null;
+    rowEl.innerHTML = '<span class="wsym">' + MARKETS[id].code + '</span>' +
+      '<span class="wprice">' + (p ? fmtPrice(p.price) : '—') + '</span>' +
+      '<span class="wchg ' + (chg == null ? '' : chg >= 0 ? 'up' : 'down') + '">' +
+      (chg == null ? '—' : (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%') + '</span>';
+    rowEl.onclick = () => { $('marketSel').value = 'm:' + id; loadMarket(); renderWatchlist(); };
+    box.appendChild(rowEl);
+    if (p) checkPriceAlerts(id, p.price);
+  }
+}
+function toggleWatchlist(force) {
+  const panel = $('watchPanel'); if (!panel) return;
+  const show = force != null ? force : panel.hidden;
+  panel.hidden = !show;
+  if (show) { renderWatchlist(); clearInterval(watchTimer); watchTimer = setInterval(renderWatchlist, 60000); }
+  else clearInterval(watchTimer);
+  setTimeout(() => GannChart.requestOverlay(), 60);
+}
+if ($('watchBtn')) $('watchBtn').onclick = () => toggleWatchlist();
+if ($('watchClose')) $('watchClose').onclick = () => toggleWatchlist(false);
+
+/* ---------- rail state buttons, undo/redo, fullscreen ---------- */
+function syncRailState() {
+  const ds = GannChart.getDrawState();
+  const mb = $('magnetBtn'), lb = $('lockDrawBtn'), hb = $('hideDrawBtn');
+  if (mb) { mb.classList.toggle('active', ds.magnet); mb.setAttribute('aria-pressed', String(ds.magnet)); }
+  if (lb) { lb.classList.toggle('active', ds.lockAll); lb.textContent = ds.lockAll ? '🔒' : '🔓'; lb.setAttribute('aria-pressed', String(ds.lockAll)); }
+  if (hb) { hb.classList.toggle('active', ds.hideAll); hb.textContent = ds.hideAll ? '🙈' : '👁️'; hb.setAttribute('aria-pressed', String(ds.hideAll)); }
+  const ub = $('undoBtn'), rb = $('redoBtn');
+  if (ub) ub.disabled = !GannChart.canUndo();
+  if (rb) rb.disabled = !GannChart.canRedo();
+}
+if ($('magnetBtn')) $('magnetBtn').onclick = () => { GannChart.setDrawState({ magnet: !GannChart.getDrawState().magnet }); syncRailState(); };
+if ($('lockDrawBtn')) $('lockDrawBtn').onclick = () => { GannChart.setDrawState({ lockAll: !GannChart.getDrawState().lockAll }); syncRailState(); };
+if ($('hideDrawBtn')) $('hideDrawBtn').onclick = () => { GannChart.setDrawState({ hideAll: !GannChart.getDrawState().hideAll }); syncRailState(); };
+if ($('undoBtn')) $('undoBtn').onclick = () => { GannChart.undo(); syncRailState(); };
+if ($('redoBtn')) $('redoBtn').onclick = () => { GannChart.redo(); syncRailState(); };
+setInterval(syncRailState, 1200);
+syncRailState();
+if ($('fsBtn')) $('fsBtn').onclick = () => {
+  const wrap = document.querySelector('.chartwrap');
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (wrap && wrap.requestFullscreen) wrap.requestFullscreen().catch(() => {});
+  setTimeout(() => GannChart.requestOverlay(), 350);
+};
+
+/* ---------- keyboard shortcuts (TradingView-style) ---------- */
+document.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(tag)) return;
+  if (!$('tab-chart').classList.contains('active')) return;
+  const k = e.key;
+  if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) GannChart.redo(); else GannChart.undo(); syncRailState(); return; }
+  if (k === 'Escape') { GannChart.cancelPending(); closeDialog(); return; }
+  if (k === 'Delete' || k === 'Backspace') { if (GannChart.deleteSelected()) { e.preventDefault(); syncRailState(); } return; }
+  if (k === 'ArrowLeft') { e.preventDefault(); GannChart.panBars(e.shiftKey ? -20 : -5); return; }
+  if (k === 'ArrowRight') { e.preventDefault(); GannChart.panBars(e.shiftKey ? 20 : 5); return; }
+  if (k === '+' || k === '=') { GannChart.zoomBy(1.25); return; }
+  if (k === '-' || k === '_') { GannChart.zoomBy(0.8); return; }
+  if (e.altKey && (k === 'h' || k === 'H')) {
+    e.preventDefault();
+    const last = STATE.candles[STATE.candles.length - 1];
+    const hov = GannChart.lastCrosshair();
+    const price = hov && hov.price != null ? hov.price : (last && last.c);
+    if (price != null && last) GannChart.addDrawing({ type: 'hline', p1: { time: last.t, price: price } });
+    syncRailState(); return;
+  }
+  if (e.altKey && (k === 'v' || k === 'V')) {
+    e.preventDefault();
+    const last = STATE.candles[STATE.candles.length - 1];
+    const hov = GannChart.lastCrosshair();
+    const time = hov && hov.time != null ? hov.time : (last && last.t);
+    if (time != null && last) GannChart.addDrawing({ type: 'vline', p1: { time: time, price: last.c } });
+    syncRailState(); return;
+  }
+});
+
+/* Restore indicator on/off from indCfg (dialog-added indicators survive reload) */
+(function restoreIndCfgOn() {
+  const inds = GannChart.getIndicators();
+  for (const k in inds) { syncIndCheckbox(k, inds[k]); }
+  GannChart.refreshIndicators();
+})();

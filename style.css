@@ -284,3 +284,101 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .modetoggle{display:flex;gap:8px;margin-bottom:8px}
 .modetoggle button{flex:1;min-height:44px;padding:10px 8px;border-radius:9px;border:1px solid rgba(240,200,110,.4);background:transparent;color:var(--muted);font-size:14px;font-weight:600;cursor:pointer}
 .modetoggle button.active{background:rgba(240,200,110,.16);color:#f0c86e;border-color:#f0c86e}
+
+/* ---------- v9: TradingView parity + fluidity + eye comfort ---------- */
+:root{
+  --bg:#0b0e14; --panel:#131722; --panel2:#171c2b; --panel3:#1e2436;
+  --line:#232838; --line2:#2e3448;
+  --text:#c9cedb; --bright:#eef1f8; --muted:#7d8296;
+  --shadow:0 6px 28px rgba(0,0,0,.42),0 1px 4px rgba(0,0,0,.3);
+  --ease:cubic-bezier(.22,.9,.28,1);
+}
+body{letter-spacing:.1px}
+.card{border-radius:12px}
+.btn,.tabs button,.tfbar button,.toolgroup button,.drawrail button,.watchrow{
+  transition:background .16s var(--ease),color .16s var(--ease),border-color .16s var(--ease),transform .12s var(--ease),opacity .16s var(--ease)}
+.btn:active,.toolgroup button:active,.drawrail button:active{transform:scale(.96)}
+.tabpage.active{animation:fadeSlide .28s var(--ease)}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.tabpage.active{animation:none}*{transition:none!important}}
+
+/* chart row: drawing rail | chart | watchlist */
+.chartrow{display:flex;align-items:stretch;min-height:0}
+.chartcol{flex:1;min-width:0;display:flex;flex-direction:column}
+.drawrail{display:flex;flex-direction:column;gap:2px;padding:8px 5px;background:var(--panel2);
+  border-inline-end:1px solid var(--line);overflow-y:auto;scrollbar-width:none;flex-shrink:0}
+.drawrail::-webkit-scrollbar{display:none}
+.drawrail button{background:transparent;color:var(--text);border:1px solid transparent;border-radius:8px;
+  width:40px;height:40px;font-size:16px;cursor:pointer;line-height:1;font-family:inherit;flex-shrink:0}
+.drawrail button:hover{background:var(--panel3);color:var(--bright)}
+.drawrail button.active{background:rgba(41,98,255,.24);border-color:var(--blue);color:#fff}
+.railsep{height:1px;background:var(--line2);margin:6px 4px;flex-shrink:0}
+#tvwrap{flex:1;will-change:transform}
+#tvchart canvas{cursor:crosshair}
+#tvCountdown{position:absolute;z-index:4;display:none;color:#fff;font-size:11px;font-weight:700;
+  text-align:center;padding:1px 0;border-radius:0 0 3px 3px;pointer-events:none;
+  font-variant-numeric:tabular-nums;line-height:1.5}
+#tvLegend .lg-measure{color:#ffd166;font-weight:600}
+.chartwrap:fullscreen{background:var(--panel);display:flex;flex-direction:column}
+.chartwrap:fullscreen #tvwrap{height:auto;flex:1}
+.toolgroup button:disabled{opacity:.3;cursor:default}
+
+/* watchlist */
+.watchpanel{width:238px;flex-shrink:0;background:var(--panel2);border-inline-start:1px solid var(--line);
+  display:flex;flex-direction:column;animation:fadeSlide .24s var(--ease)}
+.watchpanel[hidden]{display:none}
+.watchhead{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);color:var(--bright)}
+.watchhead button{background:transparent;border:none;color:var(--muted);font-size:15px;cursor:pointer;padding:4px 8px}
+.watchlist{overflow-y:auto;flex:1}
+.watchrow{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;
+  background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,.035);
+  padding:9px 12px;cursor:pointer;color:var(--text);font-family:inherit;font-size:13px;text-align:start}
+.watchrow:hover{background:var(--panel3)}
+.watchrow.active{background:rgba(41,98,255,.16)}
+.watchrow .wsym{font-weight:600;color:var(--bright);white-space:nowrap}
+.watchrow .wprice{font-variant-numeric:tabular-nums;color:var(--text)}
+.watchrow .wchg{font-variant-numeric:tabular-nums;font-size:12px;min-width:58px;text-align:end}
+.watchnote{padding:8px 12px;font-size:11px;margin:0}
+
+/* dialogs + toast */
+.tvdialog{position:fixed;inset:0;z-index:90;background:rgba(5,7,12,.62);backdrop-filter:blur(3px);
+  display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;transition:opacity .18s var(--ease)}
+.tvdialog[hidden]{display:none}
+.tvdialog.open{opacity:1}
+.tvdialog-box{background:var(--panel2);border:1px solid var(--line2);border-radius:14px;width:100%;max-width:480px;
+  max-height:86dvh;display:flex;flex-direction:column;box-shadow:0 18px 60px rgba(0,0,0,.6);
+  transform:translateY(10px) scale(.985);transition:transform .2s var(--ease)}
+.tvdialog.open .tvdialog-box{transform:none}
+.tvdialog-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;
+  border-bottom:1px solid var(--line);color:var(--bright);font-size:16px}
+.tvdialog-head button{background:transparent;border:none;color:var(--muted);font-size:16px;cursor:pointer;padding:6px 10px;border-radius:8px}
+.tvdialog-head button:hover{background:var(--panel3);color:var(--bright)}
+.tvdialog-body{padding:14px 16px;overflow-y:auto}
+.dlgsearch{width:100%;margin-bottom:10px}
+.indrow{border-bottom:1px solid rgba(255,255,255,.04);padding:6px 0}
+.indhead{display:flex;align-items:center;gap:9px;color:var(--bright);font-size:14.5px;cursor:pointer;min-height:40px}
+.indhead input{width:19px;height:19px;accent-color:var(--blue)}
+.indopts{display:flex;gap:14px;flex-wrap:wrap;padding:4px 28px 8px}
+.indopts label{flex-direction:row;align-items:center;gap:6px}
+.indopts input[type=color]{width:40px;height:32px;border:1px solid var(--line2);border-radius:7px;background:var(--panel);padding:2px;cursor:pointer}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;
+  border-bottom:1px solid rgba(255,255,255,.04);color:var(--text);font-size:14px}
+.setrow input[type=color]{width:44px;height:34px;border:1px solid var(--line2);border-radius:7px;background:var(--panel);padding:2px;cursor:pointer}
+.setrow input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);cursor:pointer}
+.tvtoast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:95;
+  background:var(--panel3);color:var(--bright);border:1px solid var(--gold);border-radius:12px;
+  padding:12px 20px;font-size:14.5px;box-shadow:0 12px 40px rgba(0,0,0,.55);max-width:92vw;text-align:center;
+  animation:fadeSlide .25s var(--ease)}
+.tvtoast[hidden]{display:none}
+
+/* mobile: rail becomes a horizontal strip above the chart (TV mobile style) */
+@media(max-width:640px){
+  .chartrow{flex-direction:column}
+  .drawrail{flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:6px;
+    border-inline-end:none;border-bottom:1px solid var(--line)}
+  .drawrail button{width:42px;height:42px}
+  .railsep{width:1px;height:auto;margin:4px 5px}
+  .watchpanel{width:100%;max-height:46dvh;border-inline-start:none;border-top:1px solid var(--line)}
+  .tvdialog{padding:10px;align-items:flex-end}
+  .tvdialog-box{max-height:88dvh}
+}

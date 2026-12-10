@@ -170,27 +170,51 @@
     <div class="chartwrap card">
       <div class="tvtoolbar">
         <button id="autoBtn" class="autobtn" data-i18n="autoBtn" aria-pressed="false">⚡ التحليل الآلي</button>
-        <div class="toolgroup" id="drawTools">
-          <button data-tool="cursor" class="active" data-i18n-title="toolCursor" aria-pressed="true">🖱️</button>
-          <button data-tool="trend" data-i18n-title="toolTrend" aria-pressed="false">📈</button>
-          <button data-tool="hline" data-i18n-title="toolHline" aria-pressed="false">➖</button>
-          <button data-tool="ray" data-i18n-title="toolRay" aria-pressed="false">↗️</button>
-          <button data-tool="measure" data-i18n-title="toolMeasure" aria-pressed="false">📏</button>
-          <button data-tool="eraser" data-i18n-title="toolEraser" aria-pressed="false">🧽</button>
-          <button id="clearDrawBtn" data-i18n-title="toolClear">🗑️</button>
-        </div>
         <div class="toolgroup">
           <select id="chartTypeSel" data-i18n-title="chartType">
             <option value="candles" data-i18n="chartCandles">🕯️ شموع</option>
+            <option value="hollow">شموع مفرّغة</option>
+            <option value="heikin">Heikin Ashi</option>
+            <option value="bars">أعمدة OHLC</option>
             <option value="line" data-i18n="chartLine">خط</option>
             <option value="area" data-i18n="chartArea">مساحة</option>
           </select>
+          <button id="indBtn" title="المؤشرات">ƒx</button>
+          <button id="alertBtn" title="تنبيه سعر">⏰</button>
+          <button id="undoBtn" title="تراجع">↩️</button>
+          <button id="redoBtn" title="إعادة">↪️</button>
+          <button id="tplBtn" title="قوالب">💾</button>
+          <button id="watchBtn" title="قائمة المراقبة">👁️</button>
+          <button id="fsBtn" title="ملء الشاشة">⛶</button>
+          <button id="gearBtn" title="إعدادات الشارت">⚙️</button>
           <button id="logBtn" data-i18n-title="logScale" aria-pressed="false">Log</button>
           <button id="fitBtn" data-i18n-title="fitAll">⛶</button>
           <button id="rtBtn" data-i18n-title="goRealtime">⏭️</button>
           <button id="shotBtn" data-i18n-title="screenshot">📷</button>
         </div>
       </div>
+      <div class="chartrow">
+      <div class="drawrail" id="drawTools" dir="ltr" role="toolbar" aria-label="Drawing tools">
+        <button data-tool="cursor" class="active" title="المؤشر / Cursor" aria-pressed="true">🖱️</button>
+        <button data-tool="trend" title="خط اتجاه / Trendline" aria-pressed="false">📈</button>
+        <button data-tool="ray" title="شعاع / Ray" aria-pressed="false">↗️</button>
+        <button data-tool="extline" title="خط ممتد / Extended line" aria-pressed="false">↔️</button>
+        <button data-tool="hline" title="خط أفقي / Horizontal line" aria-pressed="false">➖</button>
+        <button data-tool="hray" title="شعاع أفقي / Horizontal ray" aria-pressed="false">➡️</button>
+        <button data-tool="vline" title="خط عمودي / Vertical line" aria-pressed="false">│</button>
+        <button data-tool="channel" title="قناة متوازية / Parallel channel" aria-pressed="false">⫽</button>
+        <button data-tool="rect" title="مستطيل / Rectangle" aria-pressed="false">▭</button>
+        <button data-tool="fib" title="فيبوناتشي تصحيح / Fib retracement" aria-pressed="false">🪜</button>
+        <button data-tool="fibext" title="فيبوناتشي امتداد / Fib extension" aria-pressed="false">📐</button>
+        <button data-tool="measure" title="قياس / Measure" aria-pressed="false">📏</button>
+        <button data-tool="eraser" title="ممحاة / Eraser" aria-pressed="false">🧽</button>
+        <div class="railsep"></div>
+        <button id="magnetBtn" title="مغناطيس / Magnet" aria-pressed="false">🧲</button>
+        <button id="lockDrawBtn" title="قفل الرسومات / Lock drawings" aria-pressed="false">🔓</button>
+        <button id="hideDrawBtn" title="إخفاء الرسومات / Hide drawings" aria-pressed="false">👁️</button>
+        <button id="clearDrawBtn" title="مسح رسومات هذا السوق / Clear drawings">🗑️</button>
+      </div>
+      <div class="chartcol">
       <div id="tvwrap" dir="ltr">
         <div id="tvchart"></div>
         <canvas id="tvOverlay"></canvas>
@@ -206,6 +230,13 @@
       </div>
       <div id="rsipane" dir="ltr" style="display:none"></div>
       <div id="macdpane" dir="ltr" style="display:none"></div>
+      </div>
+      <aside id="watchPanel" class="watchpanel" hidden>
+        <div class="watchhead"><b>قائمة المراقبة</b><button id="watchClose" aria-label="Close">✕</button></div>
+        <div id="watchList" class="watchlist"></div>
+        <p class="muted watchnote">أسعار حقيقية — تُحدَّث كل دقيقة أثناء الفتح.</p>
+      </aside>
+      </div>
       <div id="autoPanel" class="autopanel" hidden></div>
       <div class="hint" data-i18n="chartHint">اسحب للتمرير • عجلة الفأرة/إصبعان للتقريب</div>
       <div id="chartInfo" class="chartinfo"></div>
@@ -315,6 +346,11 @@
   </div>
 </section>
 
+<div id="tvDialog" class="tvdialog" hidden><div class="tvdialog-box" role="dialog" aria-modal="true">
+  <div class="tvdialog-head"><b id="tvDialogTitle"></b><button id="tvDialogClose" aria-label="Close">✕</button></div>
+  <div id="tvDialogBody" class="tvdialog-body"></div>
+</div></div>
+<div id="tvToast" class="tvtoast" hidden></div>
 <button id="backChartBtn" class="backchart" data-i18n="backToChart" hidden>📈 الشارت</button>
 <footer>
   <p data-i18n="footer">منصة جان المجانية — مشروع تعليمي. البيانات حقيقية من Binance وKraken وHyperliquid. لا توجد أي بيانات تجريبية أو مولّدة في أي مكان. الحسابات الفلكية تقريبية بدقة تعليمية.</p>
