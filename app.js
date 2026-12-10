@@ -27,6 +27,13 @@ const I18N = {
     tMoon: 'أطوار القمر', tElliott: 'موجات إليوت (ترقيم مساعد)', tFib: 'فيبوناتشي', tRSI: 'RSI + دايفرجنس',
     tNatal: 'عبورات خريطة الميلاد', tSignals: 'إشارات الشراء/البيع — Buy/Sell Signals', scaleAuto: 'مقياس تلقائي',
     aiBtn: '🤖 المحلل الآلي (يقرأ الأدوات النشطة)',
+    autoBtn: '⚡ التحليل الآلي', autoOn: '⚡ التحليل الآلي: يعمل', autoTitle: 'التحليل الآلي — دورة جان كاملة',
+    autoTrend: 'الاتجاه', autoPivot: 'نقطة الارتكاز الرئيسية', autoSquare: 'مربع جان',
+    autoSupport: 'أقرب دعم', autoResist: 'أقرب مقاومة', autoScore: 'درجة الالتقاء',
+    autoCycles: 'مواعيد دورة جان القادمة', autoCenter: 'مركز 50%×50% (الأقوى)', autoEnd: 'نهاية المربع',
+    autoNoSig: 'لا إشارة التقاء حديثة (الدرجة أقل من 3)', autoLastSig: 'آخر إشارة التقاء',
+    autoNote: 'تحليل آلي بالقواعد من منهج القناة (تأكيد الإغلاق الأسبوعي + اللمس المتكرر) — تعليمي فقط، ليس نصيحة مالية ولا وعدًا بالأرباح. يُعاد حسابه عند تغيير السوق أو الإطار الزمني.',
+    autoUp: 'صاعد', autoDown: 'هابط', autoRange: 'عرضي', autoHigh: 'قمة', autoLow: 'قاع',
     chartHint: 'اسحب للتمرير • عجلة الفأرة/إصبعان للتقريب • مرّر لليسار لتحميل تاريخ أقدم • انقر شمعة لاختيار ارتكاز مربعات جان',
     sigDisclaimer: '⚠️ علامات الشراء/البيع على الشارت إشارات تعليمية ناتجة عن التقاء الأدوات (SMC + دايفرجنس RSI + المستويات الكوكبية) لدراسة الأساليب تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.',
     posNow: 'مواقع الكواكب الآن (جيوسنترية)', calTitle: 'التقويم الفلكي — الأحداث القادمة',
@@ -94,6 +101,13 @@ const I18N = {
     tMoon: 'Moon phases', tElliott: 'Elliott waves (auto-label aid)', tFib: 'Fibonacci', tRSI: 'RSI + divergence',
     tNatal: 'Natal chart transits', tSignals: 'Buy/Sell Signals', scaleAuto: 'Auto scale',
     aiBtn: '🤖 Rule-based analyst (reads active tools)',
+    autoBtn: '⚡ Auto-Analysis', autoOn: '⚡ Auto-Analysis: ON', autoTitle: 'Auto-Analysis — full Gann cycle',
+    autoTrend: 'Trend', autoPivot: 'Main pivot', autoSquare: 'Gann Square',
+    autoSupport: 'Nearest support', autoResist: 'Nearest resistance', autoScore: 'Confluence score',
+    autoCycles: 'Next Gann time-cycle dates', autoCenter: '50%×50% centre (strongest)', autoEnd: 'Square end',
+    autoNoSig: 'No recent confluence signal (score below 3)', autoLastSig: 'Last confluence signal',
+    autoNote: 'Rule-based auto-analysis from the channel method (weekly-close confirmation + repeated touch) — educational only, not financial advice and no profit promise. Recomputed when market/timeframe changes.',
+    autoUp: 'Bullish', autoDown: 'Bearish', autoRange: 'Ranging', autoHigh: 'High', autoLow: 'Low',
     chartHint: 'Drag to pan • Wheel/pinch to zoom • Scroll left for older history • Click a candle to set the Gann Square pivot',
     sigDisclaimer: '⚠️ The Buy/Sell markers on the chart are educational signals produced by tool confluence (SMC + RSI divergence + planetary levels) for studying the methods historically — not financial advice, not a buy/sell recommendation, and no profit promise.',
     posNow: 'Planetary positions now (geocentric)', calTitle: 'Astro calendar — upcoming events',
@@ -156,7 +170,7 @@ function setLang(lang) {
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
   $('langBtn').textContent = lang === 'ar' ? 'English' : 'العربية';
-  fillPlanetSelects(); renderPositions(); if (window.GannChart) GannChart.setLang(lang); if (STATE.candles.length) { setLiveBadge(); tickClock(); drawChart(); fillPivotSelect(); }
+  fillPlanetSelects(); renderPositions(); if (window.GannChart) GannChart.setLang(lang); if (STATE.candles.length) { setLiveBadge(); tickClock(); drawChart(); fillPivotSelect(); } if (typeof AUTO !== 'undefined' && AUTO.on) { $('autoBtn').textContent = t('autoOn'); runAutoAnalysis(); }
 }
 $('langBtn').onclick = () => setLang(LANG === 'ar' ? 'en' : 'ar');
 
@@ -238,6 +252,7 @@ function applyCandles(candles) {
   computeIndicators(); fillPivotSelect();
   GannChart.setCandles(candles);
   drawChart(); updateLastPrice(); tickClock();
+  if (AUTO.on) runAutoAnalysis(); // recompute on market/timeframe change
 }
 async function fetchBinance(symbol, tf, endTime) {
   if (tf === '30s') return fetchBinance30s(symbol, endTime);
@@ -596,6 +611,26 @@ function atr(cs, period = 14) {
 }
 function daysPerBar() { return { '30s': 30 / 86400, '1m': 1 / 1440, '3m': 3 / 1440, '5m': 5 / 1440, '15m': 15 / 1440, '30m': 30 / 1440, '1h': 1 / 24, '4h': 1 / 6, '1d': 1, '1w': 7 }[STATE.tf] || 1; }
 
+/* Memoized heavy astro math — the overlay repaints every frame while dragging;
+   recomputing events/crossings per frame made overlays trail behind candles. */
+const _astroCache = new Map();
+function astroEventsCached(fromMs, toMs, orb) {
+  const key = Math.floor(fromMs / 86400000) + ':' + Math.floor(toMs / 86400000) + ':' + orb;
+  if (!_astroCache.has(key)) {
+    if (_astroCache.size > 8) _astroCache.clear();
+    _astroCache.set(key, astroEvents(new Date(fromMs), new Date(toMs), orb));
+  }
+  return _astroCache.get(key);
+}
+const _crossCache = new Map();
+function findCrossingsCached(deg, fromMs, maxDays) {
+  const key = deg.toFixed(2) + ':' + Math.floor(fromMs / 86400000) + ':' + maxDays;
+  if (!_crossCache.has(key)) {
+    if (_crossCache.size > 8) _crossCache.clear();
+    _crossCache.set(key, findCrossings(deg, new Date(fromMs), maxDays));
+  }
+  return _crossCache.get(key);
+}
 /* ===== Overlay painter: every legacy Gann tool drawn on the TradingView-grade
    chart via its coordinate APIs (pan/zoom/crosshair stay in sync). ===== */
 function paintOverlays(ctx, H) {
@@ -761,7 +796,7 @@ function paintOverlays(ctx, H) {
     const deg = rev(lastPivot.price / ppd);
     ctx.strokeStyle = 'rgba(240,200,110,.8)'; ctx.fillStyle = '#f0c86e';
     ctx.beginPath(); ctx.moveTo(0, Y(lastPivot.price)); ctx.lineTo(plotW, Y(lastPivot.price)); ctx.stroke();
-    const crossings = findCrossings(deg, new Date(cs[Math.max(0, lastPivot.i)].t), 730);
+    const crossings = findCrossingsCached(deg, cs[Math.max(0, lastPivot.i)].t, 730);
     STATE.lastCrossings = crossings;
     ctx.font = '10px Tahoma';
     for (const cr of crossings) {
@@ -800,7 +835,7 @@ function paintOverlays(ctx, H) {
   }
   /* --- Astro events + moon --- */
   if (($('tEvents').checked || $('tMoon').checked) && vis.length) {
-    const evs = astroEvents(new Date(vis[0].t), new Date(vis[vis.length - 1].t), 1.0);
+    const evs = astroEventsCached(vis[0].t, vis[vis.length - 1].t, 1.0);
     ctx.font = '11px Tahoma';
     for (const ev of evs) {
       const idx = vis.findIndex(c => Math.abs(c.t - ev.date.getTime()) < daysPerBar() * 86400000 * 0.75);
@@ -1206,6 +1241,120 @@ setInterval(() => {
     if (hit) { a.fired[dayKey] = true; saveAlerts(); fireAlert(hit); }
   }
 }, 60000);
+/* ================= Auto-Analysis mode (Khaled's request 2026-12-10) =================
+   One toggle: the platform analyzes the current chart by itself and draws the
+   full Gann cycle — main pivot, Gann Square (channel N rules), GPL, fan,
+   Square of 9, Fibonacci, SMC, Buy/Sell confluence (channel signal rules:
+   weekly-close confirmation + repeated touch, see computeSignals).
+   Rule-based and educational; no profit promises. Manual drawings untouched. */
+const AUTO = { on: false, saved: null, key: '' };
+const AUTO_TOOLS = ['tGSq', 'tGPL', 'tFan', 'tSO9', 'tFib', 'tSMC', 'tSignals'];
+const AUTO_N = { '30s': 90, '1m': 90, '3m': 90, '5m': 144, '15m': 144, '30m': 144, '1h': 144, '4h': 144, '1d': 144, '1w': 52 };
+function majorPivot(cs) {
+  const win = Math.min(cs.length, 260), from = cs.length - win;
+  let hi = null, lo = null;
+  for (const p of STATE.pivots) {
+    if (p.i < from) continue;
+    if (p.type === 'H' && (!hi || p.price > hi.price)) hi = p;
+    if (p.type === 'L' && (!lo || p.price < lo.price)) lo = p;
+  }
+  if (!hi && !lo) return null;
+  if (!hi) return { pivot: lo, dir: 1, hi: lo, lo };
+  if (!lo) return { pivot: hi, dir: -1, hi, lo: hi };
+  // Current leg starts at the older extreme; direction = toward the newer one.
+  return lo.i < hi.i ? { pivot: lo, dir: 1, hi, lo } : { pivot: hi, dir: -1, hi, lo };
+}
+function runAutoAnalysis() {
+  const cs = STATE.candles, panel = $('autoPanel');
+  if (!AUTO.on || !cs.length || !panel) return;
+  const mp = majorPivot(cs);
+  if (!mp) { panel.innerHTML = ''; return; }
+  const { pivot, dir, hi, lo } = mp;
+  const N = AUTO_N[STATE.tf] || 144;
+  // Draw everything automatically via the existing tool painters
+  $('gsqMode').value = 'N';
+  $('gsqN').value = String(N); $('gsqCustomN').hidden = true;
+  $('gsqUnit').value = 'auto';
+  STATE.gsqPivotIdx = pivot.i;
+  for (const id of AUTO_TOOLS) $(id).checked = true;
+  drawChart();
+  /* --- panel --- */
+  const last = cs[cs.length - 1];
+  const trend = STATE.smc && STATE.smc.trend ? STATE.smc.trend : dir;
+  const trendTxt = trend > 0 ? t('autoUp') : trend < 0 ? t('autoDown') : t('autoRange');
+  // Candidate S/R levels from the drawn tools
+  const levels = [];
+  for (const lv of so9Levels(pivot.price)) {
+    levels.push({ p: lv.up, src: 'Sq9 ' + lv.ang + '°' });
+    levels.push({ p: lv.down, src: 'Sq9 ' + lv.ang + '°' });
+  }
+  const a = Math.min(lo.price, hi.price), b = Math.max(lo.price, hi.price);
+  for (const f of [0.236, 0.382, 0.5, 0.618, 0.786])
+    levels.push({ p: a + (b - a) * f, src: 'Fib ' + (f * 100).toFixed(1) + '%' });
+  const ppd = pricePerDegree($('gplScale').value);
+  const planet = $('gplPlanet').value;
+  levels.push({ p: gplPriceAt(planet, new Date(last.t), ppd, last.c, geoLongitude(planet, new Date(last.t))), src: 'GPL ' + planetName(planet) });
+  // Gann Square geometry (same unit logic as the painter)
+  const visN = Math.min(cs.length, 180);
+  let mn = Infinity, mx = -Infinity;
+  for (const c of cs.slice(-visN)) { mn = Math.min(mn, c.l); mx = Math.max(mx, c.h); }
+  const unit = Math.pow(10, Math.max(0, Math.round(Math.log10(((mx - mn) || pivot.price * 0.1) / N))));
+  const height = N * unit, dirS = pivot.type === 'L' ? 1 : -1;
+  levels.push({ p: pivot.price + dirS * height, src: t('autoSquare') + ' ' + N });
+  levels.push({ p: pivot.price + dirS * height / 2, src: t('autoCenter') });
+  if (STATE.smc) for (const ob of STATE.smc.obs.slice(-4)) {
+    levels.push({ p: ob.top, src: 'OB' }); levels.push({ p: ob.bot, src: 'OB' });
+  }
+  const above = levels.filter(l => l.p > last.c).sort((x, y) => x.p - y.p)[0];
+  const below = levels.filter(l => l.p < last.c).sort((x, y) => y.p - x.p)[0];
+  const fmtLv = l => l ? fmtPrice(l.p) + ' (' + l.src + ')' : '—';
+  // Confluence (channel rules inside computeSignals)
+  const sig = [...STATE.signals].reverse().find(sg => sg.i >= cs.length - 30);
+  const sigHtml = sig
+    ? t('autoLastSig') + ': <b class="' + (sig.dir > 0 ? 'up' : 'down') + '">' + (sig.dir > 0 ? t('buySig') : t('sellSig')) +
+      '</b> — ' + t('autoScore') + ' ' + sig.score.toFixed(1) + ' (' + sig.comps.join(' + ') + ') — ' + fmtDate(cs[sig.i].t)
+    : t('autoNoSig');
+  // Next Gann time-cycle dates: square centre/end + pivot-degree crossings
+  const barMs = daysPerBar() * 86400000;
+  const centreT = cs[pivot.i].t + (N / 2) * barMs, endT = cs[pivot.i].t + N * barMs;
+  const deg = rev(pivot.price / ppd);
+  const crossings = findCrossingsCached(deg, last.t, 730).slice(0, 3);
+  panel.innerHTML =
+    '<h4>⚡ ' + t('autoTitle') + ' — ' + STATE.symbol + ' • ' + STATE.tf.toUpperCase() + '</h4>' +
+    '<div class="autorow"><span>' + t('autoTrend') + '</span><b class="' + (trend > 0 ? 'up' : trend < 0 ? 'down' : '') + '">' + trendTxt + '</b></div>' +
+    '<div class="autorow"><span>' + t('autoPivot') + '</span><b>' + (pivot.type === 'H' ? t('autoHigh') : t('autoLow')) + ' ' + fmtPrice(pivot.price) + ' — ' + fmtDate(cs[pivot.i].t) + '</b></div>' +
+    '<div class="autorow"><span>' + t('autoSquare') + '</span><b>N=' + N + ' ×' + unit + '</b></div>' +
+    '<div class="autorow"><span>' + t('autoResist') + '</span><b>' + fmtLv(above) + '</b></div>' +
+    '<div class="autorow"><span>' + t('autoSupport') + '</span><b>' + fmtLv(below) + '</b></div>' +
+    '<div class="autorow"><span>' + t('autoScore') + '</span><span>' + sigHtml + '</span></div>' +
+    '<div class="autorow"><span>' + t('autoCycles') + '</span><span>' +
+      t('autoCenter') + ': ' + fmtDate(centreT) + ' • ' + t('autoEnd') + ': ' + fmtDate(endT) +
+      (crossings.length ? '<br>' + crossings.map(c => planetName(c.planet) + ' ' + fmtDate(c.date.getTime())).join(' • ') : '') +
+    '</span></div>' +
+    '<p class="muted">' + t('autoNote') + '</p>';
+  panel.hidden = false;
+}
+function setAutoAnalysis(on) {
+  AUTO.on = !!on;
+  const btn = $('autoBtn');
+  if (btn) { btn.classList.toggle('active', AUTO.on); btn.textContent = AUTO.on ? t('autoOn') : t('autoBtn'); }
+  if (AUTO.on) {
+    if (!AUTO.saved) {
+      AUTO.saved = {};
+      for (const id of AUTO_TOOLS) AUTO.saved[id] = $(id).checked;
+      AUTO.saved.gsqPivotIdx = STATE.gsqPivotIdx;
+    }
+    runAutoAnalysis();
+  } else {
+    if (AUTO.saved) {
+      for (const id of AUTO_TOOLS) $(id).checked = !!AUTO.saved[id];
+      STATE.gsqPivotIdx = AUTO.saved.gsqPivotIdx;
+      AUTO.saved = null;
+    }
+    const panel = $('autoPanel'); if (panel) { panel.hidden = true; panel.innerHTML = ''; }
+    drawChart(); // manual drawings live in chart.js and are untouched
+  }
+}
 /* ================= Wiring & init ================= */
 document.querySelectorAll('#mainTabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#mainTabs button').forEach(x => x.classList.remove('active'));
@@ -1213,6 +1362,7 @@ document.querySelectorAll('#mainTabs button').forEach(b => b.onclick = () => {
   b.classList.add('active'); $('tab-' + b.dataset.tab).classList.add('active');
   if (b.dataset.tab === 'chart') drawChart();
 });
+$('autoBtn').onclick = () => setAutoAnalysis(!AUTO.on);
 $('loadBtn').onclick = loadMarket;
 $('retryBtn').onclick = loadMarket;
 $('marketSel').addEventListener('change', loadMarket);

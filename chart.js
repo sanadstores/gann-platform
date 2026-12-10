@@ -210,13 +210,37 @@
   }
 
   /* ---------- overlay canvas (Gann tools + drawings) ---------- */
+  function xTimeCoord(ms) {
+    // Anchor by TIME, interpolated through logical indices so anchors between
+    // bars and in the future (Gann Square extends N bars ahead) stay glued to
+    // their candle/price instead of returning null and drifting/vanishing.
+    const ts = chart.timeScale();
+    const direct = ts.timeToCoordinate(sec(ms));
+    if (direct != null) return direct;
+    if (!candles.length) return -9999;
+    let lo = 0, hi = candles.length - 1;
+    if (ms <= candles[0].t) {
+      const step = candles.length > 1 ? candles[1].t - candles[0].t : 86400000;
+      const v = ts.logicalToCoordinate((ms - candles[0].t) / step);
+      return v == null ? -9999 : v;
+    }
+    if (ms >= candles[hi].t) {
+      const step = candles.length > 1 ? candles[hi].t - candles[hi - 1].t : 86400000;
+      const v = ts.logicalToCoordinate(hi + (ms - candles[hi].t) / step);
+      return v == null ? -9999 : v;
+    }
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (candles[mid].t <= ms) lo = mid; else hi = mid; }
+    const frac = (ms - candles[lo].t) / Math.max(1, candles[hi].t - candles[lo].t);
+    const v = ts.logicalToCoordinate(lo + frac);
+    return v == null ? -9999 : v;
+  }
   function helpers() {
     const ts = chart.timeScale();
     const psW = chart.priceScale('right').width ? chart.priceScale('right').width() : 64;
     return {
       w: el.clientWidth, h: el.clientHeight, plotW: el.clientWidth - psW, plotH: el.clientHeight - 26,
       x: i => { const v = ts.logicalToCoordinate(i); return v == null ? -9999 : v; },
-      xTime: ms => { const v = ts.timeToCoordinate(sec(ms)); return v == null ? -9999 : v; },
+      xTime: xTimeCoord,
       y: p => { const v = candleSeries.priceToCoordinate(p); return v == null ? -9999 : v; },
       visible: () => ts.getVisibleLogicalRange(),
       candles: candles,
@@ -231,14 +255,41 @@
     octx.setTransform(dpr, 0, 0, dpr, 0, 0);
     octx.clearRect(0, 0, w, h);
     const H = helpers();
+    octx.save();
+    octx.beginPath(); octx.rect(0, 0, H.plotW, H.plotH); octx.clip(); // never paint over the axes
     if (painter && candles.length) { try { painter(octx, H); } catch (e) { /* overlay must never kill the chart */ } }
     drawDrawings(H);
+    octx.restore();
+    lastSig = overlaySig();
   }
-  let overlayQueued = false;
-  function requestOverlay() {
-    if (overlayQueued) return; overlayQueued = true;
-    requestAnimationFrame(() => { overlayQueued = false; drawOverlay(); });
+  /* Anti-drift sync: LWC repaints candles synchronously during drag/zoom and
+     on price-scale changes (vertical axis drag, autoscale) that fire NO
+     logical-range event. A deferred rAF repaint therefore trails the candles
+     and overlays look like they move with the drag. Fix: repaint
+     synchronously on every event, plus a per-frame signature check
+     (logical range + price-scale mapping + size) that repaints in the same
+     frame any coordinate mapping changes. */
+  let lastSig = '';
+  function overlaySig() {
+    if (!chart || !candles.length) return 'empty';
+    const r = chart.timeScale().getVisibleLogicalRange();
+    const ref = candles[candles.length - 1].c;
+    const y = candleSeries.priceToCoordinate(ref);
+    const y2 = candleSeries.priceToCoordinate(ref * 1.01);
+    return [r ? r.from.toFixed(4) : '', r ? r.to.toFixed(4) : '',
+      y == null ? '' : y.toFixed(2), y2 == null ? '' : y2.toFixed(2),
+      el.clientWidth, el.clientHeight, candles.length].join('|');
   }
+  let syncLoopOn = false;
+  function startSyncLoop() {
+    if (syncLoopOn) return; syncLoopOn = true;
+    const tick = () => {
+      if (chart && candles.length && overlaySig() !== lastSig) drawOverlay();
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  function requestOverlay() { drawOverlay(); }
 
   function ptXY(H, p) { return { x: H.xTime(p.time), y: H.y(p.price) }; }
   function drawDrawings(H) {
@@ -382,6 +433,10 @@
       }).observe(el);
     }
     window.addEventListener('resize', () => { if (el.clientWidth) { chart.resize(el.clientWidth, el.clientHeight || 540); resizePanes(); requestOverlay(); } });
+    // Same-frame overlay sync during any interaction (drag/wheel/pinch/axis drag)
+    for (const ev of ['pointerdown', 'pointermove', 'wheel', 'touchstart', 'touchmove'])
+      el.addEventListener(ev, () => requestOverlay(), { passive: true });
+    startSyncLoop();
   }
 
   function seriesData() {
@@ -514,6 +569,8 @@
       a.click();
     },
     visibleRange: () => chart.timeScale().getVisibleLogicalRange(),
-    _test: { emaArr, smaArr, rsiArr, getCandles: () => candles, getChart: () => chart },
+    _test: { emaArr, smaArr, rsiArr, getCandles: () => candles, getChart: () => chart,
+      drawOverlay: drawOverlay, helpers: helpers, overlaySig: overlaySig,
+      anchorXY: (i, price) => { const H = helpers(); return { x: H.x(i), y: H.y(price) }; } },
   };
 })();
