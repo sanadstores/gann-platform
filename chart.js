@@ -273,8 +273,43 @@
       return syncPts(d);
     });
   }
+  /* v18 per-symbol+timeframe drawings. Storage: 'gannDrawingsByKey' =
+     { 'sym|tf': [drawings] } is authoritative; the legacy flat
+     'gannDrawings' array is (a) the migration source when ByKey is
+     absent/corrupt and (b) kept as a flat mirror on every save so a
+     downgrade / app.js migrateDrawings() never sees an empty store.
+     In memory `drawings` still holds ALL contexts (undo/clear semantics
+     unchanged); each drawing is stamped sym+tf and paint/hit/count
+     filter by the current context. Legacy drawings have no tf: they
+     stay visible (wildcard) until their symbol is first opened with a
+     known timeframe, then adopt that first context (documented
+     migration choice — never silently dropped; unvisited symbols keep
+     their drawings under 'sym|' in ByKey). */
   let drawings = [];
-  try { drawings = sanitizeDrawings(JSON.parse(localStorage.getItem('gannDrawings') || '[]')); } catch (e) { drawings = []; }
+  const legacyPending = new Set(); // legacy-loaded objects awaiting tf adoption
+  (function loadDrawings() {
+    try {
+      const byKey = JSON.parse(localStorage.getItem('gannDrawingsByKey') || 'null');
+      if (byKey && typeof byKey === 'object' && !Array.isArray(byKey)) {
+        for (const k in byKey) {
+          const list = sanitizeDrawings(byKey[k]);
+          const cut = k.lastIndexOf('|');
+          const kSym = cut >= 0 ? k.slice(0, cut) : k, kTf = cut >= 0 ? k.slice(cut + 1) : '';
+          for (const d of list) {
+            if (!d.sym && kSym) d.sym = kSym;
+            if (!d.tf && kTf) d.tf = kTf;
+            if (!d.tf) legacyPending.add(d); // 'sym|' bucket: adopt on first visit
+            drawings.push(d);
+          }
+        }
+        return;
+      }
+    } catch (e) { drawings = []; }
+    try {
+      drawings = sanitizeDrawings(JSON.parse(localStorage.getItem('gannDrawings') || '[]'));
+      for (const d of drawings) if (!d.tf) legacyPending.add(d);
+    } catch (e) { drawings = []; }
+  })();
   let drawState = { magnet: false, lockAll: false, hideAll: false };
   try { Object.assign(drawState, JSON.parse(localStorage.getItem('gannDrawState') || '{}')); } catch (e) {}
   let pending = [];            // anchors collected for the active tool
@@ -289,12 +324,94 @@
   let syncing = false;
   let lastIndCalc = 0, indTrailTimer = null, indStateKey = '', indStateLen = -1, indStateTime = 0;
   let symbolKey = '';          // drawings are per-market (TradingView behaviour)
+  let tfKey = '';              // v18: + per-timeframe (set via setTimeframe/setContext)
+  function contextKey() { return (symbolKey || '') + '|' + (tfKey || ''); }
+  /* A drawing belongs to the current context when its sym/tf match, or
+     are unset (legacy wildcard — visible until adopted, never lost). */
+  function drawingInContext(d) {
+    return (!d.sym || !symbolKey || d.sym === symbolKey) &&
+           (!d.tf || !tfKey || d.tf === tfKey);
+  }
   let lastRsiArr = null, lastMacdArr = null;
 
   const sec = ms => Math.floor(ms / 1000);
-  function fmtP(p) { if (p == null || !isFinite(p)) return '—'; return p >= 1000 ? p.toFixed(2) : p >= 10 ? p.toFixed(3) : p >= 1 ? p.toFixed(4) : p.toFixed(5); }
-  function precisionFor(p) { return p >= 1000 ? 2 : p >= 10 ? 3 : p >= 1 ? 4 : 5; }
-  function saveDrawings() { try { localStorage.setItem('gannDrawings', JSON.stringify(drawings)); } catch (e) {} }
+  // Math.abs (audit v18): negative deltas/levels must keep the same
+  // decimals as positive ones (-500.00, not -500.00000) — mirrors app fmtPrice.
+  function fmtP(p) { if (p == null || !isFinite(p)) return '—'; const a = Math.abs(p); return a >= 1000 ? p.toFixed(2) : a >= 10 ? p.toFixed(3) : a >= 1 ? p.toFixed(4) : p.toFixed(5); }
+  function precisionFor(p) { const a = Math.abs(p || 0); return a >= 1000 ? 2 : a >= 10 ? 3 : a >= 1 ? 4 : 5; }
+  const MAX_DRAW_CONTEXTS = 200;   // sym|tf buckets kept in storage
+  const MAX_DRAW_PER_CONTEXT = 500;
+  let contextOrder = [];           // LRU of context keys (oldest first)
+  function touchContextOrder() {
+    const k = contextKey();
+    contextOrder = contextOrder.filter(x => x !== k); contextOrder.push(k);
+  }
+  function drawingsByKeyMap() {
+    const map = {};
+    for (const d of drawings) {
+      const k = (d.sym || '') + '|' + (d.tf || '');
+      (map[k] = map[k] || []).push(d);
+    }
+    for (const k in map) if (map[k].length > MAX_DRAW_PER_CONTEXT)
+      map[k] = map[k].slice(-MAX_DRAW_PER_CONTEXT);
+    const keys = Object.keys(map);
+    if (keys.length > MAX_DRAW_CONTEXTS) {
+      // Drop least-recently-used contexts (never the current one, never
+      // a legacy 'sym|' bucket still awaiting adoption).
+      const rank = k => { const i = contextOrder.indexOf(k); return i < 0 ? -1 : i; };
+      const droppable = keys.filter(k => k !== contextKey() && !k.endsWith('|'))
+        .sort((a, b) => rank(a) - rank(b));
+      for (const k of droppable.slice(0, keys.length - MAX_DRAW_CONTEXTS)) delete map[k];
+    }
+    return map;
+  }
+  function saveDrawings() {
+    touchContextOrder();
+    const map = drawingsByKeyMap();
+    try {
+      localStorage.setItem('gannDrawingsByKey', JSON.stringify(map));
+    } catch (e) {
+      /* Quota: free the legacy mirror first, then prune oldest
+         non-current contexts progressively until it fits. */
+      try { localStorage.removeItem('gannDrawings'); } catch (e2) {}
+      const keys = Object.keys(map).filter(k => k !== contextKey() && !k.endsWith('|'));
+      let ok = false;
+      while (keys.length && !ok) {
+        delete map[keys.shift()];
+        try { localStorage.setItem('gannDrawingsByKey', JSON.stringify(map)); ok = true; } catch (e3) {}
+      }
+      if (!ok) return; // in-memory drawings untouched; next save retries
+    }
+    // Flat legacy mirror (downgrade + app migrateDrawings); best-effort.
+    try { localStorage.setItem('gannDrawings', JSON.stringify(drawings)); } catch (e) {}
+  }
+  /* Adopt legacy (tf-less) drawings of the current symbol into the
+     first sym+tf context they are opened in. Only objects loaded from
+     legacy/'sym|' storage adopt — freshly created/test drawings that
+     lack tf stay wildcard and are never moved by a switch. */
+  function adoptLegacyDrawings() {
+    if (!symbolKey || !tfKey || !legacyPending.size) return false;
+    let adopted = false;
+    for (const d of drawings) {
+      if (!legacyPending.has(d)) continue;
+      if (d.sym && d.sym !== symbolKey) continue;
+      if (!d.sym) d.sym = symbolKey;
+      d.tf = tfKey; legacyPending.delete(d); adopted = true;
+    }
+    if (adopted) saveDrawings();
+    return adopted;
+  }
+  /* Context switch (symbol and/or timeframe): reset the drawing
+     session like a market change always did, adopt legacy drawings,
+     repaint with the new context's own drawings. Same-context calls
+     (source fallback / reload) keep selection + pending points. */
+  function applyContextChange(prevKey) {
+    if (contextKey() === prevKey) { updatePrompt(); requestOverlay(); return false; }
+    pending = []; drawGesture = null; selectedId = null;
+    clearMeasure(); adoptLegacyDrawings(); touchContextOrder();
+    updatePrompt(); requestOverlay(); notifySelection();
+    return true;
+  }
   function saveDrawState() { try { localStorage.setItem('gannDrawState', JSON.stringify(drawState)); } catch (e) {} }
   function pushUndo() {
     undoStack.push(JSON.stringify(drawings));
@@ -335,14 +452,14 @@
     for (let i = 0; i < vals.length; i++) { s += vals[i]; if (i >= period) s -= vals[i - period]; if (i >= period - 1) out[i] = s / period; }
     return out;
   }
-  function rsiArr(cs, period) {
+  function rsiArr(cs, period) { // flat series = 50, matching app calcRSI (audit v18)
     period = period || 14;
     const out = new Array(cs.length).fill(null);
     let gain = 0, loss = 0;
     for (let i = 1; i < cs.length; i++) {
       const ch = cs[i].c - cs[i - 1].c, g = Math.max(ch, 0), l = Math.max(-ch, 0);
-      if (i <= period) { gain += g / period; loss += l / period; if (i === period) out[i] = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss); }
-      else { gain = (gain * (period - 1) + g) / period; loss = (loss * (period - 1) + l) / period; out[i] = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss); }
+      if (i <= period) { gain += g / period; loss += l / period; if (i === period) out[i] = loss === 0 ? (gain === 0 ? 50 : 100) : 100 - 100 / (1 + gain / loss); }
+      else { gain = (gain * (period - 1) + g) / period; loss = (loss * (period - 1) + l) / period; out[i] = loss === 0 ? (gain === 0 ? 50 : 100) : 100 - 100 / (1 + gain / loss); }
     }
     return out;
   }
@@ -1066,7 +1183,7 @@
     ctx.save();
     for (const d of drawings) {
       if (d.hidden) continue;
-      if (d.sym && symbolKey && d.sym !== symbolKey) continue;
+      if (!drawingInContext(d)) continue;
       const isSel = d.id === selectedId;
       if (isSel) {
         ctx.save(); ctx.globalAlpha = 0.4;
@@ -1146,7 +1263,7 @@
     for (let i = drawings.length - 1; i >= 0; i--) {
       const d = drawings[i];
       if (d.hidden || !validAnchor(d.p1)) continue;
-      if (d.sym && symbolKey && d.sym !== symbolKey) continue;
+      if (!drawingInContext(d)) continue;
       if (skipLocked && isLocked(d)) continue;
       const selBoost = d.id === selectedId ? HIT_SELECTED - HIT_BODY : 0;
       const a = ptXY(H, d.p1), b = d.p2 ? ptXY(H, d.p2) : null, c3 = d.p3 ? ptXY(H, d.p3) : null;
@@ -1298,7 +1415,10 @@
         svgIcon(shown ? 'eye' : 'eyeOff', 14) + '</button>' +
         '<button type="button" data-ind-act="gear" data-ind="' + name + '" style="' + btn +
         '" title="إعدادات المؤشر / Indicator settings" aria-label="إعدادات ' + label + '">' +
-        svgIcon('gear', 14) + '</button></span>');
+        svgIcon('gear', 14) + '</button>' +
+        '<button type="button" data-ind-act="del" data-ind="' + name + '" style="' + btn +
+        '" title="حذف المؤشر / Remove indicator" aria-label="حذف ' + label + '">' +
+        svgIcon('close', 14) + '</button></span>');
     };
     for (const name of ['ema9', 'ema20', 'ema50', 'ema200', 'sma20', 'sma50']) {
       if (ind[name]) chip(name, name.toUpperCase().replace(/(\d+)$/, ' $1') +
@@ -1382,6 +1502,23 @@
   function getIndicatorVisible(name) {
     return (name in ind) ? indVisible[name] !== false : false;
   }
+  /* v18 legend delete (✕): same removal path as the RSI/MACD pane ✕
+     and toggling the indicator off in the app UI — ind off, config
+     kept, visibility reset so re-adding shows it, and the app syncs
+     its checkboxes/prefs via opts.onIndicatorClose + the existing
+     'gann-indicator-close' event (already listened to in app.js).
+     opts.onIndicatorDelete(name) also fires if wired. */
+  function removeIndicator(name) {
+    if (!(name in ind) || !ind[name]) return false;
+    ind[name] = false; indVisible[name] = true;
+    saveIndCfg(); lastLegendKey = null;
+    refreshIndicators(true);
+    updateLegend(candles[candles.length - 1]);
+    if (opts.onIndicatorDelete) { try { opts.onIndicatorDelete(name); } catch (e) {} }
+    if (opts.onIndicatorClose) { try { opts.onIndicatorClose(name); } catch (e) {} }
+    try { document.dispatchEvent(new CustomEvent('gann-indicator-close', { detail: { name: name } })); } catch (e) {}
+    return true;
+  }
   let indDlg = null;
   /* Gear fallback when the app provides no onIndicatorSettings: a small
      self-contained dialog over the same indCfg the series read
@@ -1438,7 +1575,9 @@
       if (!btn) return;
       e.stopPropagation(); e.preventDefault();
       const name = btn.getAttribute('data-ind');
-      if (btn.getAttribute('data-ind-act') === 'eye') setIndicatorVisible(name, !getIndicatorVisible(name));
+      const act = btn.getAttribute('data-ind-act');
+      if (act === 'eye') setIndicatorVisible(name, !getIndicatorVisible(name));
+      else if (act === 'del') removeIndicator(name);
       else openIndicatorSettings(name);
     });
   }
@@ -1583,8 +1722,7 @@
     // stranding it hundreds of bars off-screen at the realtime edge.
     const prevRange = (chart && candles.length) ? chart.timeScale().getVisibleLogicalRange() : null;
     const prevWidth = prevRange ? prevRange.to - prevRange.from : 0;
-    const sel = drawings.find(d => d.id === selectedId &&
-      (!d.sym || !symbolKey || d.sym === symbolKey));
+    const sel = drawings.find(d => d.id === selectedId && drawingInContext(d));
     candles = dedupeSecs((cs || []).slice());
     byTime = new Map(candles.map(c => [sec(c.t), c]));
     barStepCache = 0; indStateLen = -1;
@@ -2015,7 +2153,7 @@
     const doneTool = tool;
     pushUndo();
     const d = { id: 'd' + Date.now().toString(36) + Math.floor(Math.random() * 1e4),
-      type: doneTool, pts: points.slice(), sym: symbolKey,
+      type: doneTool, pts: points.slice(), sym: symbolKey, tf: tfKey,
       settings: DT && DT.defaults ? DT.defaults(doneTool) : {} };
     syncPts(d);
     if (['text', 'note', 'signpost', 'flag'].includes(doneTool) && typeof window.prompt === 'function') {
@@ -2110,7 +2248,7 @@
     if (price == null || !isFinite(price) || !candles.length) return null;
     pushUndo();
     const d = { id: 'd' + Date.now().toString(36) + Math.floor(Math.random() * 1e4),
-      type: 'hline', sym: symbolKey,
+      type: 'hline', sym: symbolKey, tf: tfKey,
       pts: [{ time: Math.round(timeMs != null ? timeMs : candles[candles.length - 1].t), price: price }],
       settings: DT && DT.defaults ? DT.defaults('hline') : {} };
     syncPts(d);
@@ -2141,6 +2279,24 @@
       return !!ok;
     } catch (e) { return false; }
   }
+  /* v18 context-menu clone/delete for the drawing under the cursor.
+     Reuses the selection-bar paths: clone = duplicateSelected (new
+     id, +6 bars/+1.2% offset, unlocked, selected); delete =
+     deleteSelectedInternal (locked drawings refuse). */
+  function cloneDrawingById(id) {
+    if (!drawings.some(d => d.id === id)) return null;
+    selectDrawing(id);
+    const c = duplicateSelected();
+    if (c && opts.onDrawingsChange) opts.onDrawingsChange();
+    return c;
+  }
+  function deleteDrawingById(id) {
+    if (!drawings.some(d => d.id === id)) return false;
+    selectDrawing(id);
+    const r = deleteSelectedInternal();
+    if (r && opts.onDrawingsChange) opts.onDrawingsChange();
+    return r;
+  }
   function ensureContextMenu() {
     if (ctxMenuEl) return ctxMenuEl;
     const wrap = document.getElementById('tvwrap'); if (!wrap) return null;
@@ -2161,6 +2317,8 @@
       'direction:ltr;text-align:right;font-variant-numeric:tabular-nums"></div>' +
       item('alert', 'bell', 'تنبيه عند هذا السعر') +
       item('hline', 'hline', 'خط أفقي هنا') +
+      item('clone', 'dup', 'نسخ الرسم') +
+      item('deldraw', 'trash', 'حذف الرسم') +
       item('copy', 'copy', 'نسخ السعر');
     ctxMenuEl.addEventListener('pointerdown', e => e.stopPropagation());
     ctxMenuEl.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); });
@@ -2171,6 +2329,8 @@
       hideContextMenu();
       if (act === 'alert') requestAlert(st.price);
       else if (act === 'hline') addHlineAt(st.price, st.time);
+      else if (act === 'clone' && st.drawingId) cloneDrawingById(st.drawingId);
+      else if (act === 'deldraw' && st.drawingId) deleteDrawingById(st.drawingId);
       else if (act === 'copy') copyPrice(st.price);
     });
     wrap.appendChild(ctxMenuEl);
@@ -2182,7 +2342,25 @@
   }
   function showContextMenu(x, y, price, timeMs) {
     const menu = ensureContextMenu(); if (!menu || price == null || !isFinite(price)) return false;
-    ctxMenuState = { x: x, y: y, price: price, time: timeMs };
+    /* v18: clone/delete appear only when a drawing is under/near the
+       cursor (same hit-test as selection/eraser, fingertip tolerance
+       for long-press). The hit drawing is selected so the user sees
+       exactly what will be cloned/deleted; delete is disabled (not
+       hidden) for a locked drawing, with the reason in its title. */
+    const hit = (chart && candles.length) ? hitTest(x, y, 1.3) : null;
+    ctxMenuState = { x: x, y: y, price: price, time: timeMs,
+      drawingId: hit ? hit.d.id : null };
+    const cloneBtn = menu.querySelector('[data-ctx="clone"]');
+    const delBtn = menu.querySelector('[data-ctx="deldraw"]');
+    if (cloneBtn) cloneBtn.style.display = hit ? 'flex' : 'none';
+    if (delBtn) {
+      delBtn.style.display = hit ? 'flex' : 'none';
+      const locked = !!(hit && isLocked(hit.d));
+      delBtn.disabled = locked;
+      delBtn.style.opacity = locked ? '0.4' : '';
+      delBtn.title = locked ? 'الرسم مقفول — افتح القفل أولًا / Locked' : '';
+    }
+    if (hit) selectDrawing(hit.d.id);
     menu.querySelector('[data-ctx-price]').textContent = fmtP(price);
     menu.hidden = false;
     const W = el ? el.clientWidth : 800, Hh = el ? el.clientHeight : 540;
@@ -2330,6 +2508,21 @@
       return true;
     }
     return false;
+  }
+  /* Double-tap / double-click on empty plot zooms in at that bar
+     (v18 audit P2 NO-DOUBLE-TAP-ZOOM; drawing double-tap = settings). */
+  let lastEmptyTap = null;
+  function zoomAtX(px, factor) {
+    if (!chart || !isFinite(factor) || factor <= 0) return false;
+    const r = chart.timeScale().getVisibleLogicalRange();
+    if (!r) return false;
+    const center = logicalAtX(px);
+    const width = Math.max(10, Math.min(1500, (r.to - r.from) / factor));
+    const maxTo = candles.length - 1 + FUTURE_BARS + 12;
+    let from = Math.max(-20, (center == null ? (r.from + r.to) / 2 : center) - width / 2);
+    if (from + width > maxTo) from = Math.max(-20, maxTo - width);
+    chart.timeScale().setVisibleLogicalRange({ from: from, to: from + width });
+    return true;
   }
   function notifySelection() {
     updateSelBar();
@@ -2772,6 +2965,10 @@
       if (Math.hypot(p.x - downInfo.x, p.y - downInfo.y) < 7 && Date.now() - downInfo.t < 450) {
         lastTapInfo = null;
         if (selectedId) { selectedId = null; requestOverlay(); notifySelection(); }
+        const now = Date.now(), prev = lastEmptyTap;
+        if (prev && now - prev.t < 400 && Math.hypot(p.x - prev.x, p.y - prev.y) < 40) {
+          lastEmptyTap = null; zoomAtX(p.x, 1.7);
+        } else lastEmptyTap = { x: p.x, y: p.y, t: now };
       }
     }
     downInfo = null;
@@ -2824,7 +3021,7 @@
     const bar = ensureSelBar();
     if (!bar) return;
     const d = drawings.find(x => x.id === selectedId);
-    if (!d || drawState.hideAll || (d.sym && symbolKey && d.sym !== symbolKey)) {
+    if (!d || drawState.hideAll || !drawingInContext(d)) {
       if (selBarSig !== 'hidden') { selBarSig = 'hidden'; bar.hidden = true; }
       return;
     }
@@ -2956,6 +3153,8 @@
     const copy = JSON.parse(JSON.stringify(d));
     copy.id = 'd' + Date.now().toString(36) + Math.floor(Math.random() * 1e4);
     copy.locked = false;
+    if (symbolKey) copy.sym = symbolKey;
+    if (tfKey) copy.tf = tfKey;
     // Offset the copy visibly: +6 bars in time, +1.2% in price.
     copy.pts = drawingPts(copy).map(q => ({ time: q.time + 6 * barStepMs(), price: q.price * 1.012 }));
     syncPts(copy);
@@ -3259,8 +3458,8 @@
       const p = eventPoint(e);
       if (!inDrawArea(p)) return;
       const hit = hitTest(p.x, p.y);
-      if (!hit) return;
       e.preventDefault();
+      if (!hit) { if (inPlot(p)) zoomAtX(p.x, 1.7); return; }
       selectDrawing(hit.d.id);
       openDrawingSettings();
     });
@@ -3303,12 +3502,32 @@
     updateCandle: updateCandle,
     setMarkers: setMarkers,
     setOverlayPainter: fn => { painter = fn; requestOverlay(); },
+    /* v18 liquidity wiring: public coordinate adapters (the only chart.js
+       change for integration). Null when off-scale / no data, with a
+       small margin so edge heatmap bins still draw partially. */
+    priceToY: p => {
+      if (!chart || !candleSeries || !isFinite(p)) return null;
+      const y = candleSeries.priceToCoordinate(p);
+      if (y == null || !isFinite(y)) return null;
+      const h = el ? el.clientHeight : 0;
+      return (h && (y < -60 || y > h + 60)) ? null : y;
+    },
+    timeToX: ms => {
+      if (!chart || !candles.length || !isFinite(ms)) return null;
+      const x = xTimeCoord(ms);
+      if (x === -9999 || !isFinite(x)) return null;
+      const w = el ? el.clientWidth : 0;
+      return (w && (x < -60 || x > w + 60)) ? null : x;
+    },
     requestOverlay: requestOverlay,
     refreshIndicators: () => refreshIndicators(true),
     setIndicator: (name, on) => { if (!(name in ind)) return; ind[name] = !!on; if (on) indVisible[name] = true; saveIndCfg(); lastLegendKey = null; refreshIndicators(true); },
     /* v17 legend eye/gear */
     setIndicatorVisible: setIndicatorVisible,
     getIndicatorVisible: getIndicatorVisible,
+    removeIndicator: removeIndicator,
+    deleteIndicator: removeIndicator,
+    setIndicatorDeleteHandler: fn => { opts.onIndicatorDelete = fn; },
     openIndicatorSettings: openIndicatorSettings,
     setIndicatorSettingsHandler: fn => { opts.onIndicatorSettings = fn; },
     /* v17 alerts / context menu / axis '+' */
@@ -3316,6 +3535,8 @@
     addAlertAt: price => requestAlert(price),
     showContextMenu: showContextMenu,
     closeContextMenu: hideContextMenu,
+    cloneDrawing: cloneDrawingById,
+    deleteDrawing: deleteDrawingById,
     /* v17 replay: app drives play/pause/step/speed, chart slices.
        Preferred: setReplayCandles(all, index) on entry, then
        setReplayIndex(i) per step; setReplayMode(false) restores. */
@@ -3342,6 +3563,13 @@
     setTimeframe: (tf, ms) => {
       if (ms && isFinite(ms) && ms > 0) tfMs = ms;
       barStepCache = 0;
+      /* v18: timeframe is half the drawings context. app.js already
+         calls setTimeframe on every market/TF switch (loadMarket) and
+         setSymbolKey in applyCandles — no integrator wiring needed. */
+      if (tf && String(tf) !== tfKey) {
+        const prevKey = contextKey(); tfKey = String(tf);
+        applyContextChange(prevKey);
+      }
       if (!chart) return;
       chart.timeScale().applyOptions({
         timeVisible: tf !== '1d' && tf !== '1w',
@@ -3390,26 +3618,43 @@
     setSymbolKey: k => {
       k = k || '';
       if (k === symbolKey) {
-        // Same market (timeframe switch / source fallback): the user's
-        // selection and planted points are data-coordinate anchors and
-        // stay valid — clearing them stranded the drawing they were
-        // editing. Only a real market change resets the drawing session.
+        // Same market (source fallback / reload): the user's selection
+        // and planted points are data-coordinate anchors and stay
+        // valid — clearing them stranded the drawing they were
+        // editing. Only a real context change resets the session
+        // (timeframe changes arrive via setTimeframe, v18).
+        adoptLegacyDrawings();
         updatePrompt(); requestOverlay(); return;
       }
-      symbolKey = k; pending = []; drawGesture = null; selectedId = null;
-      clearMeasure(); updatePrompt(); requestOverlay(); notifySelection();
+      const prevKey = contextKey(); symbolKey = k;
+      applyContextChange(prevKey);
     },
+    /* v18 drawings context (symbol+timeframe). Optional explicit
+       setter; existing setSymbolKey+setTimeframe calls already drive
+       it, so the integrator needs no new wiring. */
+    setContext: (sym, tf) => {
+      const prevKey = contextKey();
+      if (sym != null) symbolKey = String(sym);
+      if (tf != null) tfKey = String(tf);
+      applyContextChange(prevKey);
+      return contextKey();
+    },
+    getContext: () => ({ symbol: symbolKey, tf: tfKey, key: contextKey() }),
+    /* Shared refs (app.js migrateDrawings fixes legacy d.sym in place
+       before the first context is set — this export makes that work;
+       previously getDrawings existed only under _test). */
+    getDrawings: () => drawings.slice(),
     /* Clear-all with a confirmation HOOK: if init opts.confirmClear (or
        opts.onConfirmClear) is a function it is called with the count and
        may return false / a Promise<boolean> to abort. opts.confirmClear
        === true uses window.confirm. No hook = legacy immediate clear.
        Returns true/false, or a Promise<boolean> for an async hook. */
     clearDrawings: () => {
-      const count = drawings.filter(d => !d.sym || !symbolKey || d.sym === symbolKey).length;
+      const count = drawings.filter(drawingInContext).length;
       if (!count) return false;
       const doClear = () => {
         pushUndo();
-        drawings = drawings.filter(d => d.sym && symbolKey && d.sym !== symbolKey);
+        drawings = drawings.filter(d => !drawingInContext(d));
         pending = []; drawGesture = null; selectedId = null;
         saveDrawings(); updatePrompt(); requestOverlay();
         if (opts.onDrawingsChange) opts.onDrawingsChange();
@@ -3427,7 +3672,7 @@
       }
       return doClear();
     },
-    drawingsCount: () => drawings.filter(d => !d.sym || !symbolKey || d.sym === symbolKey).length,
+    drawingsCount: () => drawings.filter(drawingInContext).length,
     deleteSelected: () => { const r = deleteSelectedInternal(); if (r && opts.onDrawingsChange) opts.onDrawingsChange(); return r; },
     duplicateSelected: () => { const c = duplicateSelected(); if (c && opts.onDrawingsChange) opts.onDrawingsChange(); return c; },
     selectDrawing: id => selectDrawing(id),
@@ -3469,7 +3714,7 @@
       if (!d || !(d.type in TOOL_POINTS || toolDef(d.type))) return null;
       const pts0 = drawingPts(d), need0 = toolPoints(d.type);
       if (pts0.length < ((need0 === 'free' || need0 === 'multi') ? 2 : need0) || !pts0.every(validAnchor)) return null;
-      pushUndo(); d.id = d.id || 'd' + Date.now().toString(36); d.sym = symbolKey;
+      pushUndo(); d.id = d.id || 'd' + Date.now().toString(36); d.sym = symbolKey; d.tf = tfKey;
       d.settings = Object.assign({}, DT && DT.defaults ? DT.defaults(d.type) : {}, d.settings || {});
       syncPts(d);
       drawings.push(d); saveDrawings(); requestOverlay(); return d;
@@ -3556,6 +3801,9 @@
       futureWhitespace: futureWhitespace, barStepMs: barStepMs,
       getMeasureText: () => measureText,
       showContextMenu: showContextMenu, hideContextMenu: hideContextMenu,
+      cloneDrawingById: cloneDrawingById, deleteDrawingById: deleteDrawingById,
+      removeIndicator: removeIndicator, drawingInContext: drawingInContext,
+      getContext: () => ({ symbol: symbolKey, tf: tfKey, key: contextKey() }),
       contextMenuOpen: contextMenuOpen, requestAlert: requestAlert,
       addHlineAt: addHlineAt, updateAxisPlus: updateAxisPlus,
       hideAxisPlus: hideAxisPlus, getAxisPlusPrice: () => axisPlusPrice,

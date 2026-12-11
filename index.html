@@ -20,7 +20,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <a class="skiplink" href="#tvwrap" data-shell-i18n="skipChart">تخطَّ إلى الشارت</a>
@@ -28,7 +28,7 @@
   <div class="brand">
     <img src="icon-192.png" alt="" class="logo">
     <div>
-      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v17</span></h1>
+      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v18</span></h1>
       <p class="tag" data-i18n="appTag">أدوات جان الفلكية والزمنية — تعليمي فقط</p>
     </div>
   </div>
@@ -81,7 +81,7 @@
       </select>
     </label>
     <select id="tfSel" hidden>
-      <option value="30s">30s</option><option value="1m">1m</option><option value="3m">3m</option><option value="5m">5m</option><option value="15m">15m</option><option value="30m">30m</option><option value="1h">1H</option><option value="4h">4H</option><option value="1d" selected>1D</option><option value="1w">1W</option><option value="1M">1M</option>
+      <option value="30s">30s</option><option value="1m">1m</option><option value="3m">3m</option><option value="5m">5m</option><option value="15m">15m</option><option value="30m">30m</option><option value="1h">1H</option><option value="2h">2H</option><option value="4h">4H</option><option value="12h">12H</option><option value="1d" selected>1D</option><option value="1w">1W</option><option value="1M">1M</option>
     </select>
     <button id="loadBtn" class="btn gold" data-i18n="loadChart" aria-label="تحميل الشارت · Load chart">تحميل الشارت</button>
     <span id="dataBadge" class="badge">—</span>
@@ -294,11 +294,14 @@
         <button id="replayBtn" class="presetbtn" aria-pressed="false" title="إعادة تشغيل الشموع · Bar replay">⏪ <span data-i18n="replay">إعادة تشغيل</span></button>
         <button id="shareBtn" class="presetbtn" title="نسخ رابط مشاركة · Copy share link">🔗 <span data-i18n="share">مشاركة</span></button>
         <button id="themeBtn" class="presetbtn" aria-pressed="false" title="الوضع الفاتح/الداكن · Light/dark theme">☀️ <span data-i18n="themeLight">فاتح</span></button>
+        <span class="presetsep" aria-hidden="true"></span>
+        <button id="liqBtn" class="presetbtn liqbtn" aria-pressed="false" title="السيولة — الأوامر المعلقة (دفتر أوامر حقيقي) · Liquidity — pending orders (real order book)" aria-label="السيولة · Liquidity"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4v16M4 8h7M4 12h11M4 16h5"/><path d="M20 4v16M20 8h-5M20 12h-9M20 16h-3"/></svg> <span data-i18n="liq">السيولة</span></button>
+        <label id="liqCtl" class="liqctl" hidden><span data-i18n="liqIntensity">شدة الخريطة</span><input type="range" id="liqIntensity" min="10" max="100" step="5" value="85" aria-label="شدة خريطة السيولة · Liquidity heatmap intensity"></label>
       </div>
       <div class="tvtoolbar">
-        <button id="autoBtn" class="autobtn" data-i18n="autoBtn" aria-pressed="false" aria-label="القرار الآلي الموحّد · Unified auto decision">⚡ القرار الآلي الموحّد</button>
+        <button id="autoBtn" class="autobtn" data-i18n="autoBtn" aria-pressed="false" aria-label="قراءة الأداة الموحّدة · Unified tool reading">⚡ قراءة الأداة الموحّدة</button>
         <div class="toolgroup scrollfade" role="toolbar" aria-label="أدوات الشارت · Chart tools">
-          <button id="undoBtn" title="تراجع عن رسم · Undo drawing" aria-label="تراجع عن رسم · Undo drawing">↩️<span class="btnlabel" data-shell-i18n="lblUndo">تراجع</span></button>
+          <button id="undoBtn" title="تراجع عن رسم · Undo drawing (Alt+Z)" aria-label="تراجع عن رسم · Undo drawing">↩️<span class="btnlabel" data-shell-i18n="lblUndo">تراجع</span></button>
           <button id="redoBtn" title="إعادة رسم · Redo drawing" aria-label="إعادة رسم · Redo drawing">↪️<span class="btnlabel" data-shell-i18n="lblRedo">إعادة</span></button>
           <select id="chartTypeSel" data-i18n-title="chartType" aria-label="نوع الشارت · Chart type">
             <option value="candles" data-i18n="chartCandles">🕯️ شموع</option>
@@ -340,17 +343,17 @@
       <div class="chartrow">
       <div class="drawrail" id="drawTools" dir="ltr" role="toolbar" aria-label="أدوات الرسم · Drawing tools">
         <button data-tool="cursor" class="active" title="المؤشر / Cursor" data-label="مؤشر" data-shell-label="railCursor" aria-label="المؤشر / Cursor" aria-pressed="true">🖱️</button>
-        <button data-tool="trend" title="خط اتجاه / Trendline" data-label="اتجاه" data-shell-label="railTrend" aria-label="خط اتجاه / Trendline" aria-pressed="false">📈</button>
-        <button data-tool="hline" title="خط أفقي / Horizontal line" data-label="أفقي" data-shell-label="railHline" aria-label="خط أفقي / Horizontal line" aria-pressed="false">➖</button>
-        <button data-tool="fib" title="فيبوناتشي تصحيح / Fib retracement" data-label="فيبو" data-shell-label="railFib" aria-label="فيبوناتشي تصحيح / Fib retracement" aria-pressed="false">🪜</button>
+        <button data-tool="trend" title="خط اتجاه / Trendline (Alt+T)" data-label="اتجاه" data-shell-label="railTrend" aria-label="خط اتجاه / Trendline" aria-pressed="false">📈</button>
+        <button data-tool="hline" title="خط أفقي / Horizontal line (Alt+H)" data-label="أفقي" data-shell-label="railHline" aria-label="خط أفقي / Horizontal line" aria-pressed="false">➖</button>
+        <button data-tool="fib" title="فيبوناتشي تصحيح / Fib retracement (Alt+F)" data-label="فيبو" data-shell-label="railFib" aria-label="فيبوناتشي تصحيح / Fib retracement" aria-pressed="false">🪜</button>
         <button data-tool="eraser" title="ممحاة / Eraser" data-label="ممحاة" data-shell-label="railEraser" aria-label="ممحاة / Eraser" aria-pressed="false">🧽</button>
         <button id="railMoreBtn" class="railmore" data-label="المزيد" data-shell-label="railMore" title="كل أدوات الرسم / All drawing tools" aria-label="كل أدوات الرسم / All drawing tools" aria-haspopup="true" aria-expanded="false" aria-pressed="false">⋯<span id="railStateBadge" class="railbadge" hidden></span></button>
         <button data-tool="ray" class="rail-extra" title="شعاع / Ray" data-label="شعاع" data-shell-label="railRay" aria-label="شعاع / Ray" aria-pressed="false">↗️</button>
         <button data-tool="extline" class="rail-extra" title="خط ممتد / Extended line" data-label="ممتد" data-shell-label="railExt" aria-label="خط ممتد / Extended line" aria-pressed="false">↔️</button>
         <button data-tool="hray" class="rail-extra" title="شعاع أفقي / Horizontal ray" data-label="شعاع أفقي" data-shell-label="railHray" aria-label="شعاع أفقي / Horizontal ray" aria-pressed="false">➡️</button>
-        <button data-tool="vline" class="rail-extra" title="خط عمودي / Vertical line" data-label="عمودي" data-shell-label="railVline" aria-label="خط عمودي / Vertical line" aria-pressed="false">│</button>
+        <button data-tool="vline" class="rail-extra" title="خط عمودي / Vertical line (Alt+V)" data-label="عمودي" data-shell-label="railVline" aria-label="خط عمودي / Vertical line" aria-pressed="false">│</button>
         <button data-tool="channel" class="rail-extra" title="قناة متوازية / Parallel channel" data-label="قناة" data-shell-label="railChannel" aria-label="قناة متوازية / Parallel channel" aria-pressed="false">⫽</button>
-        <button data-tool="rect" class="rail-extra" title="مستطيل / Rectangle" data-label="مستطيل" data-shell-label="railRect" aria-label="مستطيل / Rectangle" aria-pressed="false">▭</button>
+        <button data-tool="rect" class="rail-extra" title="مستطيل / Rectangle (Alt+R)" data-label="مستطيل" data-shell-label="railRect" aria-label="مستطيل / Rectangle" aria-pressed="false">▭</button>
         <button data-tool="fibext" class="rail-extra" title="فيبوناتشي امتداد / Fib extension" data-label="امتداد" data-shell-label="railFibext" aria-label="فيبوناتشي امتداد / Fib extension" aria-pressed="false">📐</button>
         <button data-tool="measure" class="rail-extra" title="قياس / Measure" data-label="قياس" data-shell-label="railMeasure" aria-label="قياس / Measure" aria-pressed="false">📏</button>
         <div class="railsep rail-extra"></div>
@@ -376,12 +379,18 @@
         <div id="tvchart"></div>
         <canvas id="tvOverlay"></canvas>
         <div id="tvLegend"></div>
+        <div id="sanadChip" class="sanadchip" hidden dir="auto" role="group" aria-label="مؤشر سند · Sanad Pro">
+          <span id="sanadChipLabel" class="sanadchip-label">⭐ مؤشر سند</span>
+          <button type="button" data-sanad-act="eye" aria-pressed="true" title="إخفاء/إظهار مؤشر سند · Hide/show Sanad Pro" aria-label="إخفاء/إظهار مؤشر سند · Hide/show Sanad Pro"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          <button type="button" data-sanad-act="gear" title="إعدادات مؤشر سند · Sanad Pro settings" aria-label="إعدادات مؤشر سند · Sanad Pro settings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.4 1Z"/></svg></button>
+          <button type="button" data-sanad-act="del" title="حذف مؤشر سند · Remove Sanad Pro" aria-label="حذف مؤشر سند · Remove Sanad Pro"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
         <div id="chartSource" class="chartsource" dir="ltr"></div>
         <button id="fsBigBtn" class="fsbig" title="ملء الشاشة · Fullscreen" aria-label="ملء الشاشة · Fullscreen chart">⛶</button>
         <div id="immersiveBar" class="immersivebar" hidden>
           <button id="immExit" class="immbtn immexit" title="خروج من ملء الشاشة · Exit fullscreen" aria-label="خروج من ملء الشاشة · Exit fullscreen">✕<span class="btnlabel" data-shell-i18n="lblExit">خروج</span></button>
           <div id="immTf" class="immtf scrollfade" role="group" aria-label="الإطار الزمني · Timeframe"></div>
-          <button id="immAuto" class="immbtn immauto" aria-pressed="false" aria-label="القرار الآلي الموحّد · Unified auto decision">⚡<span class="btnlabel" data-shell-i18n="lblDecision">القرار</span></button>
+          <button id="immAuto" class="immbtn immauto" aria-pressed="false" aria-label="قراءة الأداة الموحّدة · Unified tool reading">⚡<span class="btnlabel" data-shell-i18n="lblDecision">القراءة</span></button>
         </div>
         <div id="chartLoading" class="chartloading" role="status" aria-live="polite" hidden>
           <div class="spinner" aria-hidden="true"></div>
@@ -403,7 +412,7 @@
       </div>
       <div id="chartInfo" class="chartinfo" aria-live="polite"></div>
       <div class="tfbar scrollfade" id="tfBar" role="group" aria-label="الإطار الزمني · Timeframe">
-      <button data-tf="30s">30s</button><button data-tf="1m">1m</button><button data-tf="3m">3m</button><button data-tf="5m">5m</button><button data-tf="15m">15m</button><button data-tf="30m">30m</button><button data-tf="1h">1H</button><button data-tf="4h">4H</button><button data-tf="1d" class="active">1D</button><button data-tf="1w">1W</button><button data-tf="1M">1M</button>
+      <button data-tf="30s">30s</button><button data-tf="1m">1m</button><button data-tf="3m">3m</button><button data-tf="5m">5m</button><button data-tf="15m">15m</button><button data-tf="30m">30m</button><button data-tf="1h">1H</button><button data-tf="2h">2H</button><button data-tf="4h">4H</button><button data-tf="12h">12H</button><button data-tf="1d" class="active">1D</button><button data-tf="1w">1W</button><button data-tf="1M">1M</button>
     </div>
       <div id="autoPanel" class="autopanel" hidden></div>
       <div class="hint" data-i18n="chartHint">اسحب للتمرير • عجلة الفأرة/إصبعان للتقريب</div>
@@ -448,7 +457,7 @@
     <label><span data-i18n="planet">الكوكب</span> <select id="scanPlanet"></select></label>
     <div class="toolsettings">
       <label class="setlab"><span data-i18n="scanTf">الإطار</span><select id="scanTf">
-        <option value="15m">15m</option><option value="1h">1H</option><option value="4h">4H</option>
+        <option value="15m">15m</option><option value="1h">1H</option><option value="2h">2H</option><option value="4h">4H</option><option value="12h">12H</option>
         <option value="1d" selected>1D</option><option value="1w">1W</option><option value="1M">1M</option></select></label>
       <label class="setlab"><span data-i18n="scanDivType">نوع الدايفرجنس</span><select id="scanDivType">
         <option value="macd" selected>MACD</option><option value="rsi">RSI</option><option value="both">MACD+RSI</option></select></label>
@@ -507,15 +516,17 @@
   <div class="tvdialog-head"><b id="helpTitle" data-shell-i18n="helpTitle">❓ مساعدة سريعة</b><button id="helpClose" aria-label="إغلاق المساعدة · Close help">✕</button></div>
   <div class="tvdialog-body helpbody">
     <h4 data-shell-i18n="help1t">📈 السوق والإطار الزمني</h4>
-    <p data-shell-i18n="help1b">اختر السوق من الأعلى (أو ابحث عنه)، والإطار الزمني من الشريط أسفل الشارت (30s حتى 1W). الشارت يفتح نظيفًا دائمًا — لا أدوات مرسومة حتى تضيفها أنت.</p>
+    <p data-shell-i18n="help1b">اختر السوق من الأعلى (أو ابحث عنه)، والإطار الزمني من الشريط أسفل الشارت (30s حتى 1M، ومنه 2H و12H). الشارت يفتح نظيفًا دائمًا — لا أدوات مرسومة حتى تضيفها أنت.</p>
     <h4 data-shell-i18n="help2t">🧰 إضافة الأدوات والمؤشرات</h4>
     <p data-shell-i18n="help2b">أدوات جان والفلكي (14 أداة) من لوحة «أدوات جان» بجانب الشارت — فعّل الأداة فتظهر إعداداتها تحتها، وتثبت في مكانها. المؤشرات الفنية من زر ƒx فوق الشارت. أدوات الرسم (خط اتجاه، فيبوناتشي…) من الشريط يسار الشارت، وزر ⋯ يعرضها كلها. التراجع ↩️ يزيل آخر رسم.</p>
-    <h4 data-shell-i18n="help3t">⚡ القرار الآلي الموحّد</h4>
-    <p data-shell-i18n="help3b">اختر الإطار الزمني الذي تريده أولًا، ثم اضغط «القرار الآلي الموحّد» فيقرأ السوق على إطارك أنت ويعرض القرار مع أسبابه. إن قال «انتظر» فهذا قرار مقصود: لا توجد فرصة بنسبة ربح/خسارة 2:1 على هذا الإطار الآن — جرّب إطارًا آخر. تعليمي فقط، ليس توصية.</p>
+    <h4 data-shell-i18n="help3t">⚡ قراءة الأداة الموحّدة</h4>
+    <p data-shell-i18n="help3b">اختر الإطار الزمني الذي تريده أولًا، ثم اضغط «قراءة الأداة الموحّدة» فتقرأ الأداة السوق على إطارك أنت وتعرض القراءة مع أسبابها. إن قالت «انتظر» فهذه قراءة مقصودة: لا توجد فرصة بنسبة ربح/خسارة 2:1 على هذا الإطار الآن — جرّب إطارًا آخر. تعليمي فقط، ليس توصية.</p>
     <h4 data-shell-i18n="help4t">⛶ ملء الشاشة</h4>
-    <p data-shell-i18n="help4b">زر ⛶ أسفل الشارت (أو في الشريط العلوي) يكبّر الشارت على الشاشة كلها مع بقاء أدوات الرسم والقرار والإطار الزمني. الخروج بزر ✕ خروج أعلى الشارت.</p>
+    <p data-shell-i18n="help4b">زر ⛶ أسفل الشارت (أو في الشريط العلوي) يكبّر الشارت على الشاشة كلها مع بقاء أدوات الرسم وقراءة الأداة والإطار الزمني. الخروج بزر ✕ خروج أعلى الشارت.</p>
     <h4 data-shell-i18n="help5t">🔔 التنبيهات والتثبيت</h4>
     <p data-shell-i18n="help5b">تنبيه عند سعر من زر ⏰ فوق الشارت، وتنبيهات الزوايا الفلكية والتراجعات وأطوار القمر من زر 🔔 في شريط الشارت — تعمل داخل التطبيق أثناء بقائه مفتوحًا فقط؛ تنبيهات تيليجرام غير متاحة حاليًا. لتثبيت التطبيق على هاتفك: زر «تثبيت التطبيق» إن ظهر، أو من قائمة المتصفح «إضافة إلى الشاشة الرئيسية».</p>
+    <h4 data-shell-i18n="help6t">⌨️ اختصارات لوحة المفاتيح</h4>
+    <p data-shell-i18n="help6b">Alt+T خط اتجاه • Alt+H خط أفقي • Alt+F فيبوناتشي • Alt+R مستطيل • Alt+V خط عمودي • Alt+X حذف الرسم المحدد • Alt+Z تراجع • Esc إلغاء الرسم الجاري. لا تعمل أثناء الكتابة في أي حقل.</p>
     <p class="helpdisc" data-shell-i18n="helpDisc">⚠️ منصة تعليمية لدراسة أساليب وليام جان — ليست نصيحة استثمارية ولا تتضمن أي وعود بالأرباح. التداول ينطوي على مخاطر.</p>
   </div>
 </div></div>
@@ -525,22 +536,30 @@
 </div></div>
 <div id="tvToast" class="tvtoast" hidden></div>
 <button id="backChartBtn" class="backchart" data-i18n="backToChart" hidden>📈 الشارت</button>
+<nav id="mobileTabBar" class="mobiletabbar" aria-label="التنقل · Navigation">
+  <button id="mobChartBtn" class="active" aria-pressed="true"><span aria-hidden="true">📈</span><span data-i18n="mobChart">الشارت</span></button>
+  <button data-panel="calendar" aria-pressed="false"><span aria-hidden="true">🗓️</span><span data-i18n="panelCalendar">تقويم</span></button>
+  <button data-panel="scanner" aria-pressed="false"><span aria-hidden="true">🔍</span><span data-i18n="panelScanner">سكانر</span></button>
+  <button data-panel="brief" aria-pressed="false"><span aria-hidden="true">📰</span><span data-i18n="panelBrief">موجز</span></button>
+  <button data-panel="alerts" aria-pressed="false"><span aria-hidden="true">🔔</span><span data-i18n="panelAlerts">تنبيهات</span></button>
+</nav>
 <footer>
-  <p data-i18n="footer">منصة جان المجانية — مشروع تعليمي. البيانات حقيقية من Binance وKraken وHyperliquid. لا توجد أي بيانات تجريبية أو مولّدة في أي مكان. الحسابات الفلكية تقريبية بدقة تعليمية.</p>
+  <p data-i18n="footer">منصة جان المجانية — مشروع تعليمي. البيانات حقيقية من Binance وKraken وHyperliquid. لا توجد أي بيانات تجريبية أو مولّدة في أي مكان. دقة الحسابات الفلكية المقاسة: الشمس والكواكب ±0.05° (المريخ ±0.07°، بلوتو ±0.03°)، القمر ±0.1°.</p>
   <p class="sigfoot" data-i18n="sigDisclaimer">⚠️ علامات الشراء/البيع على الشارت إشارات تعليمية ناتجة عن التقاء الأدوات (SMC + دايفرجنس RSI + المستويات الكوكبية) لدراسة الأساليب تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.</p>
 </footer>
 
-<script src="lightweight-charts.js?v=17"></script>
-<script src="astro.js?v=17"></script>
-<script src="drawtools.js?v=17"></script>
-<script src="chart.js?v=17"></script>
-<script src="app.js?v=17"></script>
+<script src="lightweight-charts.js?v=18"></script>
+<script src="astro.js?v=18"></script>
+<script src="drawtools.js?v=18"></script>
+<script src="chart.js?v=18"></script>
+<script src="liquidity.js?v=18"></script>
+<script src="app.js?v=18"></script>
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').then(reg => { try { reg.update(); } catch (e) {} }).catch(()=>{});
   // When a NEW service worker takes control (new version deployed), reload
   // once so the phone never keeps running the old design/code.
-  const APP_VERSION = '17'; // keep in sync with ?v= assets + sw.js VERSION
+  const APP_VERSION = '18'; // keep in sync with ?v= assets + sw.js VERSION
   let swReloaded = false;
   try { swReloaded = sessionStorage.getItem('gannSwReload') === APP_VERSION; } catch (e) {}
   navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -561,15 +580,17 @@ document.getElementById('installBtn').onclick = async () => { if (deferredPrompt
 const SHELL_EN = {
   skipChart:'Skip to chart', helpBtn:'Help', helpTitle:'❓ Quick help',
   help1t:'📈 Market & timeframe',
-  help1b:'Pick a market at the top (or search for one) and a timeframe from the bar under the chart (30s–1W). The chart always opens clean — nothing is drawn until you add it.',
+  help1b:'Pick a market at the top (or search for one) and a timeframe from the bar under the chart (30s–1M, including 2H and 12H). The chart always opens clean — nothing is drawn until you add it.',
   help2t:'🧰 Adding tools & indicators',
   help2b:'Gann & astro tools (14) live in the “Gann tools” panel beside the chart — switch one on and its settings appear under it; it stays where you put it. Technical indicators are under the ƒx button above the chart. Drawing tools (trendline, Fibonacci…) are on the rail left of the chart; ⋯ shows them all. Undo ↩️ removes the last drawing.',
-  help3t:'⚡ Unified auto decision',
-  help3b:'Choose your timeframe first, then press “Unified auto decision” — it reads the market on YOUR timeframe and shows the decision with its reasons. “Wait” is a deliberate decision: no 2:1 reward-to-risk setup exists on this timeframe right now — try another. Educational only, not a recommendation.',
+  help3t:'⚡ Unified tool reading',
+  help3b:'Choose your timeframe first, then press “Unified tool reading” — the tool reads the market on YOUR timeframe and shows its reading with the reasons. “Wait” is a deliberate reading: no 2:1 reward-to-risk setup exists on this timeframe right now — try another. Educational only, not a recommendation.',
   help4t:'⛶ Fullscreen',
-  help4b:'The ⛶ button under the chart (or in the top toolbar) fills the screen with the chart while keeping drawing tools, the decision and the timeframe bar. Exit with ✕ at the top of the chart.',
+  help4b:'The ⛶ button under the chart (or in the top toolbar) fills the screen with the chart while keeping drawing tools, the tool reading and the timeframe bar. Exit with ✕ at the top of the chart.',
   help5t:'🔔 Alerts & installing',
   help5b:'Price alerts: the ⏰ button above the chart. Astro-aspect, retrograde and moon-phase alerts: the 🔔 button in the chart toolbar — in-app only while the app stays open; Telegram server alerts are not available currently. To install on your phone use the “Install app” button if shown, or your browser menu → “Add to Home Screen”.',
+  help6t:'⌨️ Keyboard shortcuts',
+  help6b:'Alt+T trendline • Alt+H horizontal line • Alt+F Fibonacci • Alt+R rectangle • Alt+V vertical line • Alt+X delete selected drawing • Alt+Z undo • Esc cancel current drawing. Inactive while typing in any field.',
   helpDisc:'⚠️ An educational platform for studying W.D. Gann methods — not financial advice, no profit promises. Trading involves risk.',
   ogMetals:'Metals & Energy', ogIdx:'Indices', ogFx:'Forex', ogStocks:'Stocks',
   optGold:'🥇 Gold XAU/USD', optSilver:'🥈 Silver XAG/USD', optWti:'WTI Oil', optBrent:'Brent Oil',
@@ -608,7 +629,7 @@ const SHELL_EN = {
   lblUndo:'Undo', lblRedo:'Redo', lblIndicators:'Indicators', lblPriceAlert:'Price alert',
   lblTemplates:'Templates', lblWatch:'Watchlist', lblFullscreen:'Fullscreen', lblSettings:'Settings',
   lblLog:'Log', lblFit:'Fit', lblRealtime:'Realtime', lblShot:'Snapshot', lblMore:'More',
-  lblExit:'Exit', lblDecision:'Decision',
+  lblExit:'Exit', lblDecision:'Reading',
   chartHollow:'Hollow candles', chartBars:'OHLC bars',
   railCursor:'Cursor', railTrend:'Trend', railHline:'Horiz.', railFib:'Fib', railEraser:'Eraser',
   railMore:'More', railRay:'Ray', railExt:'Extended', railHray:'H-ray', railVline:'Vertical',

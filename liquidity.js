@@ -1,0 +1,799 @@
+/* liquidity.js — Bookmap-style liquidity (pending-order) layer, v18 Lane D.
+   Standalone module; integrator wires it (script after chart.js, before app.js).
+   REAL order books only, free public feeds, no key:
+     binance     — diff depth @100ms + REST snapshot sync + aggTrade
+                   (fallback: depth20 partial after 2 sync failures)
+     hyperliquid — l2Book (20 levels/side) + trades
+     kraken      — book depth 100 + trade (Kraken's OWN book only)
+     none        — no socket, honest "no free order book" state
+   Honesty rules baked in (cannot be overridden by the caller's label):
+     PAXG/USDT is a gold-backed TOKEN book, never XAUUSD/COMEX.
+     xyz:GOLD is the Hyperliquid perp book (20 levels), never spot gold.
+     Kraken FX is Kraken's own exchange book, never interbank forex.
+     Pending orders can be pulled; stop orders are invisible; the heatmap
+     history builds only since the layer was enabled on this page.
+   API:
+     LIQUIDITY.mount(containerEl, {priceToY, timeToX, getLang, onStatus})
+     LIQUIDITY.setMarket({kind, symbol, label})
+     LIQUIDITY.setEnabled(bool) / isEnabled() / destroy()
+     LIQUIDITY.setIntensity(0..1)
+     LIQUIDITY.getReadout() -> {bidPct, askPct, spread, cvd, walls, status, source, ...}
+*/
+(function () {
+  'use strict';
+
+  var ROWS = 160;            // price bins per heatmap column
+  var MAX_COLS = 3600;       // 1s columns = 60 min ring buffer
+  var MAX_DOTS = 4000;       // aggregated volume dots
+  var SAMPLE_MS = 1000;
+  var RENDER_MIN_MS = 100;   // <=10 fps
+
+  var S = {
+    container: null, canvas: null, ctx: null, readoutEl: null,
+    opts: {}, enabled: false, destroyed: false,
+    market: { kind: 'none', symbol: '', label: '' },
+    ws: null, wsGen: 0, reconnectTimer: null, reconnectDelay: 1000,
+    pingTimer: null, sampleTimer: null, renderTimer: null, lastRender: 0,
+    bids: new Map(), asks: new Map(),   // price -> qty (absolute)
+    synced: false, syncing: false, buffer: [], pendingSnapshot: null,
+    lastUpdateId: null, syncFailures: 0, fallbackPartial: false,
+    columns: [], dots: new Map(), cvd: 0, trades: [], // trades: {t,price,qty,side}
+    intensity: 0.85, statusCode: 'off', statusText: '',
+    bestBid: null, bestAsk: null, mid: null, lastTradePrice: null,
+    resizeObs: null, rafId: null
+  };
+
+  /* ---------------- labels / i18n ---------------- */
+  function lang() {
+    try { return (S.opts.getLang && S.opts.getLang()) === 'en' ? 'en' : 'ar'; }
+    catch (e) { return 'ar'; }
+  }
+  function L(ar, en) { return lang() === 'ar' ? ar : en; }
+
+  /* Exact honest source label. Known proxy instruments FORCE their label;
+     other markets use the caller's label (or a sane default per kind). */
+  function sourceLabel() {
+    var m = S.market, sym = String(m.symbol || '');
+    if (m.kind === 'binance' && sym.toUpperCase() === 'PAXGUSDT')
+      return L('دفتر PAXG/USDT على Binance — توكن مدعوم بالذهب، يتبع سعر الذهب (مش دفتر XAUUSD/COMEX)',
+               'PAXG/USDT book on Binance — gold-backed token, tracks the gold price (not the XAUUSD/COMEX book)');
+    if (m.kind === 'hyperliquid' && sym === 'xyz:GOLD')
+      return L('دفتر xyz:GOLD على Hyperliquid — عقد دائم، 20 مستوى لكل جهة (مش ذهب سبوت)',
+               'xyz:GOLD book on Hyperliquid — perpetual, 20 levels per side (not spot gold)');
+    if (m.kind === 'kraken' && /XAUT/.test(sym.toUpperCase()))
+      return L('دفتر XAUT/USD على Kraken — توكن مدعوم بالذهب، دفتر Kraken فقط (مش XAUUSD/COMEX)',
+               'XAUT/USD book on Kraken — gold-backed token, Kraken book only (not XAUUSD/COMEX)');
+    if (m.label) {
+      var base = String(m.label);
+      if (m.kind === 'kraken')
+        base += L(' — دفتر Kraken فقط، مش سوق الفوركس بين البنوك',
+                  ' — Kraken book only, not the interbank forex market');
+      if (m.kind === 'hyperliquid')
+        base += L(' — دفتر Hyperliquid (20 مستوى)', ' — Hyperliquid book (20 levels)');
+      return base;
+    }
+    if (m.kind === 'binance') return 'Binance ' + sym + L(' — دفتر أوامر حقيقي', ' — real order book');
+    if (m.kind === 'hyperliquid') return 'Hyperliquid ' + sym + L(' — دفتر عقد دائم (20 مستوى)', ' — perpetual book (20 levels)');
+    if (m.kind === 'kraken') return 'Kraken ' + sym + L(' — دفتر Kraken فقط، مش سوق الفوركس بين البنوك', ' — Kraken book only, not the interbank forex market');
+    return L('لا يوجد دفتر أوامر مجاني لهذا السوق', 'No free order book for this market');
+  }
+
+  function statusFor(code) {
+    var src = sourceLabel();
+    switch (code) {
+      case 'off': return L('السيولة مقفولة', 'Liquidity off');
+      case 'none': return L('لا يوجد دفتر أوامر مجاني لهذا السوق — مفيش سيولة معروضة بدل ما نخترعها',
+                            'No free order book for this market — showing nothing rather than inventing liquidity');
+      case 'connecting': return L('بيتصل بدفتر الأوامر… ', 'Connecting to order book… ') + src;
+      case 'syncing': return L('بيزامن دفتر الأوامر… ', 'Syncing order book… ') + src;
+      case 'live': return L('مباشر — أوامر معلقة حقيقية منذ فتح الصفحة: ', 'Live — real pending orders since page open: ') + src;
+      case 'partial': return L('مباشر (أعلى 20 مستوى) — أوامر معلقة حقيقية منذ فتح الصفحة: ',
+                               'Live (top 20 levels) — real pending orders since page open: ') + src;
+      case 'reconnecting': return L('الاتصال وقع — إعادة اتصال… ', 'Connection lost — reconnecting… ') + src;
+      default: return src;
+    }
+  }
+  function setStatus(code) {
+    S.statusCode = code;
+    S.statusText = statusFor(code);
+    if (S.opts.onStatus) { try { S.opts.onStatus(S.statusText); } catch (e) {} }
+    updateReadout();
+  }
+
+  /* ---------------- book helpers (pure, harness-tested) ---------------- */
+  function applyLevels(map, levels) {
+    if (!levels) return;
+    for (var i = 0; i < levels.length; i++) {
+      var p = parseFloat(levels[i][0]), q = parseFloat(levels[i][1]);
+      if (!isFinite(p) || p <= 0 || !isFinite(q)) continue;
+      if (q <= 0) map.delete(p); else map.set(p, q);
+    }
+  }
+  function bestOf(map, isBid) {
+    var best = null;
+    map.forEach(function (q, p) {
+      if (q > 0 && (best === null || (isBid ? p > best : p < best))) best = p;
+    });
+    return best;
+  }
+  function refreshBest() {
+    S.bestBid = bestOf(S.bids, true);
+    S.bestAsk = bestOf(S.asks, false);
+    S.mid = (S.bestBid !== null && S.bestAsk !== null) ? (S.bestBid + S.bestAsk) / 2 : null;
+  }
+  /* Imbalance: resting qty within ±1% of mid, per side. */
+  function imbalance(bids, asks, mid) {
+    if (!mid) return { bidPct: null, askPct: null, bidQty: 0, askQty: 0 };
+    var lo = mid * 0.99, hi = mid * 1.01, b = 0, a = 0;
+    bids.forEach(function (q, p) { if (p >= lo && p <= mid) b += q; });
+    asks.forEach(function (q, p) { if (p <= hi && p >= mid) a += q; });
+    var tot = b + a;
+    if (!tot) return { bidPct: null, askPct: null, bidQty: b, askQty: a };
+    return { bidPct: b / tot * 100, askPct: a / tot * 100, bidQty: b, askQty: a };
+  }
+  /* Adaptive half-range: cover the meaningful book depth, clamped. */
+  function adaptiveHalf(bids, asks, mid) {
+    if (!mid) return 0;
+    function dist(map, isBid) {
+      var ps = Array.from(map.keys()).sort(function (x, y) { return isBid ? y - x : x - y; });
+      if (!ps.length) return 0;
+      var idx = Math.min(ps.length - 1, 200);
+      return Math.abs(ps[idx] - mid);
+    }
+    var d = Math.max(dist(bids, true), dist(asks, false));
+    return Math.min(mid * 0.01, Math.max(mid * 0.0005, d * 1.15));
+  }
+  /* Bin the book into ROWS price bins over [mid-half, mid+half]. */
+  function binBook(bids, asks, mid, rows, half) {
+    rows = rows || ROWS;
+    if (!mid || !half) return null;
+    var lo = mid - half, binW = (2 * half) / rows;
+    var bidBins = new Float32Array(rows), askBins = new Float32Array(rows);
+    function fill(map, arr) {
+      map.forEach(function (q, p) {
+        var i = Math.floor((p - lo) / binW);
+        if (i >= 0 && i < rows) arr[i] += q;
+      });
+    }
+    fill(bids, bidBins); fill(asks, askBins);
+    return { lo: lo, binW: binW, rows: rows, bidBins: bidBins, askBins: askBins, mid: mid };
+  }
+  function percentile(sortedAsc, pct) {
+    if (!sortedAsc.length) return Infinity;
+    var i = Math.ceil(pct / 100 * sortedAsc.length) - 1;
+    return sortedAsc[Math.max(0, Math.min(sortedAsc.length - 1, i))];
+  }
+  /* Walls: top-3 bins per side at/above the 95th percentile of that side. */
+  function computeWalls(binned) {
+    if (!binned) return [];
+    var out = [];
+    [['bid', binned.bidBins], ['ask', binned.askBins]].forEach(function (pair) {
+      var side = pair[0], arr = pair[1], nz = [];
+      for (var i = 0; i < arr.length; i++) if (arr[i] > 0) nz.push(arr[i]);
+      if (!nz.length) return;
+      var thr = percentile(nz.slice().sort(function (a, b) { return a - b; }), 95);
+      var cand = [];
+      for (var j = 0; j < arr.length; j++)
+        if (arr[j] >= thr && arr[j] > 0)
+          cand.push({ side: side, price: binned.lo + (j + 0.5) * binned.binW, qty: arr[j], bin: j });
+      cand.sort(function (a, b) { return b.qty - a.qty; });
+      out = out.concat(cand.slice(0, 3));
+    });
+    return out;
+  }
+  function currentBinned() {
+    if (!S.mid) return null;
+    return binBook(S.bids, S.asks, S.mid, ROWS, adaptiveHalf(S.bids, S.asks, S.mid));
+  }
+  /* Absorption heuristic (INFERENCE, labelled as such): heavy aggressive
+     volume into one side over 20s while mid barely moved and that side's
+     near book did not collapse. Never presented as fact. */
+  function absorption() {
+    if (!S.mid || S.trades.length < 5) return null;
+    var now = Date.now(), buy = 0, sell = 0, first = null;
+    for (var i = S.trades.length - 1; i >= 0; i--) {
+      var tr = S.trades[i];
+      if (now - tr.t > 20000) break;
+      if (tr.side === 'buy') buy += tr.qty; else sell += tr.qty;
+      first = tr;
+    }
+    if (!first) return null;
+    var movePct = Math.abs(S.mid - first.price) / S.mid * 100;
+    var imb = imbalance(S.bids, S.asks, S.mid);
+    if (movePct > 0.05) return null;
+    if (sell > 0 && sell >= buy * 2 && imb.bidQty > 0)
+      return { side: 'bid', label: L('امتصاص شرائي محتمل (استنتاج، مش حقيقة مؤكدة)',
+                                     'Possible bid absorption (inference, not fact)') };
+    if (buy > 0 && buy >= sell * 2 && imb.askQty > 0)
+      return { side: 'ask', label: L('امتصاص بيعي محتمل (استنتاج، مش حقيقة مؤكدة)',
+                                     'Possible ask absorption (inference, not fact)') };
+    return null;
+  }
+
+  /* ---------------- trades / dots / CVD ---------------- */
+  function onTrade(price, qty, aggressor, t) {
+    if (!isFinite(price) || !isFinite(qty) || qty <= 0) return;
+    t = t || Date.now();
+    S.cvd += (aggressor === 'buy' ? qty : -qty);
+    S.lastTradePrice = price;
+    S.trades.push({ t: t, price: price, qty: qty, side: aggressor });
+    if (S.trades.length > 5000) S.trades.splice(0, S.trades.length - 5000);
+    /* aggregate dots per second per price bucket per side */
+    var bucket = S.mid ? Math.round(price / (S.mid * 0.0002)) : Math.round(price * 1000);
+    var key = Math.floor(t / 1000) + '|' + bucket + '|' + aggressor;
+    var d = S.dots.get(key);
+    if (d) { d.qty += qty; d.price = (d.price * (d.n) + price) / (d.n + 1); d.n++; }
+    else S.dots.set(key, { t: t, price: price, qty: qty, side: aggressor, n: 1 });
+    if (S.dots.size > MAX_DOTS) {
+      var it = S.dots.keys();
+      while (S.dots.size > MAX_DOTS) S.dots.delete(it.next().value);
+    }
+    requestRender();
+  }
+
+  /* ---------------- sampling ---------------- */
+  function sample() {
+    if (!S.enabled || (typeof document !== 'undefined' && document.hidden)) return;
+    if (!S.mid || !S.synced) return;
+    var b = currentBinned();
+    if (!b) return;
+    var data = new Float32Array(b.rows);
+    var maxQ = 0;
+    for (var i = 0; i < b.rows; i++) {
+      data[i] = b.bidBins[i] + b.askBins[i];
+      if (data[i] > maxQ) maxQ = data[i];
+    }
+    S.columns.push({ t: Date.now(), lo: b.lo, binW: b.binW, rows: b.rows, data: data, mid: S.mid, maxQ: maxQ });
+    if (S.columns.length > MAX_COLS) S.columns.splice(0, S.columns.length - MAX_COLS);
+    updateReadout();
+    requestRender();
+  }
+
+  /* ---------------- rendering ---------------- */
+  function priceToY(p) {
+    if (S.opts.priceToY) { var y = S.opts.priceToY(p); return (y === null || y === undefined || !isFinite(y)) ? null : y; }
+    if (!S.mid || !S.canvas) return null;
+    var h = S.canvas.clientHeight || 400, half = S.mid * 0.01;
+    return h / 2 - (p - S.mid) / half * (h / 2);
+  }
+  function timeToX(t) {
+    if (S.opts.timeToX) { var x = S.opts.timeToX(t); return (x === null || x === undefined || !isFinite(x)) ? null : x; }
+    if (!S.canvas) return null;
+    var w = S.canvas.clientWidth || 800, now = Date.now();
+    return w - (now - t) / 600000 * w; /* default: last 10 min */
+  }
+  var STOPS = [[10, 18, 70], [0, 90, 200], [0, 210, 255], [255, 220, 60], [255, 255, 255]];
+  function colorFor(t, alpha) {
+    t = Math.max(0, Math.min(1, t));
+    var seg = Math.min(STOPS.length - 2, Math.floor(t * (STOPS.length - 1)));
+    var f = t * (STOPS.length - 1) - seg, a = STOPS[seg], b = STOPS[seg + 1];
+    var r = Math.round(a[0] + (b[0] - a[0]) * f),
+        g = Math.round(a[1] + (b[1] - a[1]) * f),
+        bl = Math.round(a[2] + (b[2] - a[2]) * f);
+    return 'rgba(' + r + ',' + g + ',' + bl + ',' + alpha.toFixed(3) + ')';
+  }
+  function sizeCanvas() {
+    if (!S.canvas || !S.container) return;
+    var w = S.container.clientWidth || 800, h = S.container.clientHeight || 400;
+    var dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+    if (S.canvas.width !== Math.round(w * dpr) || S.canvas.height !== Math.round(h * dpr)) {
+      S.canvas.width = Math.round(w * dpr); S.canvas.height = Math.round(h * dpr);
+    }
+    S.canvas.style.width = w + 'px'; S.canvas.style.height = h + 'px';
+    if (S.ctx) S.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    S._w = w; S._h = h;
+  }
+  function render() {
+    if (!S.ctx || !S.canvas) return;
+    sizeCanvas();
+    var ctx = S.ctx, W = S._w || 800, H = S._h || 400;
+    ctx.clearRect(0, 0, W, H);
+    if (!S.enabled || S.market.kind === 'none' || !S.columns.length) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
+    /* global log-scale reference from visible-ish columns */
+    var maxQ = 0;
+    for (var c = 0; c < S.columns.length; c++) if (S.columns[c].maxQ > maxQ) maxQ = S.columns[c].maxQ;
+    if (maxQ <= 0) return;
+    var logMax = Math.log1p(maxQ);
+    for (var ci = 0; ci < S.columns.length; ci++) {
+      var col = S.columns[ci];
+      var x = timeToX(col.t);
+      if (x === null || x < -60 || x > W + 60) continue; /* skip offscreen */
+      var x2 = timeToX(col.t + SAMPLE_MS);
+      var w = (x2 !== null && x2 > x) ? Math.max(1, Math.min(40, x2 - x)) : 3;
+      for (var i = 0; i < col.rows; i++) {
+        var q = col.data[i];
+        if (q <= 0) continue;
+        var pLo = col.lo + i * col.binW, pHi = pLo + col.binW;
+        var yHi = priceToY(pHi), yLo = priceToY(pLo);
+        if (yHi === null || yLo === null) continue;
+        var y = Math.min(yHi, yLo), hh = Math.max(1, Math.abs(yLo - yHi));
+        if (y + hh < 0 || y > H) continue;
+        var t = Math.log1p(q) / logMax;
+        ctx.fillStyle = colorFor(t, (0.10 + 0.80 * t) * S.intensity);
+        ctx.fillRect(x, y, w, hh);
+      }
+    }
+    /* volume dots */
+    var maxDot = 0;
+    S.dots.forEach(function (d) { if (d.qty > maxDot) maxDot = d.qty; });
+    if (maxDot > 0) {
+      S.dots.forEach(function (d) {
+        var x = timeToX(d.t), y = priceToY(d.price);
+        if (x === null || y === null || x < -20 || x > W + 20 || y < -20 || y > H + 20) return;
+        var r = 2 + 12 * Math.sqrt(d.qty / maxDot); /* r ∝ sqrt(qty), capped */
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = d.side === 'buy' ? 'rgba(38,222,129,0.75)' : 'rgba(255,71,87,0.75)';
+        ctx.fill();
+      });
+    }
+    /* best bid / ask lines */
+    [['bid', S.bestBid, 'rgba(38,222,129,0.9)'], ['ask', S.bestAsk, 'rgba(255,71,87,0.9)']]
+      .forEach(function (pair) {
+        if (pair[1] === null) return;
+        var y = priceToY(pair[1]);
+        if (y === null || y < 0 || y > H) return;
+        ctx.strokeStyle = pair[2]; ctx.lineWidth = 1;
+        if (ctx.setLineDash) ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        if (ctx.setLineDash) ctx.setLineDash([]);
+      });
+    /* wall outlines + labels (right side) */
+    var walls = computeWalls(currentBinned());
+    ctx.font = '11px system-ui, sans-serif';
+    walls.forEach(function (wl) {
+      var y = priceToY(wl.price);
+      if (y === null || y < 0 || y > H) return;
+      ctx.strokeStyle = wl.side === 'bid' ? '#26de81' : '#ff4757';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(Math.max(0, W - 150), y - 5, 150, 10);
+      ctx.fillStyle = ctx.strokeStyle;
+      var txt = (wl.side === 'bid' ? L('جدار شراء ', 'Bid wall ') : L('جدار بيع ', 'Ask wall ')) +
+                fmtPrice(wl.price) + ' · ' + fmtQty(wl.qty);
+      if (ctx.fillText) ctx.fillText(txt, Math.max(2, W - 148), y - 8);
+    });
+  }
+  function requestRender() {
+    if (!S.enabled) return;
+    var now = Date.now(), wait = RENDER_MIN_MS - (now - S.lastRender);
+    if (wait <= 0) { S.lastRender = now; render(); return; }
+    if (S.renderTimer) return;
+    S.renderTimer = setTimeout(function () {
+      S.renderTimer = null; S.lastRender = Date.now(); render();
+    }, wait);
+  }
+
+  /* ---------------- readout DOM ---------------- */
+  function fmtPrice(p) {
+    if (p === null || p === undefined || !isFinite(p)) return '—';
+    var d = p < 1 ? 5 : p < 10 ? 4 : p < 1000 ? 2 : 1;
+    return Number(p).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+  function fmtQty(q) {
+    if (!isFinite(q)) return '—';
+    return Number(q).toLocaleString('en-US', { maximumFractionDigits: q < 1 ? 4 : 2 });
+  }
+  function getReadout() {
+    var imb = imbalance(S.bids, S.asks, S.mid);
+    return {
+      bidPct: imb.bidPct, askPct: imb.askPct,
+      spread: (S.bestBid !== null && S.bestAsk !== null) ? S.bestAsk - S.bestBid : null,
+      cvd: S.cvd,
+      walls: computeWalls(currentBinned()).map(function (w) {
+        return { side: w.side, price: w.price, qty: w.qty };
+      }),
+      status: S.statusText, statusCode: S.statusCode,
+      source: sourceLabel(),
+      bestBid: S.bestBid, bestAsk: S.bestAsk, mid: S.mid,
+      absorption: absorption(),
+      columns: S.columns.length
+    };
+  }
+  function updateReadout() {
+    if (!S.readoutEl) return;
+    var r = getReadout(), ar = lang() === 'ar';
+    S.readoutEl.style.display = S.enabled ? '' : 'none';
+    if (!S.enabled) return;
+    var wallsHtml = r.walls.length ? r.walls.map(function (w) {
+      return '<div style="display:flex;justify-content:space-between;gap:8px;direction:ltr">' +
+        '<span style="color:' + (w.side === 'bid' ? '#26de81' : '#ff4757') + '">' +
+        (w.side === 'bid' ? (ar ? 'جدار شراء' : 'Bid wall') : (ar ? 'جدار بيع' : 'Ask wall')) + '</span>' +
+        '<span>' + fmtPrice(w.price) + '</span><span>' + fmtQty(w.qty) + '</span></div>';
+    }).join('') : '<div style="color:#8b949e">' + (ar ? 'لا جدران واضحة دلوقتي' : 'No clear walls right now') + '</div>';
+    var imbHtml = (r.bidPct === null)
+      ? '<div style="color:#8b949e">' + (ar ? 'توازن الدفتر: —' : 'Book imbalance: —') + '</div>'
+      : '<div>' + (ar ? 'شراء واقف' : 'Resting bids') + ' <b style="color:#26de81">' + r.bidPct.toFixed(1) + '%</b> · ' +
+        (ar ? 'بيع واقف' : 'Resting asks') + ' <b style="color:#ff4757">' + r.askPct.toFixed(1) + '%</b>' +
+        ' <span style="color:#8b949e">(' + (ar ? 'ضمن ±1% من السعر' : 'within ±1% of mid') + ')</span></div>' +
+        '<div style="height:8px;border-radius:4px;overflow:hidden;background:#ff4757;margin:4px 0">' +
+        '<i style="display:block;height:100%;background:#26de81;width:' + r.bidPct.toFixed(1) + '%"></i></div>';
+    S.readoutEl.innerHTML =
+      '<div style="font-weight:700">' + (ar ? 'السيولة — الأوامر المعلقة' : 'Liquidity — pending orders') + '</div>' +
+      '<div style="color:#d4a017">' + escapeHtml(r.source) + '</div>' +
+      '<div style="color:#8b949e">' + escapeHtml(r.status) + '</div>' +
+      imbHtml +
+      '<div style="direction:ltr;text-align:' + (ar ? 'right' : 'left') + '">' +
+        'Spread: ' + fmtPrice(r.spread) + ' · CVD: ' +
+        '<b style="color:' + (r.cvd >= 0 ? '#26de81' : '#ff4757') + '">' +
+        (r.cvd >= 0 ? '+' : '') + fmtQty(r.cvd) + '</b></div>' +
+      wallsHtml +
+      (r.absorption ? '<div style="color:#ffd33d">' + escapeHtml(r.absorption.label) + '</div>' : '') +
+      '<div style="color:#8b949e;font-size:11px;line-height:1.6">' +
+        (ar ? 'تنبيه تعليمي: الأوامر المعلقة ممكن تتسحب قبل ما السعر يوصلها، وأوامر الوقف مش باينة في الدفتر أصلًا. الخريطة بتتبني منذ فتح الصفحة فقط — دي مش إشارة تداول لوحدها.'
+            : 'Educational note: pending orders can be pulled before price reaches them, and stop orders never show in the book. History builds only since page open — not a trading signal by itself.') +
+      '</div>';
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  /* ---------------- feed lifecycle ---------------- */
+  function closeSocket() {
+    S.wsGen++;
+    if (S.reconnectTimer) { clearTimeout(S.reconnectTimer); S.reconnectTimer = null; }
+    if (S.pingTimer) { clearInterval(S.pingTimer); S.pingTimer = null; }
+    if (S.ws) {
+      var ws = S.ws; S.ws = null;
+      ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
+      try { ws.close(); } catch (e) {}
+    }
+  }
+  function resetBook() {
+    S.bids.clear(); S.asks.clear();
+    S.synced = false; S.syncing = false; S.buffer = [];
+    S.pendingSnapshot = null; S.lastUpdateId = null;
+    S.bestBid = S.bestAsk = S.mid = null;
+  }
+  function resetAll() {
+    resetBook();
+    S.columns = []; S.dots.clear(); S.trades = []; S.cvd = 0;
+    S.syncFailures = 0; S.fallbackPartial = false; S.reconnectDelay = 1000;
+  }
+  function scheduleReconnect() {
+    if (!S.enabled || S.market.kind === 'none' || S.destroyed) return;
+    setStatus('reconnecting');
+    var delay = S.reconnectDelay;
+    S.reconnectDelay = Math.min(30000, S.reconnectDelay * 2);
+    S.reconnectTimer = setTimeout(function () {
+      S.reconnectTimer = null;
+      if (S.enabled && !S.destroyed) connect();
+    }, delay);
+  }
+  function openSocket(url, onOpen, onMsg) {
+    closeSocket();
+    var gen = S.wsGen;
+    var ws;
+    try { ws = new WebSocket(url); } catch (e) { scheduleReconnect(); return null; }
+    S.ws = ws;
+    ws.onopen = function () {
+      if (gen !== S.wsGen) return;
+      S.reconnectDelay = 1000;
+      if (onOpen) onOpen(ws);
+    };
+    ws.onmessage = function (ev) {
+      if (gen !== S.wsGen) return;
+      var msg;
+      try { msg = JSON.parse(ev.data); } catch (e) { return; }
+      onMsg(msg);
+    };
+    ws.onclose = function () {
+      if (gen !== S.wsGen) return;
+      S.ws = null;
+      if (S.pingTimer) { clearInterval(S.pingTimer); S.pingTimer = null; }
+      if (S.enabled && !S.destroyed && S.market.kind !== 'none') scheduleReconnect();
+    };
+    ws.onerror = function () { try { ws.close(); } catch (e) {} };
+    return ws;
+  }
+  function startPing(fn, ms) {
+    if (S.pingTimer) clearInterval(S.pingTimer);
+    S.pingTimer = setInterval(function () {
+      if (S.ws && S.ws.readyState === 1) { try { fn(S.ws); } catch (e) {} }
+    }, ms || 30000);
+  }
+  function markLive() {
+    refreshBest();
+    setStatus(S.fallbackPartial ? 'partial' : 'live');
+    sample();
+    requestRender();
+  }
+
+  /* ---- Binance ---- */
+  function connectBinance() {
+    var sym = String(S.market.symbol || '').toUpperCase();
+    var lower = sym.toLowerCase();
+    var depthStream = S.fallbackPartial ? lower + '@depth20@100ms' : lower + '@depth@100ms';
+    var url = 'wss://data-stream.binance.vision/stream?streams=' + depthStream + '/' + lower + '@aggTrade';
+    resetBook();
+    setStatus(S.fallbackPartial ? 'connecting' : 'syncing');
+    openSocket(url, function () {
+      if (!S.fallbackPartial) binanceSnapshot(sym);
+    }, function (msg) {
+      var data = msg.data || msg;
+      if (!data) return;
+      if (data.e === 'aggTrade') {
+        /* m = buyer is maker -> aggressive SELL */
+        onTrade(parseFloat(data.p), parseFloat(data.q), data.m ? 'sell' : 'buy', data.T || data.E);
+        return;
+      }
+      if (S.fallbackPartial) {
+        if (data.bids && data.asks) { /* depth20 partial snapshot */
+          S.bids.clear(); S.asks.clear();
+          applyLevels(S.bids, data.bids); applyLevels(S.asks, data.asks);
+          S.synced = true; markLive();
+        }
+        return;
+      }
+      if (data.e === 'depthUpdate' || (data.U !== undefined && data.u !== undefined)) {
+        binanceDiff(data, sym);
+      }
+    });
+  }
+  function binanceDiff(d, sym) {
+    if (!S.synced) { S.buffer.push(d); tryApplyBuffered(sym); return; }
+    if (d.u <= S.lastUpdateId) return;               /* stale */
+    if (d.U !== S.lastUpdateId + 1) {                /* gap -> resync */
+      binanceSyncFailed(sym);
+      return;
+    }
+    applyLevels(S.bids, d.b); applyLevels(S.asks, d.a);
+    S.lastUpdateId = d.u;
+    refreshBest(); requestRender();
+  }
+  function tryApplyBuffered(sym) {
+    if (!S.pendingSnapshot) return;
+    var snap = S.pendingSnapshot;
+    S.buffer = S.buffer.filter(function (d) { return d.u > snap.lastUpdateId; });
+    if (!S.buffer.length) return;                    /* wait for covering event */
+    var first = S.buffer[0];
+    if (!(first.U <= snap.lastUpdateId + 1 && snap.lastUpdateId + 1 <= first.u)) {
+      S.pendingSnapshot = null;
+      binanceSyncFailed(sym);
+      return;
+    }
+    S.bids.clear(); S.asks.clear();
+    applyLevels(S.bids, snap.bids); applyLevels(S.asks, snap.asks);
+    var last = snap.lastUpdateId;
+    for (var i = 0; i < S.buffer.length; i++) {
+      var d = S.buffer[i];
+      if (d.u <= last) continue;
+      if (i > 0 && d.U !== last + 1) { S.pendingSnapshot = null; binanceSyncFailed(sym); return; }
+      applyLevels(S.bids, d.b); applyLevels(S.asks, d.a);
+      last = d.u;
+    }
+    S.buffer = []; S.pendingSnapshot = null;
+    S.lastUpdateId = last; S.synced = true; S.syncing = false;
+    S.syncFailures = 0;
+    markLive();
+  }
+  function binanceSnapshot(sym) {
+    if (S.syncing) return;
+    S.syncing = true;
+    var gen = S.wsGen;
+    var url = 'https://data-api.binance.vision/api/v3/depth?symbol=' +
+              encodeURIComponent(sym) + '&limit=5000';
+    var fetchFn = (typeof window !== 'undefined' && window.fetch) ||
+                  (typeof fetch !== 'undefined' ? fetch : null);
+    if (!fetchFn) { S.syncing = false; binanceSyncFailed(sym); return; }
+    fetchFn(url).then(function (r) {
+      if (!r.ok) throw new Error('depth ' + r.status);
+      return r.json();
+    }).then(function (snap) {
+      if (gen !== S.wsGen || !S.enabled) return;
+      S.syncing = false;
+      S.pendingSnapshot = snap;
+      tryApplyBuffered(sym);
+    }).catch(function () {
+      if (gen !== S.wsGen || !S.enabled) return;
+      S.syncing = false;
+      binanceSyncFailed(sym);
+    });
+  }
+  function binanceSyncFailed(sym) {
+    S.syncFailures++;
+    S.synced = false; S.buffer = []; S.pendingSnapshot = null;
+    if (S.syncFailures >= 2 && !S.fallbackPartial) {
+      /* two sync failures -> depth20 partial book (still real, top 20) */
+      S.fallbackPartial = true;
+      connectBinance();
+      return;
+    }
+    setStatus('syncing');
+    binanceSnapshot(sym);
+  }
+
+  /* ---- Hyperliquid ---- */
+  function connectHyperliquid() {
+    var coin = String(S.market.symbol || '');
+    resetBook();
+    setStatus('connecting');
+    openSocket('wss://api.hyperliquid.xyz/ws', function (ws) {
+      ws.send(JSON.stringify({ method: 'subscribe', subscription: { type: 'l2Book', coin: coin } }));
+      ws.send(JSON.stringify({ method: 'subscribe', subscription: { type: 'trades', coin: coin } }));
+      startPing(function (w) { w.send(JSON.stringify({ method: 'ping' })); }, 30000);
+    }, function (msg) {
+      if (msg.channel === 'l2Book' && msg.data && msg.data.levels) {
+        var lv = msg.data.levels;
+        S.bids.clear(); S.asks.clear();
+        (lv[0] || []).forEach(function (x) { var p = parseFloat(x.px), q = parseFloat(x.sz); if (p > 0 && q > 0) S.bids.set(p, q); });
+        (lv[1] || []).forEach(function (x) { var p = parseFloat(x.px), q = parseFloat(x.sz); if (p > 0 && q > 0) S.asks.set(p, q); });
+        S.synced = true; markLive();
+      } else if (msg.channel === 'trades' && Array.isArray(msg.data)) {
+        msg.data.forEach(function (tr) {
+          /* HL side: "B" = aggressive buy, "A" = aggressive sell */
+          onTrade(parseFloat(tr.px), parseFloat(tr.sz), tr.side === 'B' ? 'buy' : 'sell', tr.time);
+        });
+      }
+    });
+  }
+
+  /* ---- Kraken ---- */
+  var KRAKEN_WS_PAIR = {
+    'ZEURZUSD': 'EUR/USD', 'ZGBPZUSD': 'GBP/USD', 'ZUSDZJPY': 'USD/JPY',
+    'XAUTUSD': 'XAUT/USD', 'XXBTZUSD': 'XBT/USD', 'XETHZUSD': 'ETH/USD'
+  };
+  function krakenPair(sym) {
+    var s = String(sym || '').toUpperCase();
+    if (KRAKEN_WS_PAIR[s]) return KRAKEN_WS_PAIR[s];
+    if (s.indexOf('/') >= 0) return s;
+    return s;
+  }
+  function connectKraken() {
+    var pair = krakenPair(S.market.symbol);
+    resetBook();
+    setStatus('connecting');
+    openSocket('wss://ws.kraken.com', function (ws) {
+      ws.send(JSON.stringify({ event: 'subscribe', pair: [pair],
+        subscription: { name: 'book', depth: 100 } }));
+      ws.send(JSON.stringify({ event: 'subscribe', pair: [pair],
+        subscription: { name: 'trade' } }));
+      startPing(function (w) { w.send(JSON.stringify({ event: 'ping' })); }, 30000);
+    }, function (msg) {
+      if (!Array.isArray(msg) || msg.length < 3) return; /* heartbeats/system */
+      var payload = msg[1], channel = String(msg[2] || '');
+      if (channel.indexOf('book') === 0 && payload && typeof payload === 'object') {
+        if (payload.as || payload.bs) {           /* snapshot */
+          S.bids.clear(); S.asks.clear();
+          applyLevels(S.bids, payload.bs); applyLevels(S.asks, payload.as);
+        } else {                                   /* update */
+          if (payload.b) applyLevels(S.bids, payload.b);
+          if (payload.a) applyLevels(S.asks, payload.a);
+        }
+        trimBook(S.bids, true, 100); trimBook(S.asks, false, 100);
+        S.synced = true; markLive();
+      } else if (channel === 'trade' && Array.isArray(payload)) {
+        payload.forEach(function (tr) {
+          /* [price, volume, time, side b/s, type, misc] */
+          onTrade(parseFloat(tr[0]), parseFloat(tr[1]),
+                  tr[3] === 'b' ? 'buy' : 'sell', Math.round(parseFloat(tr[2]) * 1000));
+        });
+      }
+    });
+  }
+  function trimBook(map, isBid, keep) {
+    if (map.size <= keep) return;
+    var ps = Array.from(map.keys()).sort(function (a, b) { return isBid ? b - a : a - b; });
+    for (var i = keep; i < ps.length; i++) map.delete(ps[i]);
+  }
+
+  function connect() {
+    if (!S.enabled || S.destroyed) return;
+    var kind = S.market.kind;
+    if (kind === 'binance' && S.market.symbol) connectBinance();
+    else if (kind === 'hyperliquid' && S.market.symbol) connectHyperliquid();
+    else if (kind === 'kraken' && S.market.symbol) connectKraken();
+    else {
+      closeSocket(); resetBook();
+      setStatus('none');
+      render(); /* clears canvas — honest empty state */
+    }
+  }
+
+  /* ---------------- public API ---------------- */
+  var LIQUIDITY = {
+    mount: function (containerEl, opts) {
+      if (!containerEl) return;
+      LIQUIDITY.destroy();
+      S.destroyed = false;
+      S.container = containerEl;
+      S.opts = opts || {};
+      if (getComputedStyleSafe(containerEl).position === 'static')
+        containerEl.style.position = 'relative';
+      var canvas = document.createElement('canvas');
+      canvas.className = 'liq-canvas';
+      canvas.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:3;';
+      containerEl.appendChild(canvas);
+      S.canvas = canvas;
+      S.ctx = canvas.getContext ? canvas.getContext('2d') : null;
+      var ro = document.createElement('div');
+      ro.className = 'liq-readout';
+      ro.dir = lang() === 'ar' ? 'rtl' : 'ltr';
+      ro.style.cssText = 'position:absolute;top:8px;inset-inline-start:8px;z-index:4;' +
+        'background:rgba(19,23,34,0.88);color:#d1d4dc;border:1px solid #2a2e39;' +
+        'border-radius:8px;padding:8px 10px;font:12px system-ui,sans-serif;' +
+        'max-width:min(340px,86vw);pointer-events:none;display:none;';
+      containerEl.appendChild(ro);
+      S.readoutEl = ro;
+      if (typeof ResizeObserver !== 'undefined') {
+        S.resizeObs = new ResizeObserver(function () { requestRender(); });
+        S.resizeObs.observe(containerEl);
+      }
+      sizeCanvas();
+      setStatus(S.enabled ? S.statusCode : 'off');
+      if (S.enabled) connect();
+    },
+    setMarket: function (m) {
+      m = m || {};
+      var kind = ['binance', 'hyperliquid', 'kraken', 'none'].indexOf(m.kind) >= 0 ? m.kind : 'none';
+      /* tolerate app.js kind name for Hyperliquid */
+      if (m.kind === 'hl') kind = 'hyperliquid';
+      var next = { kind: kind, symbol: m.symbol || '', label: m.label || '' };
+      var changed = next.kind !== S.market.kind || next.symbol !== S.market.symbol;
+      S.market = next;
+      if (S.readoutEl) S.readoutEl.dir = lang() === 'ar' ? 'rtl' : 'ltr';
+      if (changed) {
+        closeSocket();
+        resetAll();
+        if (S.ctx && S.canvas) { sizeCanvas(); S.ctx.clearRect(0, 0, S._w || 0, S._h || 0); }
+      }
+      if (S.enabled) connect();
+      else setStatus('off');
+      updateReadout();
+    },
+    setEnabled: function (on) {
+      on = !!on;
+      if (on === S.enabled && (on || !S.ws)) { updateReadout(); return; }
+      S.enabled = on;
+      if (on) {
+        S.cvd = 0; S.trades = []; /* CVD is "since enable" */
+        S.reconnectDelay = 1000;
+        if (!S.sampleTimer)
+          S.sampleTimer = setInterval(sample, SAMPLE_MS);
+        connect();
+      } else {
+        closeSocket();
+        if (S.sampleTimer) { clearInterval(S.sampleTimer); S.sampleTimer = null; }
+        if (S.renderTimer) { clearTimeout(S.renderTimer); S.renderTimer = null; }
+        setStatus('off');
+        if (S.ctx && S.canvas) { sizeCanvas(); S.ctx.clearRect(0, 0, S._w || 0, S._h || 0); }
+      }
+      updateReadout();
+    },
+    isEnabled: function () { return S.enabled; },
+    setIntensity: function (v) {
+      S.intensity = Math.max(0, Math.min(1, Number(v) || 0));
+      requestRender();
+    },
+    getReadout: getReadout,
+    destroy: function () {
+      S.enabled = false;
+      closeSocket();
+      if (S.sampleTimer) { clearInterval(S.sampleTimer); S.sampleTimer = null; }
+      if (S.renderTimer) { clearTimeout(S.renderTimer); S.renderTimer = null; }
+      if (S.resizeObs) { try { S.resizeObs.disconnect(); } catch (e) {} S.resizeObs = null; }
+      if (S.canvas && S.canvas.parentNode) S.canvas.parentNode.removeChild(S.canvas);
+      if (S.readoutEl && S.readoutEl.parentNode) S.readoutEl.parentNode.removeChild(S.readoutEl);
+      S.canvas = S.ctx = S.readoutEl = S.container = null;
+      S.destroyed = true;
+    },
+    /* harness-only introspection (not part of integrator API) */
+    _test: {
+      state: S,
+      binBook: binBook, imbalance: imbalance, computeWalls: computeWalls,
+      adaptiveHalf: adaptiveHalf, sourceLabel: sourceLabel, krakenPair: krakenPair,
+      sample: sample, render: render
+    }
+  };
+  function getComputedStyleSafe(el) {
+    try { return window.getComputedStyle(el); } catch (e) { return { position: 'static' }; }
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && S.enabled) { sample(); requestRender(); }
+    });
+  }
+  if (typeof window !== 'undefined') window.LIQUIDITY = LIQUIDITY;
+})();

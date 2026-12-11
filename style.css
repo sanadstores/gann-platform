@@ -814,3 +814,85 @@ html[data-theme="light"] .badge.stooq{color:#6d5510}
 html[data-theme="light"] .marketresult{border-bottom-color:rgba(16,24,40,.06)}
 html[data-theme="light"] .replaybar{background:rgba(201,162,75,.18)}
 html[data-theme="light"] .rpinfo{color:#6d5510}
+
+/* ============================================================
+   v18 Lane B: scanner progress, search sections, mobile tab bar.
+   Tap targets audited ≥44px: tfbar 44×44, preset 44, rail 46×48
+   (phone 44×47), drawer/sidehead 44, toolgroup 44, imm 44,
+   favstar 44×48, marketresult 48 — kept, plus the guards below.
+   ============================================================ */
+.marketresult-head{padding:8px 10px 4px;font-size:11.5px;font-weight:800;
+  letter-spacing:.4px;color:var(--gold2);text-transform:uppercase}
+.scanprogress{margin:0 0 10px;padding:10px 12px;background:var(--panel2);
+  border:1px solid var(--line2);border-radius:8px}
+.scanprogress-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+  font-size:13px;font-weight:700;color:var(--bright);margin-bottom:7px}
+.scanbar{height:10px;border-radius:6px;background:var(--panel3);
+  border:1px solid var(--line);overflow:hidden}
+.scanfill{height:100%;background:var(--gold-grad);border-radius:6px;
+  transition:width .25s var(--ease)}
+.scanfill.stopped{background:var(--red)}
+.scan429{margin:8px 0 0;font-size:13px;line-height:1.6}
+.presetbtn{min-width:44px}
+.tvdialog-head button,.watchhead button{min-width:44px;min-height:44px}
+/* mobile bottom tab bar: chart + panels, narrow screens only */
+.mobiletabbar{display:none}
+@media(max-width:640px){
+  body{overflow-x:hidden;padding-bottom:calc(58px + env(safe-area-inset-bottom,0px))}
+  .layout,.chartwrap,.tools,.chartcol,.chartrow{min-width:0;max-width:100%}
+  img{max-width:100%}
+  .mobiletabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:140;
+    background:color-mix(in srgb,var(--panel2) 94%,transparent);
+    border-top:1px solid var(--line2);box-shadow:0 -6px 24px rgba(0,0,0,.35);
+    padding:4px max(6px,env(safe-area-inset-right,0px))
+      calc(4px + env(safe-area-inset-bottom,0px))
+      max(6px,env(safe-area-inset-left,0px))}
+  .mobiletabbar button{flex:1 1 0;min-width:44px;min-height:52px;display:flex;
+    flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    background:transparent;border:none;border-radius:8px;color:var(--muted);
+    font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;padding:4px 2px}
+  .mobiletabbar button span:first-child{font-size:18px;line-height:1.2}
+  .mobiletabbar button.active{color:var(--gold2);background:rgba(201,162,75,.14)}
+  .backchart{bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+  footer{padding-bottom:calc(26px + env(safe-area-inset-bottom,0px))}
+}
+body.chart-immersive .mobiletabbar,.chartwrap:fullscreen .mobiletabbar{display:none!important}
+@media print{.mobiletabbar,.scanprogress{display:none!important}}
+
+/* ============================================================
+   v18 integration: liquidity (Bookmap) toggle/readout + Sanad chip.
+   Readout sits bottom-left ABOVE the fullscreen/Sanad-chip row,
+   clear of the legend (top-left) and the price axis (right);
+   max-width reserves axis room on desktop and 360px phones.
+   ============================================================ */
+.liqbtn{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.liqbtn svg{flex:none}
+.liqctl{display:inline-flex;align-items:center;gap:8px;min-height:44px;
+  font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.liqctl[hidden]{display:none}
+.liqctl input[type="range"]{width:110px;min-height:44px;accent-color:var(--gold2);cursor:pointer}
+.liq-canvas{z-index:2!important} /* heatmap over candles, under drawings/legend */
+#tvwrap .liq-readout{top:auto!important;bottom:96px;left:10px;right:auto;
+  inset-inline-start:auto!important;z-index:6!important;
+  max-width:min(340px,calc(100% - 96px))!important}
+.sanadchip{position:absolute;left:66px;bottom:38px;z-index:7;display:flex;
+  align-items:center;gap:2px;min-height:44px;padding:0 4px 0 10px;
+  background:rgba(122,90,10,.94);color:#fff3cf;border:1px solid rgba(255,209,102,.55);
+  border-radius:9px;box-shadow:0 4px 16px rgba(0,0,0,.45);
+  max-width:calc(100% - 150px);direction:ltr}
+.sanadchip[hidden]{display:none}
+.sanadchip.dimmed{opacity:.55}
+.sanadchip-label{font-size:12.5px;font-weight:700;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;padding-inline-end:4px}
+.sanadchip button{width:44px;height:44px;flex:none;display:inline-flex;
+  align-items:center;justify-content:center;background:transparent;border:none;
+  border-radius:7px;color:#fff3cf;cursor:pointer;font-family:inherit}
+.sanadchip button:hover{background:rgba(255,255,255,.14)}
+.sanadchip button.off{opacity:.45}
+@media(max-width:640px){
+  #tvwrap .liq-readout{bottom:92px;left:8px;max-width:calc(100% - 92px)!important;
+    font-size:11.5px!important}
+  .sanadchip{left:62px;bottom:34px;max-width:calc(100% - 70px)}
+  .liqctl input[type="range"]{width:88px}
+}
+@media print{.sanadchip,.liq-readout,.liq-canvas{display:none!important}}

@@ -37,7 +37,7 @@ const I18N = {
     tMoon: 'أطوار القمر', tElliott: 'موجات إليوت (ترقيم مساعد)', tFib: 'فيبوناتشي', tRSI: 'RSI + دايفرجنس',
     tNatal: 'عبورات خريطة الميلاد', tSignals: 'إشارات الشراء/البيع — Buy/Sell Signals', scaleAuto: 'مقياس تلقائي',
     aiBtn: '📝 تقرير الأدوات النشطة (قراءة نصية)',
-    autoBtn: '⚡ القرار الآلي الموحّد', autoOn: '⚡ القرار الآلي الموحّد: يعمل', autoTitle: 'القرار الآلي الموحّد — دورة جان كاملة',
+    autoBtn: '⚡ قراءة الأداة الموحّدة', autoOn: '⚡ قراءة الأداة الموحّدة: تعمل', autoTitle: 'قراءة الأداة الموحّدة — دورة جان كاملة',
     autoTrend: 'الاتجاه', autoPivot: 'نقطة الارتكاز الرئيسية', autoSquare: 'مربع جان',
     autoSupport: 'أقرب دعم', autoResist: 'أقرب مقاومة', autoScore: 'درجة الالتقاء',
     autoCycles: 'مواعيد دورة جان القادمة', autoCenter: 'مركز 50%×50% (الأقوى)', autoEnd: 'نهاية المربع',
@@ -64,7 +64,7 @@ const I18N = {
     alertsDesc: 'تعمل داخل التطبيق أثناء بقائه مفتوحًا فقط — إن أغلقته لن تصلك تنبيهات. تُفحص الشروط كل دقيقة.',
     alertType: 'النوع', atAspect: 'زاوية فلكية دقيقة اليوم', atRetro: 'بداية/نهاية تراجع كوكب',
     atMoon: 'طور قمري رئيسي (محاق/بدر)', atDiv: 'دايفرجنس جديد على السوق الحالي', alertAdd: 'أضف التنبيه',
-    footer: 'منصة جان المجانية — مشروع تعليمي. البيانات حقيقية من Binance وKraken وHyperliquid. لا توجد أي بيانات تجريبية أو مولّدة في أي مكان. الحسابات الفلكية تقريبية بدقة تعليمية.',
+    footer: 'منصة جان المجانية — مشروع تعليمي. البيانات حقيقية من Binance وKraken وHyperliquid. لا توجد أي بيانات تجريبية أو مولّدة في أي مكان. دقة الحسابات الفلكية المقاسة: الشمس والكواكب ±0.05° (المريخ ±0.07°، بلوتو ±0.03°)، القمر ±0.1°.',
     source: 'المصدر',
     loading: 'جارٍ التحميل…',
     liveWord: 'مباشر', lastUpdate: 'آخر تحديث',
@@ -76,7 +76,7 @@ const I18N = {
     direct: 'مباشر', retro: 'متراجع', symbol: 'السوق', result: 'النتيجة', none: 'لا شيء',
     bullDiv: 'دايفرجنس صاعد', bearDiv: 'دايفرجنس هابط', noDiv: 'لا دايفرجنس حديث',
     gplTouch: 'لمس خط كوكبي', level: 'المستوى', angle: 'الزاوية', priceCol: 'السعر',
-    buySig: 'شراء', sellSig: 'بيع', cfGann: 'مدرسة جان', cfElliott: 'موجات إليوت', cfClassic: 'المؤشرات الكلاسيكية', cfGannCentreOk: 'السعر تجاوز مركز المربع 50%×50%', cfGannCentreNo: 'السعر لم يتجاوز مركز المربع بعد', cfElliottUp: 'قمم وقيعان صاعدة', cfElliottDown: 'قمم وقيعان هابطة', cfElliottCorr: 'موجة تصحيحية', cfVol: 'حجم', cfDecision: 'القرار الموحد — دمج المدارس', cfWait: 'انتظار', cfStrength: 'القوة', cfBacktest: 'الاختبار التاريخي على هذا الشارت', cfBtTrades: 'صفقة', cfBtWin: 'ناجحة', cfBtLoss: 'فاشلة', cfBtRate: 'نسبة النجاح', cfParams: 'إعدادات القرار', cfTimeStop: 'خروج زمني', score: 'الدرجة', components: 'المكونات',
+    buySig: 'شراء', sellSig: 'بيع', cfGann: 'مدرسة جان', cfElliott: 'موجات إليوت', cfClassic: 'المؤشرات الكلاسيكية', cfGannCentreOk: 'السعر تجاوز مركز المربع 50%×50%', cfGannCentreNo: 'السعر لم يتجاوز مركز المربع بعد', cfElliottUp: 'قمم وقيعان صاعدة', cfElliottDown: 'قمم وقيعان هابطة', cfElliottCorr: 'موجة تصحيحية', cfVol: 'حجم', cfDecision: 'قراءة الأداة الموحّدة — دمج المدارس', cfWait: 'انتظار', cfStrength: 'القوة', cfBacktest: 'إحصاءات تاريخية على الشموع المحمّلة', cfBtTrades: 'صفقة', cfBtWin: 'ناجحة', cfBtLoss: 'فاشلة', cfBtRate: 'نسبة النجاح', cfParams: 'إعدادات قراءة الأداة', cfTimeStop: 'خروج زمني', score: 'الدرجة', components: 'المكونات',
     type: 'النوع', strength: 'القوة', strong: 'قوية', medium: 'متوسطة', weak: 'ضعيفة',
     copied: 'تم النسخ ✓', scanning: 'جارٍ الفحص…',
     planets: { Sun: 'الشمس', Moon: 'القمر', Mercury: 'عطارد', Venus: 'الزهرة', Mars: 'المريخ', Jupiter: 'المشتري', Saturn: 'زحل', Uranus: 'أورانوس', Neptune: 'نبتون', Pluto: 'بلوتو', Node: 'العقدة الشمالية' },
@@ -100,7 +100,7 @@ const I18N = {
     searchResults: 'نتائج البحث', watchLoading: 'جارٍ تحميل الأسعار الحقيقية…',
     autoBusy: 'جارٍ التحليل…', btBusy: 'الاختبار الراجع يُحسب…',
     valPending: 'لا تحقق خارج عينة لهذا الإطار بعد — الأرقام أدناه من الشارت الحالي فقط',
-    valLabel: 'تحقق خارج العينة (OOS)', cfNoConfig: 'لا توجد توليفة رابحة ≥2:1 على هذا الفريم بعد الرسوم — القرار انتظار', cfUntested: 'هذا الفريم غير مُختبَر بعد — لا نستعير أرقام فريم آخر', cfLowConf: 'ثقة منخفضة — شموع أسبوعية قليلة، الأرقام إرشادية', cfAgree4: 'اتفاق 4 مدارس', cfAgree5: 'اتفاق 5 مدارس', activeTools: 'الأدوات النشطة', noActiveTools: 'لا أدوات نشطة — فعّل أداة لقراءتها',
+    valLabel: 'تحقق خارج العينة (OOS)', cfNoConfig: 'لا توجد توليفة رابحة ≥2:1 على هذا الفريم بعد الرسوم — قراءة الأداة: انتظار', cfUntested: 'هذا الفريم غير مُختبَر بعد — لا نستعير أرقام فريم آخر', cfLowConf: 'ثقة منخفضة — شموع أسبوعية قليلة، الأرقام إرشادية', cfAgree4: 'اتفاق 4 مدارس', cfAgree5: 'اتفاق 5 مدارس', activeTools: 'الأدوات النشطة', noActiveTools: 'لا أدوات نشطة — فعّل أداة لقراءتها',
     confirmedAt: 'تأكد عند', proxyNote: 'عقد/رمز بديل — ليس الأصل نفسه',
     clearConfirm: 'حذف كل رسومات هذا السوق؟',
     slGplPlanet: 'الكوكب صاحب الخطوط', slGplScale: 'وحدة السعر (سعر كل درجة فلكية °)',
@@ -113,8 +113,8 @@ const I18N = {
     searchNone: 'لا سوق مطابق — جرّب اسمًا آخر', moreTools: 'المزيد من أدوات الشارت',
     proTitle: 'التحليل الاحترافي', mtfTitle: 'ملخص تعدد الأطر الزمنية', keyTitle: 'المستويات الرئيسية',
     proRefresh: 'تحديث', proLoading: 'جارٍ جلب شموع حقيقية لكل إطار…', proErr: 'تعذر جلب بيانات هذا الإطار — أعد المحاولة',
-    proEmpty: 'لا بيانات بعد — حمّل سوقًا أولًا', mtfTf: 'الإطار', mtfTrend: 'الاتجاه (EMA20/50)', mtfDecision: 'القرار الموحّد',
-    mtfNote: 'الاتجاه من EMA20/50 وRSI على شموع حقيقية لكل إطار؛ القرار هو نفس محرك القرار الموحّد على ذلك الإطار (انتظار على الأطر بلا توليفة رابحة ≥2:1).',
+    proEmpty: 'لا بيانات بعد — حمّل سوقًا أولًا', mtfTf: 'الإطار', mtfTrend: 'الاتجاه (EMA20/50)', mtfDecision: 'قراءة الأداة الموحّدة',
+    mtfNote: 'الاتجاه من EMA20/50 وRSI على شموع حقيقية لكل إطار؛ القراءة هي نفس محرك قراءة الأداة الموحّدة على ذلك الإطار (انتظار على الأطر بلا توليفة رابحة ≥2:1).',
     keyPivot: 'بيفوت كلاسيكي (يوم سابق)', keySwing: 'قمة/قاع تأرجح أخير', keyRange20: 'مدى آخر 20 شمعة',
     keyDist: 'البعد', watchSigNote: 'السهم = اتجاه تغيّر اليوم فقط (ليس إشارة تداول)',
     sanadName: 'مؤشر سند الاحترافي', sanadSens: 'الحساسية', sanadStrict: 'صارمة (أقل صفقات)', sanadBalanced: 'متوازنة', sanadSensitive: 'حساسة (أكثر صفقات)',
@@ -124,8 +124,8 @@ const I18N = {
     sanadBtNote: 'أرقام حقيقية من بيانات Binance التاريخية — لا يوجد «صفر انعكاس» حرفيًا؛ الانعكاس القريب من الصفر يُقاس بنسبة الصفقات ذات MAE ≤ 0.1R.',
     sanadMae: 'متوسط أقصى انعكاس MAE', sanadNearZero: 'انعكاس ≤0.1R', sanadExp: 'التوقع بعد الرسوم',
     sanadUntested: 'هذا الإطار غير مُختبَر تاريخيًا بعد — الإعداد للدراسة فقط بلا أرقام مستعارة',
-    sanadRelation: 'العلاقة بالقرار الموحّد: القرار الموحّد يحدد الاتجاه العام؛ مؤشر سند يبحث عن دخول دقيق عند مستوى التقاء داخل نفس الاتجاه. عند التعارض: الانتظار.',
-    sanadConfirm: 'يُؤكَّد بإغلاق الشمعة الحالية', sanadAgree: 'متفق مع القرار الموحّد', sanadConflict: 'متعارض مع القرار الموحّد — انتظار',
+    sanadRelation: 'العلاقة بقراءة الأداة الموحّدة: قراءة الأداة تحدد الاتجاه العام؛ مؤشر سند يبحث عن دخول دقيق عند مستوى التقاء داخل نفس الاتجاه. عند التعارض: الانتظار.',
+    sanadConfirm: 'يُؤكَّد بإغلاق الشمعة الحالية', sanadAgree: 'متفق مع قراءة الأداة الموحّدة', sanadConflict: 'متعارض مع قراءة الأداة الموحّدة — انتظار',
     sanadNoTrade: 'فلتر عدم التداول', rearm: 'إعادة تفعيل', alertDup: 'هذا التنبيه موجود بالفعل',
     badPrice: 'أدخل سعرًا صحيحًا أولًا', staleOut: 'غيّرت اللغة — أعد تشغيل هذا القسم لتحديثه',
     presets: 'إعدادات جاهزة', presetGann: 'أساسي جان', presetAstro: 'فلكي',
@@ -147,6 +147,14 @@ const I18N = {
     alertsInApp: 'تعمل داخل التطبيق أثناء بقائه مفتوحًا فقط.',
     sourceLbl: 'المصدر', monthlyAgg: 'شهري مجمّع من الأسبوعي',
     sanadNoSetups: 'لا إعدادات مكتملة في فترة الاختبار التاريخي على هذا الإطار',
+    recentLbl: 'الأخيرة', favLbl: 'المفضلة', allMarketsLbl: 'كل الأسواق', mobChart: 'الشارت',
+    cfBtAvgR: 'متوسط R', cfBtNote: 'على الشموع المحمّلة فقط — الأداء الماضي لا يضمن المستقبل',
+    cfBtNoConfig: 'لا إحصاءات تاريخية: لا توليفة مُختبَرة لهذا الإطار بعد',
+    scanProgress: 'تقدم الفحص', scanErrors: 'أخطاء',
+    agg2h: '2H مجمّع من 1H', agg12h: '12H مجمّع من 4H',
+    liq: 'السيولة', liqIntensity: 'شدة الخريطة',
+    sanadHide: 'إخفاء مؤشر سند', sanadShow: 'إظهار مؤشر سند',
+    sanadSettings: 'إعدادات مؤشر سند', sanadRemove: 'حذف مؤشر سند',
   },
   en: {
     appTitle: 'Free Gann Platform', appTag: 'Gann astro & time tools — educational only',
@@ -175,7 +183,7 @@ const I18N = {
     tMoon: 'Moon phases', tElliott: 'Elliott waves (auto-label aid)', tFib: 'Fibonacci', tRSI: 'RSI + divergence',
     tNatal: 'Natal chart transits', tSignals: 'Buy/Sell Signals', scaleAuto: 'Auto scale',
     aiBtn: '📝 Active-tools report (text reading)',
-    autoBtn: '⚡ Unified Auto Decision', autoOn: '⚡ Unified Auto Decision: ON', autoTitle: 'Unified Auto Decision — full Gann cycle',
+    autoBtn: '⚡ Unified tool reading', autoOn: '⚡ Unified tool reading: ON', autoTitle: 'Unified tool reading — full Gann cycle',
     autoTrend: 'Trend', autoPivot: 'Main pivot', autoSquare: 'Gann Square',
     autoSupport: 'Nearest support', autoResist: 'Nearest resistance', autoScore: 'Confluence score',
     autoCycles: 'Next Gann time-cycle dates', autoCenter: '50%×50% centre (strongest)', autoEnd: 'Square end',
@@ -202,7 +210,7 @@ const I18N = {
     alertsDesc: 'In-app only, while the app stays open — closing it stops all alerts. Conditions are checked every minute.',
     alertType: 'Type', atAspect: 'Exact astro aspect today', atRetro: 'Planet retrograde station',
     atMoon: 'Major moon phase (new/full)', atDiv: 'New divergence on current market', alertAdd: 'Add alert',
-    footer: 'Free Gann Platform — an educational project. Real data from Binance, Kraken & Hyperliquid. No demo or generated data anywhere. Astronomy is approximate, educational-grade.',
+    footer: 'Free Gann Platform — an educational project. Real data from Binance, Kraken & Hyperliquid. No demo or generated data anywhere. Measured astronomy accuracy: Sun and planets ±0.05° (Mars ±0.07°, Pluto ±0.03°), Moon ±0.1°.',
     source: 'Source',
     loading: 'Loading…',
     liveWord: 'LIVE', lastUpdate: 'Last update',
@@ -214,7 +222,7 @@ const I18N = {
     direct: 'Direct', retro: 'Retrograde', symbol: 'Market', result: 'Result', none: 'None',
     bullDiv: 'Bullish divergence', bearDiv: 'Bearish divergence', noDiv: 'No recent divergence',
     gplTouch: 'Planetary line touch', level: 'Level', angle: 'Angle', priceCol: 'Price',
-    buySig: 'Buy', sellSig: 'Sell', cfGann: 'Gann school', cfElliott: 'Elliott waves', cfClassic: 'Classic indicators', cfGannCentreOk: 'Price beyond square centre 50%×50%', cfGannCentreNo: 'Price not beyond square centre yet', cfElliottUp: 'Higher highs & lows', cfElliottDown: 'Lower highs & lows', cfElliottCorr: 'Corrective wave', cfVol: 'Volume', cfDecision: 'Unified decision — merged schools', cfWait: 'Wait', cfStrength: 'Strength', cfBacktest: 'Backtest on this chart', cfBtTrades: 'trades', cfBtWin: 'wins', cfBtLoss: 'losses', cfBtRate: 'win rate', cfParams: 'Decision settings', cfTimeStop: 'time stop', score: 'Score', components: 'Components',
+    buySig: 'Buy', sellSig: 'Sell', cfGann: 'Gann school', cfElliott: 'Elliott waves', cfClassic: 'Classic indicators', cfGannCentreOk: 'Price beyond square centre 50%×50%', cfGannCentreNo: 'Price not beyond square centre yet', cfElliottUp: 'Higher highs & lows', cfElliottDown: 'Lower highs & lows', cfElliottCorr: 'Corrective wave', cfVol: 'Volume', cfDecision: 'Unified tool reading — merged schools', cfWait: 'Wait', cfStrength: 'Strength', cfBacktest: 'Historical stats on loaded candles', cfBtTrades: 'trades', cfBtWin: 'wins', cfBtLoss: 'losses', cfBtRate: 'win rate', cfParams: 'Tool-reading settings', cfTimeStop: 'time stop', score: 'Score', components: 'Components',
     type: 'Type', strength: 'Strength', strong: 'Strong', medium: 'Medium', weak: 'Weak',
     copied: 'Copied ✓', scanning: 'Scanning…',
     planets: { Sun: 'Sun', Moon: 'Moon', Mercury: 'Mercury', Venus: 'Venus', Mars: 'Mars', Jupiter: 'Jupiter', Saturn: 'Saturn', Uranus: 'Uranus', Neptune: 'Neptune', Pluto: 'Pluto', Node: 'North Node' },
@@ -238,7 +246,7 @@ const I18N = {
     searchResults: 'Search results', watchLoading: 'Loading real prices…',
     autoBusy: 'Analyzing…', btBusy: 'Backtest computing…',
     valPending: 'No out-of-sample validation for this timeframe yet — figures below are from this chart only',
-    valLabel: 'Out-of-sample validation (OOS)', cfNoConfig: 'No profitable ≥2:1 combination on this timeframe after fees — decision: Wait', cfUntested: 'This timeframe is not backtested yet — no borrowed numbers from another timeframe', cfLowConf: 'Low confidence — few weekly bars, figures are indicative', cfAgree4: '4 schools agree', cfAgree5: '5 schools agree', activeTools: 'Active tools', noActiveTools: 'No active tools — enable a tool to read it',
+    valLabel: 'Out-of-sample validation (OOS)', cfNoConfig: 'No profitable ≥2:1 combination on this timeframe after fees — tool reading: Wait', cfUntested: 'This timeframe is not backtested yet — no borrowed numbers from another timeframe', cfLowConf: 'Low confidence — few weekly bars, figures are indicative', cfAgree4: '4 schools agree', cfAgree5: '5 schools agree', activeTools: 'Active tools', noActiveTools: 'No active tools — enable a tool to read it',
     confirmedAt: 'Confirmed at', proxyNote: 'Proxy contract/token — not the underlying itself',
     clearConfirm: 'Delete all drawings for this market?',
     slGplPlanet: 'Planet owning the lines', slGplScale: 'Price unit (price per astro degree °)',
@@ -251,8 +259,8 @@ const I18N = {
     searchNone: 'No matching market — try another name', moreTools: 'More chart tools',
     proTitle: 'Professional Analysis', mtfTitle: 'Multi-Timeframe Summary', keyTitle: 'Key Levels',
     proRefresh: 'Refresh', proLoading: 'Fetching real candles for every timeframe…', proErr: 'Could not fetch this timeframe — retry',
-    proEmpty: 'No data yet — load a market first', mtfTf: 'TF', mtfTrend: 'Trend (EMA20/50)', mtfDecision: 'Unified decision',
-    mtfNote: 'Trend from EMA20/50 + RSI on real candles per timeframe; decision is the same unified engine on that timeframe (Wait where no profitable ≥2:1 config exists).',
+    proEmpty: 'No data yet — load a market first', mtfTf: 'TF', mtfTrend: 'Trend (EMA20/50)', mtfDecision: 'Unified tool reading',
+    mtfNote: 'Trend from EMA20/50 + RSI on real candles per timeframe; the reading is the same unified tool-reading engine on that timeframe (Wait where no profitable ≥2:1 config exists).',
     keyPivot: 'Classic pivot (prior day)', keySwing: 'Last swing high/low', keyRange20: 'Last 20-bar range',
     keyDist: 'Distance', watchSigNote: 'Arrow = today\'s change direction only (not a trade signal)',
     sanadName: 'Sanad Pro Indicator', sanadSens: 'Sensitivity', sanadStrict: 'Strict (fewer trades)', sanadBalanced: 'Balanced', sanadSensitive: 'Sensitive (more trades)',
@@ -262,8 +270,8 @@ const I18N = {
     sanadBtNote: 'Real figures from historical Binance data — literal zero drawdown does not exist; near-zero adverse excursion is measured as % of trades with MAE ≤ 0.1R.',
     sanadMae: 'Avg max adverse excursion (MAE)', sanadNearZero: 'MAE ≤0.1R', sanadExp: 'Expectancy after fees',
     sanadUntested: 'This timeframe is not backtested yet — setup shown for study only, no borrowed numbers',
-    sanadRelation: 'Relation to the unified decision: the unified decision sets the overall direction; Sanad Pro looks for a precise entry at a confluence level inside that same direction. On conflict: wait.',
-    sanadConfirm: 'Confirmed at the current candle close', sanadAgree: 'Agrees with unified decision', sanadConflict: 'Conflicts with unified decision — wait',
+    sanadRelation: 'Relation to the unified tool reading: the tool reading sets the overall direction; Sanad Pro looks for a precise entry at a confluence level inside that same direction. On conflict: wait.',
+    sanadConfirm: 'Confirmed at the current candle close', sanadAgree: 'Agrees with unified tool reading', sanadConflict: 'Conflicts with unified tool reading — wait',
     sanadNoTrade: 'No-trade filter', rearm: 'Re-arm', alertDup: 'This alert already exists',
     badPrice: 'Enter a valid price first', staleOut: 'Language changed — re-run this section to refresh it',
     presets: 'Presets', presetGann: 'Gann basics', presetAstro: 'Astro',
@@ -285,6 +293,14 @@ const I18N = {
     alertsInApp: 'In-app only, while the app stays open.',
     sourceLbl: 'Source', monthlyAgg: 'monthly aggregated from weekly',
     sanadNoSetups: 'No complete setups in the backtest period on this timeframe',
+    recentLbl: 'Recent', favLbl: 'Favorites', allMarketsLbl: 'All markets', mobChart: 'Chart',
+    cfBtAvgR: 'avg R', cfBtNote: 'On the loaded candles only — past performance does not guarantee future results',
+    cfBtNoConfig: 'No historical stats: no backtested config for this timeframe yet',
+    scanProgress: 'Scan progress', scanErrors: 'errors',
+    agg2h: '2H aggregated from 1H', agg12h: '12H aggregated from 4H',
+    liq: 'Liquidity', liqIntensity: 'Heatmap intensity',
+    sanadHide: 'Hide Sanad Pro', sanadShow: 'Show Sanad Pro',
+    sanadSettings: 'Sanad Pro settings', sanadRemove: 'Remove Sanad Pro',
   }
 };
 /* Guarded storage: one corrupted key must never kill the app (audit 35). */
@@ -296,7 +312,9 @@ function safeSet(key, val) { try { localStorage.setItem(key, val); } catch (e) {
 function safeGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 let LANG = safeGet('gannLang') || 'ar'; if (LANG !== 'ar' && LANG !== 'en') LANG = 'ar';
 function t(k) { return (I18N[LANG] && I18N[LANG][k]) || I18N.ar[k] || k; }
-function planetName(b) { return t('planets')[b] || b; }
+/* Pluto carries its measured error wherever it is labelled (planet lists,
+   GPL labels, calendar, positions): v17 measured max error 0.025°. */
+function planetName(b) { const n = t('planets')[b] || b; return b === 'Pluto' ? n + ' ±0.03°' : n; }
 function signName(lon) { return t('signs')[Math.floor(rev(lon) / 30) % 12]; }
 function degInSign(lon) { return (rev(lon) % 30).toFixed(1) + '°'; }
 function setLang(lang) {
@@ -309,7 +327,7 @@ function setLang(lang) {
   $('langBtn').textContent = lang === 'ar' ? 'English' : 'العربية';
   fillPlanetSelects(); renderPositions(); renderAlerts();
   if (typeof updateMarketOptions === 'function') updateMarketOptions();
-  if (typeof renderSearchResults === 'function' && $('marketSearch') && $('marketSearch').value) renderSearchResults();
+  if (typeof renderSearchResults === 'function' && $('marketSearchResults') && !$('marketSearchResults').hidden) renderSearchResults();
   if (window.GannChart) GannChart.setLang(lang);
   if (STATE.candles.length) { setLiveBadge(); tickClock(); drawChart(); fillPivotSelect(); }
   else if (STATE.loading) { $('dataBadge').textContent = t('loading'); }
@@ -331,6 +349,9 @@ function setLang(lang) {
     const pf = $('calPlanetFilter');
     if (pf) [...pf.options].forEach(o => { if (o.value) o.textContent = planetName(o.value); });
     updateSourceLabel();
+    if (typeof syncLiquidityUI === 'function') syncLiquidityUI();
+    if (typeof syncSanadChip === 'function') syncSanadChip();
+    if (typeof syncLiquidityMarket === 'function') syncLiquidityMarket(); // readout label language
   } catch (e) { /* TDZ at boot */ }
   const immT = $('immTools');
   if (immT) immT.innerHTML = '🧰<span class="btnlabel">' + (lang === 'ar' ? 'الأدوات' : 'Tools') + '</span>';
@@ -357,9 +378,17 @@ const PLANET_LIST = [...BODIES, 'Node'];
 /* v17 Lane C state: replay, favorites, theme, scanner/calendar caches. */
 const REPLAY = { on: false, playing: false, index: 0, all: null, timer: null, speed: 1000 };
 const FAVS = (() => { const a = safeJSON('gannFavs', []); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; })();
+/* Recent symbols: last 8 opened markets, newest first (search dropdown). */
+const RECENTS = (() => { const a = safeJSON('gannRecents', []); return Array.isArray(a) ? a.filter(x => typeof x === 'string').slice(0, 8) : []; })();
+function pushRecent(id) {
+  if (!id || !MARKETS[id]) return;
+  const k = RECENTS.indexOf(id); if (k >= 0) RECENTS.splice(k, 1);
+  RECENTS.unshift(id); if (RECENTS.length > 8) RECENTS.length = 8;
+  safeSet('gannRecents', JSON.stringify(RECENTS));
+}
 let THEME = safeGet('gannTheme') === 'light' ? 'light' : 'dark';
 let ACTIVE_PRESET = '';
-const SCAN = { rows: [], tf: '1d', cache: new Map(), running: false };
+const SCAN = { rows: [], tf: '1d', cache: new Map(), running: false, total: 0, done: 0, rateLimited: false };
 const CAL = { events: [] };
 /* Sanad Pro + professional panels state (declared early: setLang and
    restorePrefs run before the pro section at the end of the file). */
@@ -376,7 +405,12 @@ const SANAD_BT = {
                '1d': { trades: 3, win: 66.7, expR: 0.90, mae: 0.67, nearZero: 0 },
                '1w': { trades: 0 } },
 };
-const SANAD = { on: false, sens: 'balanced', setup: null, setupKey: '', pre: null, preKey: '' };
+const SANAD = { on: false, sens: 'balanced', setup: null, setupKey: '', pre: null, preKey: '',
+  visible: safeGet('gannSanadVisible') !== '0' }; // legend-chip eye (persisted; config survives)
+/* v18 liquidity (Bookmap layer): persisted on/off + intensity. */
+const LIQ = (() => { const p = safeJSON('gannLiq', {});
+  return { on: !!(p && p.on), intensity: (p && isFinite(p.intensity))
+    ? Math.max(0.1, Math.min(1, +p.intensity)) : 0.85, mounted: false, status: '' }; })();
 const PRO = { marketId: '', at: 0, rows: {}, loading: false, token: 0 };
 const MTF_TFS = ['15m', '1h', '4h', '1d', '1w'];
 function fillPlanetSelects() {
@@ -541,6 +575,8 @@ function updateSourceLabel() {
   if (!STATE.kind) { el.textContent = ''; return; }
   let txt = STATE.symbol + ' • ' + (SOURCE_NAME[STATE.kind] || STATE.source || '');
   if (STATE.tf === '1M' && STATE.kind !== 'binance') txt += ' • ' + t('monthlyAgg');
+  if (STATE.tf === '2h' && STATE.kind !== 'binance') txt += ' • ' + t('agg2h');
+  if (STATE.tf === '12h' && STATE.kind !== 'binance') txt += ' • ' + t('agg12h');
   el.textContent = txt;
 }
 function showChartError() { const el = $('chartError'); if (el) el.hidden = false; }
@@ -675,10 +711,12 @@ function updateMarketOptions() {
     STATE.symbol = marketLabel(STATE.marketId, STATE.kind || MARKETS[STATE.marketId].sources[0][0], STATE.sourceSym);
 }
 const SOURCE_NAME = { binance: 'Binance', kraken: 'Kraken', hl: 'Hyperliquid' };
-const TF_MS = { '30s': 30000, '1m': 60000, '3m': 180000, '5m': 300000, '15m': 900000, '30m': 1800000, '1h': 3600000, '4h': 14400000, '1d': 86400000, '1w': 604800000, '1M': 2592000000 };
+/* Binance has native 2h/12h; Kraken/Hyperliquid aggregate them from
+   1h/4h real bars (labelled in the source chip, like 1M monthly). */
+const TF_MS = { '30s': 30000, '1m': 60000, '3m': 180000, '5m': 300000, '15m': 900000, '30m': 1800000, '1h': 3600000, '2h': 7200000, '4h': 14400000, '12h': 43200000, '1d': 86400000, '1w': 604800000, '1M': 2592000000 };
 function sourceSupportsTf(kind, tf) { return kind === 'binance' || tf !== '30s'; }
 async function fetchKraken(sym, tf) {
-  const ivMap = { '1m': 1, '3m': 1, '5m': 5, '15m': 15, '30m': 30, '1h': 60, '4h': 240, '1d': 1440, '1w': 10080, '1M': 10080 };
+  const ivMap = { '1m': 1, '3m': 1, '5m': 5, '15m': 15, '30m': 30, '1h': 60, '2h': 60, '4h': 240, '12h': 240, '1d': 1440, '1w': 10080, '1M': 10080 };
   const iv = ivMap[tf]; if (!iv) throw new Error('kraken tf ' + tf);
   const r = await fetchWithTimeout('https://api.kraken.com/0/public/OHLC?pair=' + encodeURIComponent(sym) + '&interval=' + iv);
   if (!r.ok) throw new Error('kraken ' + r.status);
@@ -689,6 +727,8 @@ async function fetchKraken(sym, tf) {
   let out = rows.map(k => ({ t: k[0] * 1000, o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[6] || 0 }))
     .filter(x => isFinite(x.c) && x.c > 0);
   if (tf === '3m') out = aggregateBars(out, 180000);
+  if (tf === '2h') out = aggregateBars(out, 7200000);
+  if (tf === '12h') out = aggregateBars(out, 43200000);
   if (tf === '1M') out = aggregateMonthly(out);
   if (out.length < 30) throw new Error('kraken empty');
   return out.slice(-1000);
@@ -697,7 +737,7 @@ async function fetchHL(sym, tf) {
   const end = Date.now();
   // 1M: fetch ~5y of real weekly bars and aggregate calendar months.
   const start = tf === '1M' ? end - 604800000 * 280 : end - TF_MS[tf] * 1000;
-  const iv = tf === '1M' ? '1w' : tf;
+  const iv = tf === '1M' ? '1w' : tf === '2h' ? '1h' : tf === '12h' ? '4h' : tf;
   const r = await fetchWithTimeout('https://api.hyperliquid.xyz/info', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ type: 'candleSnapshot', req: { coin: sym, interval: iv, startTime: start, endTime: end } }),
@@ -706,6 +746,8 @@ async function fetchHL(sym, tf) {
   const j = await r.json();
   let out = (Array.isArray(j) ? j : []).map(k => ({ t: k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v || 0 }))
     .filter(x => isFinite(x.c) && x.c > 0);
+  if (tf === '2h') out = aggregateBars(out, 7200000);
+  if (tf === '12h') out = aggregateBars(out, 43200000);
   if (tf === '1M') out = aggregateMonthly(out);
   if (out.length < 12) throw new Error('hyperliquid empty');
   return out.slice(-1000);
@@ -714,7 +756,7 @@ async function fetchHL(sym, tf) {
    candleSnapshot accepts an explicit endTime, so page backwards. */
 async function fetchHLOlder(sym, tf, endMs) {
   const start = tf === '1M' ? endMs - 604800000 * 280 : endMs - TF_MS[tf] * 1000;
-  const iv = tf === '1M' ? '1w' : tf;
+  const iv = tf === '1M' ? '1w' : tf === '2h' ? '1h' : tf === '12h' ? '4h' : tf;
   const r = await fetchWithTimeout('https://api.hyperliquid.xyz/info', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ type: 'candleSnapshot', req: { coin: sym, interval: iv, startTime: start, endTime: endMs } }),
@@ -723,6 +765,8 @@ async function fetchHLOlder(sym, tf, endMs) {
   const j = await r.json();
   const out = (Array.isArray(j) ? j : []).map(k => ({ t: k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v || 0 }))
     .filter(x => isFinite(x.c) && x.c > 0);
+  if (tf === '2h') return aggregateBars(out, 7200000);
+  if (tf === '12h') return aggregateBars(out, 43200000);
   return tf === '1M' ? aggregateMonthly(out) : out;
 }
 /* Calendar-month buckets (UTC) from weekly bars — Kraken/Hyperliquid have
@@ -780,7 +824,7 @@ function currentMarketDef() {
   const id = v.startsWith('m:') ? v.slice(2) : null;
   return (id && MARKETS[id]) ? { id, ...MARKETS[id] } : { id: 'btc', ...MARKETS.btc };
 }
-const INTRADAY_TFS = ['30s', '1m', '3m', '5m', '15m', '30m', '1h', '4h'];
+const INTRADAY_TFS = ['30s', '1m', '3m', '5m', '15m', '30m', '1h', '2h', '4h', '12h'];
 function syncTfButtons() {
   const def = currentMarketDef();
   const primary = def.sources[0][0];
@@ -815,7 +859,13 @@ async function loadMarket(isAutoRetry) {
   if (!sourceSupportsTf(def.sources[0][0], STATE.tf)) { STATE.tf = '1m'; $('tfSel').value = '1m'; }
   STATE.kind = def.sources[0][0];
   updateSourceLabel();
+  syncLiquidityMarket(); // primary source until the chain answers
   syncTfButtons();
+  pushRecent(def.id);
+  /* Drawings keyed per symbol+timeframe (Lane C): chart must know BOTH at
+     switch time, not only after candles land — setSymbolKey is the
+     existing public API (applyCandles re-asserts the same key). */
+  if (window.GannChart && GannChart.setSymbolKey) GannChart.setSymbolKey('m:' + def.id);
   GannChart.setTimeframe(STATE.tf, TF_MS[STATE.tf]);
   savePrefs();
   stopLive();
@@ -832,6 +882,7 @@ async function loadMarket(isAutoRetry) {
     autoRetryCount = 0;
     STATE.kind = kind; STATE.sourceSym = sym; STATE.source = SOURCE_NAME[kind];
     STATE.symbol = marketLabel(def.id, kind, sym);
+    syncLiquidityMarket(); // ACTUAL source after any fallback
     STATE.loading = false; showLoading(false); applyCandles(cs); setLiveBadge();
     if (kind === 'binance') startBinanceLive(sym, STATE.tf, seq);
     else startAltRefresh(def, seq);
@@ -956,6 +1007,7 @@ function startAltRefresh(def, seq) {
       const sameSource = kind === STATE.kind && sym === STATE.sourceSym;
       STATE.kind = kind; STATE.sourceSym = sym; STATE.source = SOURCE_NAME[kind];
       STATE.symbol = marketLabel(def.id, kind, sym);
+      if (!sameSource) syncLiquidityMarket(); // source fell back mid-session
       if (sameSource) applyMergedCandles(cs);
       else { // source fell back: do not splice two instruments' histories
         STATE.candles = cs; STATE.viewEnd = cs.length; LIVE.lastUpdate = Date.now();
@@ -1429,7 +1481,7 @@ function atr(cs, period = 14) {
   }
   return s / n;
 }
-function daysPerBar() { return { '30s': 30 / 86400, '1m': 1 / 1440, '3m': 3 / 1440, '5m': 5 / 1440, '15m': 15 / 1440, '30m': 30 / 1440, '1h': 1 / 24, '4h': 1 / 6, '1d': 1, '1w': 7, '1M': 30 }[STATE.tf] || 1; }
+function daysPerBar() { return { '30s': 30 / 86400, '1m': 1 / 1440, '3m': 3 / 1440, '5m': 5 / 1440, '15m': 15 / 1440, '30m': 30 / 1440, '1h': 1 / 24, '2h': 1 / 12, '4h': 1 / 6, '12h': 1 / 2, '1d': 1, '1w': 7, '1M': 30 }[STATE.tf] || 1; }
 
 /* Memoized heavy astro math — the overlay repaints every frame while dragging;
    recomputing events/crossings per frame made overlays trail behind candles. */
@@ -1623,7 +1675,7 @@ function paintOverlays(ctx, H) {
      the info line + console, once per tool per paint — never swallowed. */
   const onCount = ['tGPL', 'tSO9', 'tGSq', 'tFan', 'tAstroFan', 'tSquare', 'tSMC',
     'tEvents', 'tMoon', 'tElliott', 'tFib', 'tRSI', 'tSignals', 'tNatal'].filter(on).length;
-  const baseAlpha = onCount > 6 ? 0.62 : 1; // all-on: dim so candles stay readable
+  const baseAlpha = onCount > 10 ? 0.45 : onCount > 6 ? 0.62 : 1; // all-on: dim so candles stay readable (v18 audit: stronger at 11+)
   const runTool = (name, fn) => {
     ctx.globalAlpha = baseAlpha; ctx.setLineDash([]); ctx.lineWidth = 1;
     try { fn(); } catch (e) {
@@ -2280,7 +2332,8 @@ function paintOverlays(ctx, H) {
   runTool(ar ? 'مؤشر سند' : 'Sanad Pro', () => {
     let setup = null;
     try { if (SANAD.on) setup = sanadCurrentSetup(); } catch (e) {}
-    if (!setup) return;
+    syncSanadChip(setup); // DOM legend chip mirrors the canvas pill
+    if (!setup || !SANAD.visible) return; // eye off: pill+bands hidden, config survives
     ctx.globalAlpha = 1; // the requested indicator is never dimmed away
     const pre = SANAD.pre || null;
     const sens = SANAD.sens || 'balanced';
@@ -2687,7 +2740,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=17');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=18');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -2900,8 +2953,9 @@ function renderScanner() {
   rows = rows.slice().sort((a, b) => sort === 'date'
     ? (b.dateMs || 0) - (a.dateMs || 0)
     : (b.strength || 0) - (a.strength || 0));
+  const esc = x => String(x).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const body = rows.map(r => {
-    if (r.error) return `<tr><td>${r.label}</td><td colspan="5" class="down">${t('scanFail')}</td></tr>`;
+    if (r.error) return `<tr><td>${r.label}</td><td colspan="5" class="down">⚠️ ${t('scanFail')}${r.errorMsg ? ' (' + esc(r.errorMsg) + ')' : ''}</td></tr>`;
     const divHtml = r.dir
       ? (r.dir > 0 ? '<span class="up">' + t('bullDiv') : '<span class="down">' + t('bearDiv')) +
         ' ' + r.kind + '</span> — ' + t('confirmedAt') + ' ' + fmtDate(r.dateMs)
@@ -2911,8 +2965,18 @@ function renderScanner() {
       `<td>${fmtPrice(r.price)}</td><td>${r.rsi != null ? r.rsi.toFixed(1) : '—'}</td>` +
       `<td>${divHtml}</td><td>${r.classHtml}</td><td>${r.strength != null ? r.strength.toFixed(0) : '—'}</td></tr>`;
   }).join('');
-  $('scanOut').innerHTML =
-    (SCAN.rateLimited ? '<p class="down">' + t('scan429') + '</p>' : '') +
+  const errCount = SCAN.rows.filter(r => r.error).length;
+  const pct = SCAN.total ? Math.round(Math.min(SCAN.done, SCAN.total) / SCAN.total * 100) : 0;
+  const progress = SCAN.total
+    ? '<div class="scanprogress" role="progressbar" aria-valuemin="0" aria-valuemax="' + SCAN.total +
+      '" aria-valuenow="' + Math.min(SCAN.done, SCAN.total) + '" aria-label="' + t('scanProgress') + '">' +
+      '<div class="scanprogress-head"><span>' + (SCAN.running ? t('scanning') : t('scanProgress')) + '</span>' +
+      '<span dir="ltr">' + Math.min(SCAN.done, SCAN.total) + '/' + SCAN.total + '</span>' +
+      (errCount ? '<span class="down">⚠️ ' + errCount + ' ' + t('scanErrors') + '</span>' : '') + '</div>' +
+      '<div class="scanbar"><div class="scanfill' + (SCAN.rateLimited ? ' stopped' : '') + '" style="width:' + pct + '%"></div></div>' +
+      (SCAN.rateLimited ? '<p class="down scan429">⛔ ' + t('scan429') + '</p>' : '') + '</div>'
+    : '';
+  $('scanOut').innerHTML = progress +
     `<table><tr><th>${t('symbol')}</th><th>${t('priceCol')}</th><th>RSI</th><th>${t('result')}</th><th>${t('gplClass')}</th><th>${t('strengthCol')}</th></tr>${body}</table>`;
   $('scanOut').querySelectorAll('tr[data-scan-market]').forEach(row => {
     const go = () => {
@@ -2928,8 +2992,8 @@ function renderScanner() {
 }
 $('scanBtn').onclick = async () => {
   if (SCAN.running) return;
-  SCAN.running = true; SCAN.rateLimited = false; SCAN.rows = [];
-  $('scanOut').innerHTML = '<p class="muted">' + t('scanning') + '</p>';
+  SCAN.running = true; SCAN.rateLimited = false; SCAN.rows = []; SCAN.done = 0; SCAN.total = 0;
+  $('scanBtn').disabled = true; $('scanBtn').setAttribute('aria-busy', 'true');
   const planet = $('scanPlanet').value;
   const tf = ($('scanTf') || {}).value || '1d';
   SCAN.tf = tf;
@@ -2938,6 +3002,7 @@ $('scanBtn').onclick = async () => {
   const lookback = parseInt(($('scanLookback') || {}).value) || 12;
   const syms = [['btc', 'BTCUSDT'], ['eth', 'ETHUSDT'], ['sol', 'SOLUSDT'], ['xrp', 'XRPUSDT'],
                 ['doge', 'DOGEUSDT'], ['bnb', 'BNBUSDT'], ['gold', 'PAXGUSDT']];
+  SCAN.total = syms.length; renderScanner(); // progress bar from 0/total
   /* Rate-limit aware: strictly sequential fetches with a delay between
      markets, 5-minute candle cache, and a hard stop on HTTP 429 with an
      honest message (partial results stay visible). */
@@ -2992,11 +3057,13 @@ $('scanBtn').onclick = async () => {
       });
     } catch (e) {
       if (/429/.test(String(e && e.message))) { SCAN.rateLimited = true; break; }
-      SCAN.rows.push({ id, label, error: true, dir: 0, strength: -1, dateMs: 0 });
+      SCAN.rows.push({ id, label, error: true, errorMsg: String((e && e.message) || e || ''), dir: 0, strength: -1, dateMs: 0 });
     }
+    SCAN.done = i + 1;
     renderScanner(); // progressive, honest partial results
   }
   SCAN.running = false;
+  $('scanBtn').disabled = false; $('scanBtn').removeAttribute('aria-busy');
   renderScanner();
 };
 if ($('scanDirFilter')) $('scanDirFilter').addEventListener('change', renderScanner);
@@ -3440,6 +3507,8 @@ const DECISION_TF_CONFIG = {
   '1d': { thr: 95, filters: ['agree4', 'cciTrend', 'donchianBreak'],
           targetR: 3, stopATR: 3, timeStop: 80, fee: 0.002,
           validation: { trades: 44, win: 54.5, expR: 0.715 } },
+  '2h':  { tradeable: false, tested: false }, // no backtested config — honest Wait
+  '12h': { tradeable: false, tested: false }, // no backtested config — honest Wait
   '1M': { tradeable: false, tested: false }, // monthly: no backtested config — honest Wait
   '1w': { thr: 75, filters: ['classic'],
           targetR: 2.5, stopATR: 1, timeStop: 20, fee: 0.002, lowConfidence: true,
@@ -3525,7 +3594,7 @@ function confluenceDecisionWindowed() {
   return d;
 }
 const AUTO_TOOLS = ['tGSq', 'tGPL', 'tFan', 'tSO9', 'tFib', 'tSMC', 'tSignals'];
-const AUTO_N = { '30s': 90, '1m': 90, '3m': 90, '5m': 144, '15m': 144, '30m': 144, '1h': 144, '4h': 144, '1d': 144, '1w': 52, '1M': 36 };
+const AUTO_N = { '30s': 90, '1m': 90, '3m': 90, '5m': 144, '15m': 144, '30m': 144, '1h': 144, '2h': 144, '4h': 144, '12h': 144, '1d': 144, '1w': 52, '1M': 36 };
 function majorPivot(cs) {
   // Pivot strength scales with timeframe: 30s/1m noise needs stronger swings.
   const strength = { '30s': 8, '1m': 6, '3m': 5, '5m': 4 }[STATE.tf] || 3;
@@ -4070,7 +4139,8 @@ function decisionHtml() {
   if (!cfg.tradeable) {
     // Honest Wait: no invented params/numbers for this timeframe.
     params = '<div class="autorow"><span>ℹ️ ' + STATE.tf.toUpperCase() + '</span><span>' +
-      t('cfNoConfig') + (cfg.tested ? '' : '<br>' + t('cfUntested')) + '</span></div>';
+      t('cfNoConfig') + (cfg.tested ? '' : '<br>' + t('cfUntested')) + '</span></div>' +
+      '<div class="autorow"><span>📊 ' + t('cfBacktest') + '</span><span>' + t('cfBtNoConfig') + '</span></div>';
   } else {
     const filterNames = { cciTrend: 'CCI', donchianBreak: 'Donchian', trend: 'SMC trend',
       elliott: t('cfElliott'), classic: t('cfClassic'), gann: t('cfGann'), smc: 'SMC', fib: 'Fibonacci',
@@ -4139,9 +4209,15 @@ function scheduleBacktest() {
       trades++; sumR += R; if (R > 0) wins++; else losses++; busyUntil = exitI;
     }
     AUTO.btKey = key;
-    AUTO.btHtml = trades
-      ? '<div class="autorow"><span>📊 ' + t('cfBacktest') + ' (' + tf.toUpperCase() + ')</span><span>' + trades + ' ' + t('cfBtTrades') + ' • ' + wins + ' ' + t('cfBtWin') + ' • ' + losses + ' ' + t('cfBtLoss') + ' • ' + t('cfBtRate') + ' ' + (wins / trades * 100).toFixed(1) + '% • ' + (sumR / trades >= 0 ? '+' : '') + (sumR / trades).toFixed(2) + 'R</span></div>'
-      : '<div class="autorow"><span>📊 ' + t('cfBacktest') + ' (' + tf.toUpperCase() + ')</span><span>0 ' + t('cfBtTrades') + '</span></div>';
+    /* Signal count + win rate + avg R on the loaded candles, honestly
+       labelled; past != future note stays attached to the numbers. */
+    AUTO.btHtml = '<div class="autorow"><span>📊 ' + t('cfBacktest') + ' (' + tf.toUpperCase() + ')</span><span>' +
+      (trades
+        ? trades + ' ' + t('cfBtTrades') + ' • ' + wins + ' ' + t('cfBtWin') + ' • ' + losses + ' ' + t('cfBtLoss') +
+          ' • ' + t('cfBtRate') + ' ' + (wins / trades * 100).toFixed(1) + '% • ' + t('cfBtAvgR') + ' ' +
+          (sumR / trades >= 0 ? '+' : '') + (sumR / trades).toFixed(2) + 'R'
+        : '0 ' + t('cfBtTrades') + ' • ' + t('cfBtRate') + ' — • ' + t('cfBtAvgR') + ' —') +
+      '<br><span class="muted">' + t('cfBtNote') + '</span></span></div>';
     AUTO.btRunningKey = '';
     if (AUTO.on && STATE.tf === tf) runAutoAnalysis({ immediate: true });
   };
@@ -4277,7 +4353,7 @@ function ensureOptionalControls() {
     const box = document.createElement('div'); box.className = 'toolsettings';
     box.innerHTML =
       '<label class="setlab">الإطار Timeframe<select id="scanTf">' +
-      '<option value="15m">15m</option><option value="1h">1H</option><option value="4h">4H</option>' +
+      '<option value="15m">15m</option><option value="1h">1H</option><option value="2h">2H</option><option value="4h">4H</option><option value="12h">12H</option>' +
       '<option value="1d" selected>1D</option><option value="1w">1W</option></select></label>' +
       '<label class="setlab">الدايفرجنس Divergence<select id="scanDivType">' +
       '<option value="macd" selected>MACD</option><option value="rsi">RSI</option><option value="both">MACD+RSI</option></select></label>' +
@@ -4459,9 +4535,17 @@ ensureOptionalControls();
 /* Chart-first: calendar/scanner/brief/alerts live in a side drawer
    opened from chart-toolbar buttons; the chart is always home. */
 const PANEL_TITLES = { calendar: 'tabCalendar', scanner: 'tabScanner', brief: 'tabBrief', alerts: 'tabAlerts' };
+function syncMobileTab(name) {
+  document.querySelectorAll('#mobileTabBar button').forEach(b => {
+    const on = name ? b.dataset.panel === name : b.id === 'mobChartBtn';
+    b.classList.toggle('active', !!on);
+    b.setAttribute('aria-pressed', String(!!on));
+  });
+}
 function openSidePanel(name) {
   const panel = $('sidePanel'); if (!panel || !PANEL_TITLES[name]) return;
   panel.hidden = false;
+  syncMobileTab(name);
   document.querySelectorAll('.sidepage').forEach(x => x.classList.toggle('active', x.id === 'tab-' + name));
   document.querySelectorAll('[data-panel]').forEach(b => {
     b.classList.toggle('active', b.dataset.panel === name);
@@ -4475,6 +4559,7 @@ function openSidePanel(name) {
 function closeSidePanel() {
   const panel = $('sidePanel'); if (!panel) return;
   panel.hidden = true;
+  syncMobileTab(null);
   document.querySelectorAll('[data-panel]').forEach(b => {
     b.classList.remove('active'); b.setAttribute('aria-pressed', 'false');
   });
@@ -4485,6 +4570,10 @@ document.querySelectorAll('[data-panel]').forEach(b => b.onclick = () => {
   if (open) closeSidePanel(); else openSidePanel(b.dataset.panel);
 });
 if ($('sideClose')) $('sideClose').onclick = closeSidePanel;
+if ($('mobChartBtn')) $('mobChartBtn').onclick = () => {
+  closeSidePanel();
+  const w = $('tvwrap'); if (w) w.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('sidePanel') && !$('sidePanel').hidden) closeSidePanel();
 });
@@ -4562,7 +4651,26 @@ function renderSearchResults() {
     box.appendChild(empty);
     return;
   }
-  for (const id of matches) {
+  /* Empty query: Favorites, then Recent (last 8 opened), then the rest —
+     each market once. A typed query keeps the plain favorites-first list. */
+  const sections = [];
+  if (!input.value.trim()) {
+    const seen = new Set();
+    const take = ids => ids.filter(id => MARKETS[id] && !seen.has(id) && seen.add(id));
+    const favIds = take(FAVS.slice());
+    const recentIds = take(RECENTS.slice());
+    const restIds = take(Object.keys(MARKETS));
+    if (favIds.length) sections.push([t('favLbl'), favIds]);
+    if (recentIds.length) sections.push([t('recentLbl'), recentIds]);
+    if (restIds.length) sections.push([(favIds.length || recentIds.length) ? t('allMarketsLbl') : '', restIds]);
+  } else sections.push(['', matches]);
+  for (const [head, ids] of sections) {
+    if (head) {
+      const h = document.createElement('div');
+      h.className = 'marketresult-head'; h.textContent = head;
+      box.appendChild(h);
+    }
+    for (const id of ids) {
     const row = document.createElement('div');
     row.className = 'marketresult-row';
     const star = document.createElement('button');
@@ -4584,6 +4692,7 @@ function renderSearchResults() {
     };
     row.appendChild(star); row.appendChild(b);
     box.appendChild(row);
+    }
   }
 }
 document.addEventListener('pointerdown', e => {
@@ -4757,6 +4866,7 @@ syncDrawRail();
   }).observe(el, { childList: true, characterData: true, subtree: true });
 })();
 GannChart.setOverlayPainter(paintOverlays);
+mountLiquidity(); // v18: chip + Bookmap layer, before first load
 migrateDrawings();
 const hadPrefs = restorePrefs();
 updateMarketOptions();
@@ -4995,13 +5105,14 @@ function openIndicators() {
     sRow.style.cssText = 'padding:10px 4px;border-top:1px solid var(--border,#2a2e39)';
     const sHead = document.createElement('label'); sHead.className = 'chk indhead';
     const sCb = document.createElement('input'); sCb.type = 'checkbox'; sCb.checked = SANAD.on;
+    sCb.className = 'sanadind-cb';
     sHead.appendChild(sCb);
     sHead.appendChild(document.createTextNode(' ⭐ ' + t('sanadName')));
     sRow.appendChild(sHead);
     const sOpts = document.createElement('div'); sOpts.className = 'indopts';
     const sLab = document.createElement('label');
     sLab.appendChild(document.createTextNode(t('sanadSens') + ' '));
-    const sSel = document.createElement('select');
+    const sSel = document.createElement('select'); sSel.className = 'sanadind-sens';
     sSel.innerHTML = '<option value="strict">' + t('sanadStrict') + '</option>' +
       '<option value="balanced">' + t('sanadBalanced') + '</option>' +
       '<option value="sensitive">' + t('sanadSensitive') + '</option>';
@@ -5532,9 +5643,19 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- keyboard shortcuts (TradingView-style) ---------- */
+/* Alt+T/H/F/R/V activate drawing tools through the SAME rail-button path
+   a tap uses (GannChart.setDrawingTool + syncDrawRail; re-press toggles
+   back to cursor). Alt+X deletes the selected drawing, Alt+Z undoes,
+   Esc cancels the pending drawing. Ignored while typing. */
+function activateDrawTool(tool) {
+  const b = document.querySelector('#drawTools button[data-tool="' + tool + '"]');
+  if (b) { b.click(); return; }
+  if (window.GannChart && GannChart.setDrawingTool) { GannChart.setDrawingTool(tool); syncDrawRail(); }
+}
 document.addEventListener('keydown', e => {
   const tag = (e.target && e.target.tagName) || '';
   if (['INPUT', 'SELECT', 'TEXTAREA'].includes(tag)) return;
+  if (e.target && e.target.isContentEditable) return;
   if (!$('tab-chart').classList.contains('active')) return;
   const k = e.key;
   if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) GannChart.redo(); else GannChart.undo(); syncRailState(); return; }
@@ -5544,21 +5665,19 @@ document.addEventListener('keydown', e => {
   if (k === 'ArrowRight') { e.preventDefault(); GannChart.panBars(e.shiftKey ? 20 : 5); return; }
   if (k === '+' || k === '=') { GannChart.zoomBy(1.25); return; }
   if (k === '-' || k === '_') { GannChart.zoomBy(0.8); return; }
-  if (e.altKey && (k === 'h' || k === 'H')) {
-    e.preventDefault();
-    const last = STATE.candles[STATE.candles.length - 1];
-    const hov = GannChart.lastCrosshair();
-    const price = hov && hov.price != null ? hov.price : (last && last.c);
-    if (price != null && last) GannChart.addDrawing({ type: 'hline', p1: { time: last.t, price: price } });
-    syncRailState(); return;
-  }
-  if (e.altKey && (k === 'v' || k === 'V')) {
-    e.preventDefault();
-    const last = STATE.candles[STATE.candles.length - 1];
-    const hov = GannChart.lastCrosshair();
-    const time = hov && hov.time != null ? hov.time : (last && last.t);
-    if (time != null && last) GannChart.addDrawing({ type: 'vline', p1: { time: time, price: last.c } });
-    syncRailState(); return;
+  if (e.altKey && !e.ctrlKey && !e.metaKey) {
+    const tool = { t: 'trend', h: 'hline', f: 'fib', r: 'rect', v: 'vline' }[k.toLowerCase()];
+    if (tool) { e.preventDefault(); activateDrawTool(tool); return; }
+    if (k.toLowerCase() === 'x') {
+      e.preventDefault();
+      if (window.GannChart && GannChart.deleteSelected) GannChart.deleteSelected();
+      syncRailState(); return;
+    }
+    if (k.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (window.GannChart && GannChart.undo) GannChart.undo();
+      syncRailState(); return;
+    }
   }
 });
 
@@ -5654,12 +5773,145 @@ function setSanadOn(on, silent) {
   SANAD.on = !!on;
   const cb = $('tSanad'); if (cb) cb.checked = SANAD.on;
   const quick = $('sanadQuick'); if (quick) quick.checked = SANAD.on;
+  const dlgCb = document.querySelector('.sanadind-cb'); if (dlgCb) dlgCb.checked = SANAD.on;
+  syncSanadChip();
   if (!silent) savePrefs();
   renderProPanels();
   if (STATE.candles.length) drawChart();
   if (SANAD.on && !silent) {
     setTimeout(() => { tvToast('⭐ ' + t('sanadName')); scrollChartIntoView(); }, 70);
   }
+}
+
+/* ===== v18: ⭐ مؤشر سند DOM legend chip + liquidity (Bookmap) wiring =====
+   Chip mirrors the canvas badge pill: eye hides pill+bands (SANAD.visible,
+   persisted, sensitivity/config untouched), gear opens the indicators
+   dialog focused on the Sanad sensitivity, ✕ = setSanadOn(false). */
+function syncSanadChip(setup) {
+  const chip = $('sanadChip'); if (!chip) return;
+  const sig = [SANAD.on, SANAD.visible, LANG,
+    setup ? setup.score.toFixed(1) + setup.dir + setup.tradeable : ''].join('|');
+  if (syncSanadChip._sig === sig) return; // painter calls this per frame
+  syncSanadChip._sig = sig;
+  chip.hidden = !SANAD.on;
+  chip.classList.toggle('dimmed', !SANAD.visible);
+  const eye = chip.querySelector('[data-sanad-act="eye"]');
+  if (eye) {
+    eye.setAttribute('aria-pressed', String(SANAD.visible));
+    const eyeLbl = (SANAD.visible ? t('sanadHide') : t('sanadShow')) + ' · ' +
+      (LANG === 'ar' ? 'Hide/show Sanad Pro' : 'إخفاء/إظهار مؤشر سند');
+    eye.title = eyeLbl; eye.setAttribute('aria-label', eyeLbl);
+    eye.classList.toggle('off', !SANAD.visible);
+  }
+  const gear = chip.querySelector('[data-sanad-act="gear"]');
+  if (gear) { gear.title = t('sanadSettings'); gear.setAttribute('aria-label', t('sanadSettings')); }
+  const del = chip.querySelector('[data-sanad-act="del"]');
+  if (del) { del.title = t('sanadRemove'); del.setAttribute('aria-label', t('sanadRemove')); }
+  const lab = $('sanadChipLabel');
+  if (lab) {
+    let txt = '⭐ ' + (LANG === 'ar' ? 'مؤشر سند' : 'Sanad Pro');
+    const st = setup || (SANAD.on ? SANAD.setup : null);
+    if (st && isFinite(st.score))
+      txt += ' ' + (st.tradeable ? (st.dir > 0 ? '▲' : '▼') : '⏳') + ' ' + st.score.toFixed(1);
+    if (lab.textContent !== txt) lab.textContent = txt;
+  }
+}
+function setSanadVisible(on) {
+  SANAD.visible = !!on;
+  safeSet('gannSanadVisible', SANAD.visible ? '1' : '0');
+  syncSanadChip();
+  if (window.GannChart) GannChart.requestOverlay();
+  if (STATE.candles.length) drawChart();
+}
+function initSanadChip() {
+  const chip = $('sanadChip'); if (!chip || chip.dataset.wired) return;
+  chip.dataset.wired = '1';
+  chip.addEventListener('pointerdown', e => e.stopPropagation());
+  chip.addEventListener('click', e => {
+    const btn = e.target.closest ? e.target.closest('[data-sanad-act]') : null;
+    if (!btn) return;
+    e.stopPropagation();
+    const act = btn.getAttribute('data-sanad-act');
+    if (act === 'eye') setSanadVisible(!SANAD.visible);
+    else if (act === 'del') setSanadOn(false);
+    else if (act === 'gear') {
+      if (typeof openIndicators === 'function') openIndicators();
+      setTimeout(() => {
+        const sel = document.querySelector('.sanadind-sens') || $('sanadSens');
+        if (sel) { if (sel.scrollIntoView) sel.scrollIntoView({ block: 'center' }); sel.focus(); }
+      }, 90);
+    }
+  });
+  syncSanadChip();
+}
+
+/* Liquidity: LIQUIDITY module (liquidity.js) mounted on the chart wrapper;
+   coordinate adapters delegate to chart.js public priceToY/timeToX
+   (null off-scale). Market always follows the ACTUAL candle source
+   (STATE.kind — 'hl' accepted by the module — STATE.sourceSym, honest
+   marketLabel); gold proxy labels are forced inside the module. */
+function syncLiquidityMarket() {
+  if (!window.LIQUIDITY || !LIQ.mounted) return;
+  const kind = STATE.kind || '';
+  LIQUIDITY.setMarket({
+    kind: kind || 'none',
+    symbol: STATE.sourceSym || '',
+    label: STATE.marketId ? marketLabel(STATE.marketId, kind, STATE.sourceSym) : (STATE.symbol || ''),
+  });
+}
+function syncLiquidityUI() {
+  const btn = $('liqBtn'), ctl = $('liqCtl'), rng = $('liqIntensity');
+  if (btn) {
+    btn.classList.toggle('active', LIQ.on);
+    btn.setAttribute('aria-pressed', String(LIQ.on));
+    btn.dataset.status = LIQ.status || '';
+    if (LIQ.status) btn.title = LIQ.status;
+  }
+  if (ctl) ctl.hidden = !LIQ.on;
+  if (rng && +rng.value !== Math.round(LIQ.intensity * 100))
+    rng.value = String(Math.round(LIQ.intensity * 100));
+}
+function setLiquidityOn(on, silent) {
+  LIQ.on = !!on;
+  safeSet('gannLiq', JSON.stringify({ on: LIQ.on, intensity: LIQ.intensity }));
+  if (window.LIQUIDITY && LIQ.mounted) {
+    syncLiquidityMarket(); // actual source first, then enable
+    LIQUIDITY.setIntensity(LIQ.intensity);
+    LIQUIDITY.setEnabled(LIQ.on);
+  }
+  syncLiquidityUI();
+  if (!silent && LIQ.on && typeof tvToast === 'function')
+    tvToast((LANG === 'ar' ? 'السيولة — الأوامر المعلقة' : 'Liquidity — pending orders'));
+}
+function setLiquidityIntensity(v) {
+  LIQ.intensity = Math.max(0.1, Math.min(1, +v || 0.85));
+  safeSet('gannLiq', JSON.stringify({ on: LIQ.on, intensity: LIQ.intensity }));
+  if (window.LIQUIDITY && LIQ.mounted) LIQUIDITY.setIntensity(LIQ.intensity);
+}
+function mountLiquidity() {
+  initSanadChip();
+  const wrap = $('tvwrap');
+  if (!wrap || !window.LIQUIDITY || LIQ.mounted) { syncLiquidityUI(); return; }
+  LIQUIDITY.mount(wrap, {
+    priceToY: p => (window.GannChart && GannChart.priceToY) ? GannChart.priceToY(p) : null,
+    timeToX: ms => (window.GannChart && GannChart.timeToX) ? GannChart.timeToX(ms) : null,
+    getLang: () => LANG,
+    onStatus: st => { LIQ.status = (st && (st.text || st.status)) || String(st || ''); syncLiquidityUI(); },
+  });
+  LIQ.mounted = true;
+  const btn = $('liqBtn');
+  if (btn && !btn.dataset.wired) {
+    btn.dataset.wired = '1';
+    btn.onclick = () => setLiquidityOn(!LIQ.on);
+  }
+  const rng = $('liqIntensity');
+  if (rng && !rng.dataset.wired) {
+    rng.dataset.wired = '1';
+    rng.addEventListener('input', () => setLiquidityIntensity(+rng.value / 100));
+  }
+  syncLiquidityMarket();
+  if (LIQ.on) setLiquidityOn(true, true); // persisted on: restore silently
+  else syncLiquidityUI();
 }
 function ensureSanadToggle() {
   if ($('tSanad')) return;
@@ -6093,6 +6345,7 @@ function buildShareHash() {
   if (tools.length) parts.push('tools=' + tools.join(','));
   if (inds.length) parts.push('inds=' + inds.join(','));
   if (ACTIVE_PRESET) parts.push('preset=' + ACTIVE_PRESET);
+  if (LIQ.on) parts.push('liq=1');
   return '#' + parts.join('&');
 }
 function parseShareHash(hash) {
@@ -6108,6 +6361,7 @@ function parseShareHash(hash) {
     else if (k === 'tools') out.tools = v.split(',').filter(id => TOOL_IDS.includes(id));
     else if (k === 'inds') out.inds = v.split(',').filter(x => /^[a-z0-9]+$/i.test(x));
     else if (k === 'preset' && PRESETS[v]) out.preset = v;
+    else if (k === 'liq') out.liq = v === '1';
   }
   return Object.keys(out).length ? out : null;
 }
@@ -6128,6 +6382,7 @@ function applyShareState(st) {
     for (const name of st.inds) { GannChart.setIndicator(name, true); syncIndCheckbox(name, true); }
     savePrefs();
   }
+  if (st.liq != null && st.liq !== LIQ.on) setLiquidityOn(st.liq, true);
   if (reload) loadMarket();
   return true;
 }
@@ -6202,6 +6457,7 @@ window.addEventListener('resize', () => {
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
-  closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate };
+  closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,
+  setLiquidityOn, setLiquidityIntensity, syncLiquidityMarket, setSanadVisible, syncSanadChip };
