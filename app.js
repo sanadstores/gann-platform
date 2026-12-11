@@ -4837,10 +4837,12 @@ function setImmersive(on) {
   document.body.classList.toggle('chart-immersive', immersive);
   syncImmersiveBar();
   // Chart must re-measure after layout change (ResizeObserver also fires).
-  [60, 300, 650].forEach(ms => setTimeout(() => {
+  const remeasure = () => {
     window.dispatchEvent(new Event('resize'));
     GannChart.requestOverlay();
-  }, ms));
+  };
+  if (window.requestAnimationFrame) requestAnimationFrame(remeasure);
+  [60, 300, 650].forEach(ms => setTimeout(remeasure, ms));
 }
 async function enterFullscreenChart() {
   setImmersive(true);
@@ -4869,7 +4871,12 @@ ensureImmersiveToolsBtn();
 document.addEventListener('fullscreenchange', () => {
   // User left native fullscreen (Esc / swipe): leave immersive too.
   if (!document.fullscreenElement && immersive && !window.__immCssOnly) setImmersive(false);
-  setTimeout(() => GannChart.requestOverlay(), 300);
+  // Native enter/exit resizes the wrap without a window resize on some
+  // browsers: force the chart to re-measure at the new size.
+  [60, 300].forEach(ms => setTimeout(() => {
+    window.dispatchEvent(new Event('resize'));
+    GannChart.requestOverlay();
+  }, ms));
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && immersive && !document.fullscreenElement) exitFullscreenChart();

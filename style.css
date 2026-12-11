@@ -1,5 +1,5 @@
 /* ============================================================
-   Free Gann Platform v14 — TradingView layout language, phone-first.
+   Free Gann Platform v15 — TradingView layout language, phone-first.
    One coherent identity (no stacked redesign layers):
    top bar · left drawing rail · right watchlist/tools panel ·
    bottom timeframe bar. TV dark palette, flat controls, calm text.
@@ -517,32 +517,43 @@ body:has(.tvdialog:not([hidden])),body.dialog-open{overflow:hidden}
   max-width:92vw;text-align:center;animation:toastIn .28s var(--ease-out)}
 .tvtoast[hidden]{display:none}
 
-/* ---------- immersive fullscreen: rail + decision + mode switch stay ----------
-   Only page chrome hides. Inside the chart card everything the trader
-   needs remains: toolbar (auto decision), left drawing rail, bottom
-   TF bar, auto panel as a bottom sheet with sticky decision row. */
+/* ---------- immersive fullscreen: chart fills the viewport ----------
+   Rail + TF bar + floating decision bar stay; page chrome hides.
+   v15 root-cause fix: v14 added #proPanel (always visible, class
+   autopanel) after #autoPanel inside .chartwrap. Both panels were
+   flex-shrink:0 capped at 40dvh EACH in the fixed-height immersive
+   column, squeezing .chartrow (the only flexible child) to a thin
+   strip while the panels filled the screen. In fullscreen the pro
+   panel and watchlist now hide, the decision panel is a capped
+   bottom sheet, and .chartrow is guaranteed the remaining height. */
 body.chart-immersive{overflow:hidden}
 body.chart-immersive .topbar,body.chart-immersive .disclaimer,body.chart-immersive .tabs,
 body.chart-immersive .controls,body.chart-immersive .tools,body.chart-immersive footer,
 body.chart-immersive .backchart,body.chart-immersive .hint,
-body.chart-immersive .chartinfo{display:none!important}
+body.chart-immersive .chartinfo,body.chart-immersive #proPanel,
+body.chart-immersive .watchpanel,
+.chartwrap:fullscreen #proPanel,.chartwrap:fullscreen .watchpanel,
+.chartwrap:fullscreen .hint,.chartwrap:fullscreen .chartinfo{display:none!important}
 body.chart-immersive .tabpage{padding:0;max-width:none}
 body.chart-immersive .layout{display:block}
 body.chart-immersive .chartwrap{position:fixed;inset:0;z-index:200;margin:0;border:none;
-  border-radius:0;display:flex;flex-direction:column;background:var(--bg);height:100dvh}
-body.chart-immersive .chartrow{flex:1;min-height:0}
-body.chart-immersive .chartcol{flex:1;min-height:0}
-body.chart-immersive #tvwrap{flex:1;height:auto!important;min-height:0}
-body.chart-immersive .fsbig{display:none}
-body.chart-immersive .autopanel,.chartwrap:fullscreen .autopanel{
+  border-radius:0;display:flex;flex-direction:column;background:var(--bg);
+  width:100%;height:100dvh;max-height:100dvh}
+.chartwrap:fullscreen{background:var(--bg);display:flex;flex-direction:column;
+  width:100%;height:100%;max-height:100%}
+body.chart-immersive .tvtoolbar,body.chart-immersive .tfbar,
+.chartwrap:fullscreen .tvtoolbar,.chartwrap:fullscreen .tfbar{flex:0 0 auto}
+body.chart-immersive .chartrow,.chartwrap:fullscreen .chartrow{flex:1 1 0;min-height:0}
+body.chart-immersive .chartcol,.chartwrap:fullscreen .chartcol{flex:1 1 0;min-width:0;min-height:0}
+body.chart-immersive #tvwrap,.chartwrap:fullscreen #tvwrap{flex:1 1 0;height:auto!important;min-height:0}
+body.chart-immersive #rsipane,body.chart-immersive #macdpane,
+.chartwrap:fullscreen #rsipane,.chartwrap:fullscreen #macdpane{max-height:12dvh}
+body.chart-immersive .fsbig,.chartwrap:fullscreen .fsbig{display:none}
+body.chart-immersive #autoPanel,.chartwrap:fullscreen #autoPanel{
   margin:0;border-radius:0;border-inline:none;border-bottom:none;
-  max-height:40dvh;overflow-y:auto;overscroll-behavior:contain;flex-shrink:0}
+  max-height:28dvh;overflow-y:auto;overscroll-behavior:contain;flex:0 1 auto}
 body.chart-immersive .autopanel .decision,.chartwrap:fullscreen .autopanel .decision{
   position:sticky;top:0;z-index:2;background:var(--panel2)}
-.chartwrap:fullscreen{background:var(--bg);display:flex;flex-direction:column}
-.chartwrap:fullscreen .chartrow{flex:1;min-height:0}
-.chartwrap:fullscreen #tvwrap{flex:1;height:auto;min-height:0}
-.chartwrap:fullscreen .fsbig{display:none}
 .immersivebar{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));left:50%;
   transform:translateX(-50%);z-index:12;display:flex;align-items:center;gap:6px;
   background:rgba(30,34,45,.94);border:1px solid var(--line2);border-radius:10px;
