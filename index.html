@@ -6,7 +6,8 @@
 <title>منصة جان المجانية — Free Gann Platform</title>
 <meta name="description" content="منصة تحليل فلكي وزمني بأدوات وليام جان — مجانية بالكامل ولأغراض تعليمية / Free Gann astro-timing platform, educational only">
 <meta name="theme-color" content="#131722">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
+<script>try{if(localStorage.getItem('gannTheme')==='light')document.documentElement.dataset.theme='light';}catch(e){}</script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="منصة جان المجانية — Free Gann Platform">
 <meta property="og:description" content="أدوات جان الفلكية والزمنية على شارت حقيقي — تعليمي فقط / Gann astro-timing tools on a live chart, educational only">
@@ -19,7 +20,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 <a class="skiplink" href="#tvwrap" data-shell-i18n="skipChart">تخطَّ إلى الشارت</a>
@@ -27,7 +28,7 @@
   <div class="brand">
     <img src="icon-192.png" alt="" class="logo">
     <div>
-      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v16</span></h1>
+      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v17</span></h1>
       <p class="tag" data-i18n="appTag">أدوات جان الفلكية والزمنية — تعليمي فقط</p>
     </div>
   </div>
@@ -40,14 +41,6 @@
 
 <div class="disclaimer" data-i18n="disclaimer" title="منصة تعليمية لدراسة أساليب وليام جان والتحليل الفلكي التاريخي. ليست نصيحة استثمارية، ولا تتضمن أي وعود بالأرباح. التداول ينطوي على مخاطر. / Educational only — not financial advice; no profit promises. Trading involves risk.">⚠️ منصة تعليمية لدراسة أساليب وليام جان والتحليل الفلكي التاريخي. ليست نصيحة استثمارية، ولا تتضمن أي وعود بالأرباح. التداول ينطوي على مخاطر.</div>
 
-<nav class="tabs scrollfade" id="mainTabs" aria-label="أقسام المنصة · Platform sections">
-  <button data-tab="chart" class="active" data-i18n="tabChart">📈 الشارت والأدوات</button>
-  <button data-tab="calendar" data-i18n="tabCalendar">🗓️ التقويم الفلكي</button>
-  <button data-tab="scanner" data-i18n="tabScanner">🔍 سكانر الدايفرجنس</button>
-  <button data-tab="calc" data-i18n="tabCalc">🧮 الحاسبات</button>
-  <button data-tab="brief" data-i18n="tabBrief">📰 الموجز اليومي</button>
-  <button data-tab="alerts" data-i18n="tabAlerts">🔔 التنبيهات</button>
-</nav>
 
 <!-- ============ CHART TAB ============ -->
 <section id="tab-chart" class="tabpage active">
@@ -88,7 +81,7 @@
       </select>
     </label>
     <select id="tfSel" hidden>
-      <option value="30s">30s</option><option value="1m">1m</option><option value="3m">3m</option><option value="5m">5m</option><option value="15m">15m</option><option value="30m">30m</option><option value="1h">1H</option><option value="4h">4H</option><option value="1d" selected>1D</option><option value="1w">1W</option>
+      <option value="30s">30s</option><option value="1m">1m</option><option value="3m">3m</option><option value="5m">5m</option><option value="15m">15m</option><option value="30m">30m</option><option value="1h">1H</option><option value="4h">4H</option><option value="1d" selected>1D</option><option value="1w">1W</option><option value="1M">1M</option>
     </select>
     <button id="loadBtn" class="btn gold" data-i18n="loadChart" aria-label="تحميل الشارت · Load chart">تحميل الشارت</button>
     <span id="dataBadge" class="badge">—</span>
@@ -151,7 +144,12 @@
           <label class="chk mini"><input type="checkbox" class="gplAspect" value="60"> <span data-shell-i18n="asp60">تسديس 60°</span></label>
           <label class="chk mini"><input type="checkbox" class="gplAspect" value="180"> <span data-shell-i18n="asp180">مقابلة 180°</span></label>
         </div>
-        <div class="setgroup"><span class="settitle" data-shell-i18n="gplExtraTitle">كواكب إضافية (تُرسم خطوطها أيضًا)</span><div id="gplPlanets" class="planetgrid"></div></div>
+        <details class="calcbox"><summary data-i18n="c2Title">محوّل السعر ↔ درجة فلكية</summary>
+        <label><span data-i18n="price">السعر</span> <input type="number" id="p2dPrice" step="any"></label>
+        <label><span data-i18n="scaleLabel">المقياس (سعر لكل 360°)</span> <input type="number" id="p2dScale" step="any" value="360"></label>
+        <button class="btn gold" id="p2dBtn" data-i18n="convertBtn">حوّل</button>
+        <div id="p2dOut"></div></details>
+      <div class="setgroup"><span class="settitle" data-shell-i18n="gplExtraTitle">كواكب إضافية (تُرسم خطوطها أيضًا)</span><div id="gplPlanets" class="planetgrid"></div></div>
       </div>
       <label class="chk"><input type="checkbox" id="tSO9"> <span data-i18n="tSO9">مربع التسعة (مستويات)</span></label>
       <div class="sub toolsettings">
@@ -170,7 +168,11 @@
           <option value="all" data-shell-i18n="so9AnglesAll">كل 45°</option>
           <option value="ext" data-shell-i18n="so9AnglesExt">ممتدة حتى 720°</option>
         </select></label>
-        <div class="muted toolnote" data-shell-i18n="so9Note">مستويات دعم/مقاومة من آخر قمة/قاع رئيسي بزوايا دائرة التسعة — دورة داخل دورة.</div>
+        <details class="calcbox"><summary data-i18n="c1Title">حاسبة مربع التسعة</summary>
+        <label><span data-i18n="pivotPrice">السعر المحوري</span> <input type="number" id="so9Price" step="any" placeholder="95000"></label>
+        <button class="btn gold" id="so9Btn" data-i18n="calcBtn">احسب المستويات</button>
+        <div id="so9Out" class="tbl"></div></details>
+      <div class="muted toolnote" data-shell-i18n="so9Note">مستويات دعم/مقاومة من آخر قمة/قاع رئيسي بزوايا دائرة التسعة — دورة داخل دورة.</div>
       </div>
       <label class="chk"><input type="checkbox" id="tGSq"> <span data-i18n="tGSq">مربعات جان — Gann Squares</span></label>
       <div class="sub toolsettings">
@@ -215,7 +217,12 @@
           <option value="auto" data-shell-i18n="fanAuto">تلقائي = ATR14</option><option value="custom" data-shell-i18n="fanCustom">مخصص…</option>
         </select></label>
         <input type="number" id="fanUnitVal" step="any" min="0" placeholder="وحدة السعر لكل شمعة" data-shell-placeholder="fanUnitPh" aria-label="وحدة مروحة جان المخصصة لكل شمعة · Custom Gann fan unit per bar" hidden>
-        <div class="muted toolnote" data-shell-i18n="fanNote">خطوط ميل من القمة/القاع بنسب 1×8 … 1×1 (خط التوازن 45°) … 8×1: فوق 1×1 اتجاه قوي، تحته ضعف.</div>
+        <details class="calcbox"><summary data-i18n="c3Title">حاسبة مروحة جان (الميل والزوايا)</summary>
+        <label><span data-i18n="startPrice">سعر البداية</span> <input type="number" id="fanP1" step="any"></label>
+        <label><span data-i18n="fanUnitLabel">وحدات السعر لكل شمعة (1×1)</span> <input type="number" id="fanUnit" step="any"></label>
+        <button class="btn gold" id="fanBtn" data-i18n="fanBtn">احسب خطوط المروحة</button>
+        <div id="fanOut" class="tbl"></div></details>
+      <div class="muted toolnote" data-shell-i18n="fanNote">خطوط ميل من القمة/القاع بنسب 1×8 … 1×1 (خط التوازن 45°) … 8×1: فوق 1×1 اتجاه قوي، تحته ضعف.</div>
       </div>
       <label class="chk"><input type="checkbox" id="tAstroFan"> <span data-i18n="tAstroFan">المروحة الكوكبية Planetary Fan</span></label>
       <div class="sub toolsettings">
@@ -239,7 +246,16 @@
       <div class="sub toolsettings">
         <label class="chk mini"><input type="checkbox" id="ptsHits" checked> <span data-shell-i18n="ptsHits">Hits — وصول الكوكب لنفس الدرجة</span></label>
         <label class="chk mini"><input type="checkbox" id="ptsMoves" checked> <span data-shell-i18n="ptsMoves">Movements — حركة كوكب = السعر بالدرجات</span></label>
-        <div class="muted toolnote" data-shell-i18n="squareNote">«السعر = الزمن»: مواعيد يصل فيها كوكب لدرجة تساوي سعر القمة/القاع — اجتماع عدة كواكب في توقيت واحد (Cluster) منطقة زمنية قوية للانعكاس.</div>
+        <details class="calcbox"><summary data-i18n="c4Title">حاسبة الدورات الزمنية</summary>
+        <label><span data-i18n="planet">الكوكب</span> <select id="cycPlanet"></select></label>
+        <label><span data-i18n="targetDeg">الدرجة المستهدفة (0–360)</span> <input type="number" id="cycDeg" step="any" min="0" max="360"></label>
+        <button class="btn gold" id="cycBtn" data-i18n="cycBtn">ابحث عن المواعيد القادمة</button>
+        <div id="cycOut" class="tbl"></div></details>
+      <details class="calcbox"><summary data-i18n="btTitle">تربيع السعر والزمن — اختبار راجع</summary>
+        <label><span data-i18n="btPivotLabel">اختر قمة/قاعًا من الشارت المحمّل</span> <select id="btPivot"></select></label>
+        <button class="btn gold" id="btBtn" data-i18n="btBtn">شغّل الاختبار الراجع</button>
+        <div id="btOut"></div></details>
+      <div class="muted toolnote" data-shell-i18n="squareNote">«السعر = الزمن»: مواعيد يصل فيها كوكب لدرجة تساوي سعر القمة/القاع — اجتماع عدة كواكب في توقيت واحد (Cluster) منطقة زمنية قوية للانعكاس.</div>
       </div>
       <label class="chk"><input type="checkbox" id="tSMC"> <span data-i18n="tSMC">الأموال الذكية SMC</span></label>
       <div class="sub toolsettings toolnote muted" data-shell-i18n="smcNote">الأموال الذكية SMC: كسر البنية BOS، تغيّر الطابع CHoCH، كتل الأوامر ومناطق السيولة — قراءة لحركة المؤسسات.</div>
@@ -251,7 +267,12 @@
       <label class="chk"><input type="checkbox" id="tElliott"> <span data-i18n="tElliott">موجات إليوت (ترقيم مساعد)</span></label>
       <div class="sub toolsettings toolnote muted" data-shell-i18n="elliottNote">ترقيم مساعد آلي لموجات إليوت (تقريبي للدراسة، ليس عدًّا مؤكدًا).</div>
       <label class="chk"><input type="checkbox" id="tFib"> <span data-i18n="tFib">فيبوناتشي</span></label>
-      <div class="sub toolsettings toolnote muted" data-shell-i18n="fibNote">مستويات تصحيح فيبوناتشي من آخر موجة رئيسية (38.2% / 50% / 61.8%).</div>
+      <div class="sub toolsettings"><span class="toolnote muted" data-shell-i18n="fibNote">مستويات تصحيح فيبوناتشي من آخر موجة رئيسية (38.2% / 50% / 61.8%).</span>
+        <details class="calcbox"><summary data-i18n="c5Title">حاسبة فيبوناتشي</summary>
+        <label><span data-i18n="lowLabel">القاع</span> <input type="number" id="fibLow" step="any"></label>
+        <label><span data-i18n="highLabel">القمة</span> <input type="number" id="fibHigh" step="any"></label>
+        <button class="btn gold" id="fibBtn" data-i18n="calcBtn2">احسب المستويات</button>
+        <div id="fibOut" class="tbl"></div></details></div>
       <label class="chk"><input type="checkbox" id="tRSI"> <span data-i18n="tRSI">RSI + دايفرجنس</span></label>
       <div class="sub toolsettings toolnote muted" data-shell-i18n="rsiNote">لوحة RSI تحت الشارت + خطوط الدايفرجنس (اختلاف السعر عن الزخم). نفس مؤشر RSI في ƒx — تفعيل واحد يكفي.</div>
       <label class="chk"><input type="checkbox" id="tSignals"> <span data-i18n="tSignals">إشارات الشراء/البيع — Buy/Sell Signals</span></label>
@@ -264,6 +285,16 @@
       </div>
     </aside>
     <div class="chartwrap card">
+      <div class="presetbar scrollfade" role="group" aria-label="إعدادات جاهزة · Presets">
+        <span class="presetlabel" data-i18n="presets">إعدادات جاهزة</span>
+        <button class="presetbtn" data-preset="gann" aria-pressed="false" data-i18n="presetGann">أساسي جان</button>
+        <button class="presetbtn" data-preset="astro" aria-pressed="false" data-i18n="presetAstro">فلكي</button>
+        <button class="presetbtn" data-preset="smc" aria-pressed="false">SMC</button>
+        <span class="presetsep" aria-hidden="true"></span>
+        <button id="replayBtn" class="presetbtn" aria-pressed="false" title="إعادة تشغيل الشموع · Bar replay">⏪ <span data-i18n="replay">إعادة تشغيل</span></button>
+        <button id="shareBtn" class="presetbtn" title="نسخ رابط مشاركة · Copy share link">🔗 <span data-i18n="share">مشاركة</span></button>
+        <button id="themeBtn" class="presetbtn" aria-pressed="false" title="الوضع الفاتح/الداكن · Light/dark theme">☀️ <span data-i18n="themeLight">فاتح</span></button>
+      </div>
       <div class="tvtoolbar">
         <button id="autoBtn" class="autobtn" data-i18n="autoBtn" aria-pressed="false" aria-label="القرار الآلي الموحّد · Unified auto decision">⚡ القرار الآلي الموحّد</button>
         <div class="toolgroup scrollfade" role="toolbar" aria-label="أدوات الشارت · Chart tools">
@@ -281,6 +312,10 @@
           <button id="alertBtn" title="تنبيه عند سعر · Price alert" aria-label="تنبيه عند سعر · Price alert">⏰<span class="btnlabel" data-shell-i18n="lblPriceAlert">تنبيه سعر</span></button>
           <button id="tplBtn" title="قوالب الشارت · Templates" aria-label="قوالب الشارت · Templates">💾<span class="btnlabel" data-shell-i18n="lblTemplates">قوالب</span></button>
           <button id="watchBtn" title="قائمة المراقبة · Watchlist" aria-label="قائمة المراقبة · Watchlist">📋<span class="btnlabel" data-shell-i18n="lblWatch">مراقبة</span></button>
+          <button data-panel="calendar" title="التقويم الفلكي · Astro calendar" aria-label="التقويم الفلكي · Astro calendar">🗓️<span class="btnlabel" data-i18n="panelCalendar">تقويم</span></button>
+          <button data-panel="scanner" title="سكانر الدايفرجنس · Divergence scanner" aria-label="سكانر الدايفرجنس · Divergence scanner">🔍<span class="btnlabel" data-i18n="panelScanner">سكانر</span></button>
+          <button data-panel="brief" title="الموجز اليومي · Daily brief" aria-label="الموجز اليومي · Daily brief">📰<span class="btnlabel" data-i18n="panelBrief">موجز</span></button>
+          <button data-panel="alerts" title="التنبيهات · Alerts" aria-label="التنبيهات · Alerts">🔔<span class="btnlabel" data-i18n="panelAlerts">تنبيهات</span></button>
           <button id="fsBtn" class="fsbtn" title="ملء الشاشة · Fullscreen" aria-label="ملء الشاشة · Fullscreen">⛶<span class="btnlabel" data-shell-i18n="lblFullscreen">ملء الشاشة</span></button>
           <button id="gearBtn" title="إعدادات الشارت · Chart settings" aria-label="إعدادات الشارت · Chart settings">⚙️<span class="btnlabel" data-shell-i18n="lblSettings">إعدادات</span></button>
           <button id="logBtn" data-i18n-title="logScale" aria-pressed="false" aria-label="مقياس لوغاريتمي · Log scale">Log<span class="btnlabel" data-shell-i18n="lblLog">لوغاريتمي</span></button>
@@ -290,6 +325,17 @@
         </div>
         <button id="toolMoreBtn" class="toolmore" aria-haspopup="true" aria-expanded="false" title="المزيد من أدوات الشارت · More chart tools" aria-label="المزيد من أدوات الشارت · More chart tools">⋯<span class="btnlabel" data-shell-i18n="lblMore">المزيد</span></button>
         <div id="toolOverflow" class="tooloverflow" role="toolbar" aria-label="أدوات شارت إضافية · More chart tools" hidden></div>
+      </div>
+      <div id="replayBar" class="replaybar" hidden dir="ltr" role="group" aria-label="إعادة التشغيل · Replay">
+        <button id="rpBack" title="شمعة للخلف · Step back" aria-label="شمعة للخلف · Step back">⏮</button>
+        <button id="rpPlay" title="تشغيل/إيقاف · Play/Pause" aria-label="تشغيل/إيقاف · Play/Pause" aria-pressed="false">▶</button>
+        <button id="rpFwd" title="شمعة للأمام · Step forward" aria-label="شمعة للأمام · Step forward">⏭</button>
+        <select id="rpSpeed" aria-label="سرعة الإعادة · Replay speed">
+          <option value="2000">0.5×</option><option value="1000" selected>1×</option>
+          <option value="500">2×</option><option value="250">4×</option>
+        </select>
+        <span id="rpInfo" class="rpinfo"></span>
+        <button id="rpExit" title="خروج من الإعادة · Exit replay" aria-label="خروج من الإعادة · Exit replay">✕ <span data-i18n="rpExit">خروج</span></button>
       </div>
       <div class="chartrow">
       <div class="drawrail" id="drawTools" dir="ltr" role="toolbar" aria-label="أدوات الرسم · Drawing tools">
@@ -330,6 +376,7 @@
         <div id="tvchart"></div>
         <canvas id="tvOverlay"></canvas>
         <div id="tvLegend"></div>
+        <div id="chartSource" class="chartsource" dir="ltr"></div>
         <button id="fsBigBtn" class="fsbig" title="ملء الشاشة · Fullscreen" aria-label="ملء الشاشة · Fullscreen chart">⛶</button>
         <div id="immersiveBar" class="immersivebar" hidden>
           <button id="immExit" class="immbtn immexit" title="خروج من ملء الشاشة · Exit fullscreen" aria-label="خروج من ملء الشاشة · Exit fullscreen">✕<span class="btnlabel" data-shell-i18n="lblExit">خروج</span></button>
@@ -356,7 +403,7 @@
       </div>
       <div id="chartInfo" class="chartinfo" aria-live="polite"></div>
       <div class="tfbar scrollfade" id="tfBar" role="group" aria-label="الإطار الزمني · Timeframe">
-      <button data-tf="30s">30s</button><button data-tf="1m">1m</button><button data-tf="3m">3m</button><button data-tf="5m">5m</button><button data-tf="15m">15m</button><button data-tf="30m">30m</button><button data-tf="1h">1H</button><button data-tf="4h">4H</button><button data-tf="1d" class="active">1D</button><button data-tf="1w">1W</button>
+      <button data-tf="30s">30s</button><button data-tf="1m">1m</button><button data-tf="3m">3m</button><button data-tf="5m">5m</button><button data-tf="15m">15m</button><button data-tf="30m">30m</button><button data-tf="1h">1H</button><button data-tf="4h">4H</button><button data-tf="1d" class="active">1D</button><button data-tf="1w">1W</button><button data-tf="1M">1M</button>
     </div>
       <div id="autoPanel" class="autopanel" hidden></div>
       <div class="hint" data-i18n="chartHint">اسحب للتمرير • عجلة الفأرة/إصبعان للتقريب</div>
@@ -364,8 +411,11 @@
   </div>
 </section>
 
-<!-- ============ CALENDAR TAB ============ -->
-<section id="tab-calendar" class="tabpage">
+<aside id="sidePanel" class="sidepanel" hidden aria-label="لوحة جانبية · Side panel">
+  <div class="sidehead"><b id="sideTitle"></b><button id="sideClose" aria-label="إغلاق اللوحة · Close panel">✕</button></div>
+  <div class="sidebody">
+<!-- ============ CALENDAR PANEL ============ -->
+<section id="tab-calendar" class="sidepage">
   <div class="card">
     <h3 data-i18n="posNow">مواقع الكواكب الآن (جيوسنترية)</h3>
     <div id="positionsNow" class="tbl"></div>
@@ -374,73 +424,57 @@
     <h3 data-i18n="calTitle">التقويم الفلكي — الأحداث القادمة</h3>
     <label><span data-i18n="orbLabel">الأورب الأقصى للزوايا (درجة)</span> <input type="number" id="orbInput" value="1.5" step="0.1" min="0.1" max="6" style="width:70px"></label>
     <button id="calBtn" class="btn gold" data-i18n="calBtn">حساب 60 يومًا قادمة</button>
+    <div class="filterrow">
+      <label><span data-i18n="calFilterPlanet">الكوكب</span> <select id="calPlanetFilter"><option value="" data-i18n="allOpt">الكل</option></select></label>
+      <label><span data-i18n="calFilterType">نوع الحدث</span> <select id="calTypeFilter">
+        <option value="" data-i18n="allOpt">الكل</option>
+        <option value="aspect" data-i18n="evAspect">زاوية دقيقة</option>
+        <option value="station" data-i18n="evStation">وقفة/تغيّر حركة</option>
+        <option value="moon" data-i18n="calMoonOpt">أطوار القمر</option>
+        <option value="eclipse" data-i18n="calEclipseOpt">كسوف/خسوف</option>
+      </select></label>
+      <button id="calIcsBtn" class="btn" data-i18n="calIcs">تصدير .ics</button>
+    </div>
+    <p class="muted" data-i18n="calJumpHint">اضغط أي حدث للانتقال بالشارت إلى تاريخه.</p>
     <div id="calOut" class="tbl"></div>
   </div>
 </section>
 
 <!-- ============ SCANNER TAB ============ -->
-<section id="tab-scanner" class="tabpage">
+<section id="tab-scanner" class="sidepage">
   <div class="card">
     <h3 data-i18n="scanTitle">سكانر الدايفرجنس (RSI) + لمسات الخطوط الكوكبية</h3>
     <p class="muted" data-i18n="scanDesc">يفحص أسواق العملات الرقمية الحقيقية (Binance) ويبحث عن دايفرجنس صاعد/هابط حديث، وعن شموع لامست خط الكوكب المختار.</p>
     <label><span data-i18n="planet">الكوكب</span> <select id="scanPlanet"></select></label>
+    <div class="toolsettings">
+      <label class="setlab"><span data-i18n="scanTf">الإطار</span><select id="scanTf">
+        <option value="15m">15m</option><option value="1h">1H</option><option value="4h">4H</option>
+        <option value="1d" selected>1D</option><option value="1w">1W</option><option value="1M">1M</option></select></label>
+      <label class="setlab"><span data-i18n="scanDivType">نوع الدايفرجنس</span><select id="scanDivType">
+        <option value="macd" selected>MACD</option><option value="rsi">RSI</option><option value="both">MACD+RSI</option></select></label>
+      <label class="setlab"><span data-i18n="scanDirFilter">الاتجاه</span><select id="scanDirFilter">
+        <option value="" data-i18n="allOpt">الكل</option>
+        <option value="bull" data-i18n="bullDiv">دايفرجنس صاعد</option>
+        <option value="bear" data-i18n="bearDiv">دايفرجنس هابط</option>
+        <option value="none" data-i18n="noDiv">لا دايفرجنس حديث</option></select></label>
+      <label class="setlab"><span data-i18n="scanSort">الترتيب</span><select id="scanSort">
+        <option value="strength" data-i18n="scanSortStrength">الأقوى أولًا</option>
+        <option value="date" data-i18n="scanSortDate">الأحدث أولًا</option></select></label>
+      <label class="setlab"><span data-i18n="scanMaxDist">أقصى بعد عن خط GPL %</span><input type="number" id="scanMaxDist" step="any" min="0" placeholder="∞" style="width:80px"></label>
+      <label class="setlab"><span data-i18n="scanLookback">نافذة الحداثة (شمعة)</span><input type="number" id="scanLookback" step="1" min="1" value="12" style="width:80px"></label>
+    </div>
     <button id="scanBtn" class="btn gold" data-i18n="scanBtn">ابدأ الفحص</button>
+    <p class="muted" data-i18n="scanClickHint">اضغط أي نتيجة لفتح السوق والإطار على الشارت.</p>
     <div id="scanOut" class="tbl"></div>
   </div>
 </section>
 
-<!-- ============ CALC TAB ============ -->
-<section id="tab-calc" class="tabpage">
-  <div class="grid2">
-    <div class="card">
-      <h3 data-i18n="c1Title">1) حاسبة مربع التسعة</h3>
-      <label><span data-i18n="pivotPrice">السعر المحوري</span> <input type="number" id="so9Price" step="any" placeholder="95000"></label>
-      <button class="btn gold" id="so9Btn" data-i18n="calcBtn">احسب المستويات</button>
-      <div id="so9Out" class="tbl"></div>
-    </div>
-    <div class="card">
-      <h3 data-i18n="c2Title">2) محوّل السعر ↔ درجة فلكية</h3>
-      <label><span data-i18n="price">السعر</span> <input type="number" id="p2dPrice" step="any"></label>
-      <label><span data-i18n="scaleLabel">المقياس (سعر لكل 360°)</span> <input type="number" id="p2dScale" step="any" value="360"></label>
-      <button class="btn gold" id="p2dBtn" data-i18n="convertBtn">حوّل</button>
-      <div id="p2dOut"></div>
-    </div>
-    <div class="card">
-      <h3 data-i18n="c3Title">3) حاسبة مروحة جان (الميل والزوايا)</h3>
-      <label><span data-i18n="startPrice">سعر البداية</span> <input type="number" id="fanP1" step="any"></label>
-      <label><span data-i18n="fanUnitLabel">وحدات السعر لكل شمعة (1×1)</span> <input type="number" id="fanUnit" step="any"></label>
-      <button class="btn gold" id="fanBtn" data-i18n="fanBtn">احسب خطوط المروحة</button>
-      <div id="fanOut" class="tbl"></div>
-    </div>
-    <div class="card">
-      <h3 data-i18n="c4Title">4) حاسبة الدورات الزمنية</h3>
-      <label><span data-i18n="planet">الكوكب</span> <select id="cycPlanet"></select></label>
-      <label><span data-i18n="targetDeg">الدرجة المستهدفة (0–360)</span> <input type="number" id="cycDeg" step="any" min="0" max="360"></label>
-      <button class="btn gold" id="cycBtn" data-i18n="cycBtn">ابحث عن المواعيد القادمة</button>
-      <div id="cycOut" class="tbl"></div>
-    </div>
-    <div class="card">
-      <h3 data-i18n="c5Title">5) حاسبة فيبوناتشي</h3>
-      <label><span data-i18n="lowLabel">القاع</span> <input type="number" id="fibLow" step="any"></label>
-      <label><span data-i18n="highLabel">القمة</span> <input type="number" id="fibHigh" step="any"></label>
-      <button class="btn gold" id="fibBtn" data-i18n="calcBtn2">احسب المستويات</button>
-      <div id="fibOut" class="tbl"></div>
-    </div>
-    <div class="card">
-      <h3 data-i18n="btTitle">تربيع السعر والزمن — اختبار راجع</h3>
-      <label><span data-i18n="btPivotLabel">اختر قمة/قاعًا من الشارت المحمّل</span>
-        <select id="btPivot"></select></label>
-      <button class="btn gold" id="btBtn" data-i18n="btBtn">شغّل الاختبار الراجع</button>
-      <div id="btOut"></div>
-    </div>
-  </div>
-</section>
 
 <!-- ============ BRIEF TAB ============ -->
-<section id="tab-brief" class="tabpage">
+<section id="tab-brief" class="sidepage">
   <div class="card">
     <h3 data-i18n="briefTitle">الموجز اليومي الذكي</h3>
-    <p class="muted" data-i18n="briefDesc">يُولَّد محليًا من: مواقع الكواكب اليوم، الزوايا الدقيقة، أطوار القمر، التراجعات، وحالة السوق المحدد في تبويب الشارت. تعليمي فقط.</p>
+    <p class="muted" data-i18n="briefDesc">يُولَّد محليًا من: مواقع الكواكب اليوم، الزوايا الدقيقة، أطوار القمر، التراجعات، وحالة السوق المحدد على الشارت. تعليمي فقط.</p>
     <button id="briefBtn" class="btn gold" data-i18n="briefBtn">ولّد موجز اليوم</button>
     <button id="briefCopy" class="btn" data-i18n="briefCopy">نسخ الموجز</button>
     <pre id="briefOut" class="brief"></pre>
@@ -448,10 +482,11 @@
 </section>
 
 <!-- ============ ALERTS TAB ============ -->
-<section id="tab-alerts" class="tabpage">
+<section id="tab-alerts" class="sidepage">
   <div class="card">
     <h3 data-i18n="alertsTitle">تنبيهات داخل التطبيق</h3>
-    <p class="muted" data-i18n="alertsDesc">تعمل أثناء بقاء التطبيق مفتوحًا (تنبيهات تيليجرام تحتاج سيرفرًا مدفوعًا — خارج هذه النسخة المجانية). تُفحص الشروط كل دقيقة.</p>
+    <p class="muted" data-i18n="alertsDesc">تعمل داخل التطبيق أثناء بقائه مفتوحًا فقط — إن أغلقته لن تصلك تنبيهات. تُفحص الشروط كل دقيقة.</p>
+    <p class="muted" id="tgAlertNote" data-i18n="tgAlerts">تنبيهات تيليجرام (سيرفر): غير متاح حاليًا.</p>
     <label><span data-i18n="alertType">النوع</span>
       <select id="alertType">
         <option value="aspect" data-i18n="atAspect">زاوية فلكية دقيقة اليوم</option>
@@ -465,6 +500,8 @@
     <div id="alertLog" class="tbl"></div>
   </div>
 </section>
+  </div>
+</aside>
 
 <div id="helpDialog" class="tvdialog helpdialog" hidden><div class="tvdialog-box" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
   <div class="tvdialog-head"><b id="helpTitle" data-shell-i18n="helpTitle">❓ مساعدة سريعة</b><button id="helpClose" aria-label="إغلاق المساعدة · Close help">✕</button></div>
@@ -478,7 +515,7 @@
     <h4 data-shell-i18n="help4t">⛶ ملء الشاشة</h4>
     <p data-shell-i18n="help4b">زر ⛶ أسفل الشارت (أو في الشريط العلوي) يكبّر الشارت على الشاشة كلها مع بقاء أدوات الرسم والقرار والإطار الزمني. الخروج بزر ✕ خروج أعلى الشارت.</p>
     <h4 data-shell-i18n="help5t">🔔 التنبيهات والتثبيت</h4>
-    <p data-shell-i18n="help5b">تنبيه عند سعر من زر ⏰ فوق الشارت، وتنبيهات الزوايا الفلكية والتراجعات وأطوار القمر من تبويب «التنبيهات» — تعمل أثناء بقاء التطبيق مفتوحًا. لتثبيت التطبيق على هاتفك: زر «تثبيت التطبيق» إن ظهر، أو من قائمة المتصفح «إضافة إلى الشاشة الرئيسية».</p>
+    <p data-shell-i18n="help5b">تنبيه عند سعر من زر ⏰ فوق الشارت، وتنبيهات الزوايا الفلكية والتراجعات وأطوار القمر من زر 🔔 في شريط الشارت — تعمل داخل التطبيق أثناء بقائه مفتوحًا فقط؛ تنبيهات تيليجرام غير متاحة حاليًا. لتثبيت التطبيق على هاتفك: زر «تثبيت التطبيق» إن ظهر، أو من قائمة المتصفح «إضافة إلى الشاشة الرئيسية».</p>
     <p class="helpdisc" data-shell-i18n="helpDisc">⚠️ منصة تعليمية لدراسة أساليب وليام جان — ليست نصيحة استثمارية ولا تتضمن أي وعود بالأرباح. التداول ينطوي على مخاطر.</p>
   </div>
 </div></div>
@@ -493,17 +530,17 @@
   <p class="sigfoot" data-i18n="sigDisclaimer">⚠️ علامات الشراء/البيع على الشارت إشارات تعليمية ناتجة عن التقاء الأدوات (SMC + دايفرجنس RSI + المستويات الكوكبية) لدراسة الأساليب تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.</p>
 </footer>
 
-<script src="lightweight-charts.js?v=16"></script>
-<script src="astro.js?v=16"></script>
-<script src="drawtools.js?v=16"></script>
-<script src="chart.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="lightweight-charts.js?v=17"></script>
+<script src="astro.js?v=17"></script>
+<script src="drawtools.js?v=17"></script>
+<script src="chart.js?v=17"></script>
+<script src="app.js?v=17"></script>
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').then(reg => { try { reg.update(); } catch (e) {} }).catch(()=>{});
   // When a NEW service worker takes control (new version deployed), reload
   // once so the phone never keeps running the old design/code.
-  const APP_VERSION = '16'; // keep in sync with ?v= assets + sw.js VERSION
+  const APP_VERSION = '17'; // keep in sync with ?v= assets + sw.js VERSION
   let swReloaded = false;
   try { swReloaded = sessionStorage.getItem('gannSwReload') === APP_VERSION; } catch (e) {}
   navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -532,7 +569,7 @@ const SHELL_EN = {
   help4t:'⛶ Fullscreen',
   help4b:'The ⛶ button under the chart (or in the top toolbar) fills the screen with the chart while keeping drawing tools, the decision and the timeframe bar. Exit with ✕ at the top of the chart.',
   help5t:'🔔 Alerts & installing',
-  help5b:'Price alerts: the ⏰ button above the chart. Astro-aspect, retrograde and moon-phase alerts: the “Alerts” tab — they work while the app stays open. To install on your phone use the “Install app” button if shown, or your browser menu → “Add to Home Screen”.',
+  help5b:'Price alerts: the ⏰ button above the chart. Astro-aspect, retrograde and moon-phase alerts: the 🔔 button in the chart toolbar — in-app only while the app stays open; Telegram server alerts are not available currently. To install on your phone use the “Install app” button if shown, or your browser menu → “Add to Home Screen”.',
   helpDisc:'⚠️ An educational platform for studying W.D. Gann methods — not financial advice, no profit promises. Trading involves risk.',
   ogMetals:'Metals & Energy', ogIdx:'Indices', ogFx:'Forex', ogStocks:'Stocks',
   optGold:'🥇 Gold XAU/USD', optSilver:'🥈 Silver XAG/USD', optWti:'WTI Oil', optBrent:'Brent Oil',

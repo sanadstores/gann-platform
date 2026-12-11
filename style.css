@@ -726,3 +726,91 @@ body.chart-immersive .drawprompt,.chartwrap:fullscreen .drawprompt{
 .railfly-grid button::after{font-size:9.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .railfly-grid button:active{transform:scale(.96)}
 .drawrail button:active{transform:scale(.95)}
+
+/* ============================================================
+   v17 Lane C: chart-first layout, presets, replay, side drawer,
+   light theme, permanent desktop watchlist.
+   ============================================================ */
+/* chart always LTR even in Arabic UI */
+#tvwrap,.chartrow,.drawrail,.tfbar,.replaybar{direction:ltr}
+.presetbar{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:6px 8px;
+  background:var(--panel2);border-bottom:1px solid var(--line)}
+.presetlabel{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}
+.presetbtn{background:var(--panel3);color:var(--text);border:1px solid var(--line2);
+  border-radius:20px;padding:7px 14px;font-size:13px;font-weight:700;min-height:44px;
+  cursor:pointer;font-family:inherit;white-space:nowrap;transition:background .12s,color .12s}
+.presetbtn:hover{color:var(--bright)}
+.presetbtn.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.presetsep{width:1px;height:22px;background:var(--line2);flex-shrink:0}
+.replaybar{display:flex;align-items:center;gap:6px;padding:6px 8px;
+  background:rgba(201,162,75,.12);border-bottom:1px solid var(--gold)}
+.replaybar[hidden]{display:none}
+.replaybar button{background:var(--panel3);color:var(--bright);border:1px solid var(--line2);
+  border-radius:6px;min-width:44px;min-height:44px;padding:6px 10px;cursor:pointer;font-family:inherit;font-size:14px}
+.replaybar button.active{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+.replaybar select{min-height:44px}
+.rpinfo{font-size:12.5px;color:var(--gold2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chartsource{position:absolute;top:6px;inset-inline-end:52px;z-index:5;pointer-events:none;
+  font-size:11px;font-weight:700;color:var(--muted);background:color-mix(in srgb,var(--panel) 78%,transparent);
+  border:1px solid var(--line);border-radius:12px;padding:2px 9px;white-space:nowrap}
+.chartsource:empty{display:none}
+/* calculators inside tool settings */
+.calcbox{border:1px dashed var(--line2);border-radius:8px;padding:6px 10px;background:var(--panel)}
+.calcbox summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--blue2);
+  min-height:44px;display:flex;align-items:center}
+.calcbox label{display:flex;flex-direction:column;gap:4px;margin:6px 0;font-size:12px}
+.calcbox input,.calcbox select{width:100%;max-width:none}
+.calcbox .btn{width:100%}
+/* side drawer (calendar / scanner / brief / alerts) */
+.sidepanel{position:fixed;top:0;bottom:0;inset-inline-end:0;z-index:150;
+  width:min(440px,96vw);background:var(--panel);border-inline-start:1px solid var(--line2);
+  box-shadow:var(--shadow-pop);display:flex;flex-direction:column;
+  animation:sideIn .22s var(--ease-out)}
+.sidepanel[hidden]{display:none}
+@keyframes sideIn{from{transform:translateX(24px);opacity:.4}to{transform:none;opacity:1}}
+html[dir="rtl"] .sidepanel{animation-name:sideInR}
+@keyframes sideInR{from{transform:translateX(-24px);opacity:.4}to{transform:none;opacity:1}}
+.sidehead{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel2)}
+.sidehead b{color:var(--bright);font-size:15px}
+.sidehead button{background:var(--panel3);color:var(--text);border:1px solid var(--line2);
+  border-radius:6px;min-width:44px;min-height:44px;cursor:pointer;font-size:15px}
+.sidebody{overflow-y:auto;overscroll-behavior:contain;padding:10px}
+.sidepage{display:none}
+.sidepage.active{display:block;animation:fadeSlide .2s var(--ease)}
+.sidepage .card{margin-bottom:10px}
+.sidepage .card>label{margin:0 0 10px;vertical-align:top}
+.filterrow{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:10px 0}
+.filterrow label{flex:1 1 120px}
+.filterrow select{width:100%;max-width:none}
+tr.clickrow{cursor:pointer}
+tr.clickrow:hover td,tr.clickrow:focus td{background:var(--blue-tint)}
+/* search favorites */
+.marketresult-row{display:flex;align-items:stretch;gap:2px}
+.marketresult-row .marketresult{flex:1}
+.favstar{background:transparent;border:none;cursor:pointer;font-size:17px;
+  min-width:44px;min-height:48px;color:var(--muted);border-radius:6px}
+.favstar.on{color:var(--gold2)}
+.favstar:hover{background:var(--panel3)}
+/* permanent watchlist on desktop, drawer on phone */
+@media(min-width:1100px){
+  .watchpanel{display:block!important}
+  #watchClose{display:none}
+}
+body.chart-immersive .sidepanel,.chartwrap:fullscreen .sidepanel{display:none!important}
+body.chart-immersive .presetbar,.chartwrap:fullscreen .presetbar{display:none!important}
+/* ---------- light theme ---------- */
+html[data-theme="light"]{color-scheme:light;
+  --bg:#f4f6fb;--panel:#ffffff;--panel2:#eef1f7;--panel3:#e2e7f0;
+  --line:#d8dee9;--line2:#c3ccd9;--text:#2a3040;--bright:#10141f;--muted:#5b6474;
+  --blue:#2962ff;--blue2:#1e53e5;--blue-tint:rgba(41,98,255,.12);
+  --gold:#9a7a24;--gold2:#7d611a;--green:#0e7d6f;--red:#d63a37;
+  --shadow-card:0 1px 2px rgba(16,24,40,.08),0 4px 16px rgba(16,24,40,.06);
+  --shadow-pop:0 18px 50px rgba(16,24,40,.22)}
+html[data-theme="light"] .card{background:linear-gradient(180deg,#fbfcfe,var(--panel) 120px)}
+html[data-theme="light"] .btn:hover{background:var(--panel3)}
+html[data-theme="light"] .disclaimer{background:rgba(201,162,75,.16);color:#6d5510}
+html[data-theme="light"] .badge.stooq{color:#6d5510}
+html[data-theme="light"] .marketresult{border-bottom-color:rgba(16,24,40,.06)}
+html[data-theme="light"] .replaybar{background:rgba(201,162,75,.18)}
+html[data-theme="light"] .rpinfo{color:#6d5510}

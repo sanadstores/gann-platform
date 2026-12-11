@@ -132,11 +132,17 @@
     macd:   { fast: 12, slow: 26, signal: 9, color: '#4da3ff', width: 1.5 },
   };
   let indCfg = JSON.parse(JSON.stringify(IND_DEF));
+  /* v17 legend eye: visibility is separate from on/off + config — hiding
+     an indicator keeps its settings and legend row (dimmed) so it can be
+     shown again. Persisted as __vis inside gannIndCfg. */
+  let indVisible = {};
   try {
     const saved = JSON.parse(localStorage.getItem('gannIndCfg') || '{}');
     for (const k in saved) if (indCfg[k]) Object.assign(indCfg[k], saved[k]);
     if (saved.__on) for (const k in saved.__on) if (k in ind) ind[k] = !!saved.__on[k];
+    if (saved.__vis) for (const k in saved.__vis) if (k in ind) indVisible[k] = saved.__vis[k] !== false;
   } catch (e) {}
+  function indShown(name) { return !!ind[name] && indVisible[name] !== false; }
   // v13: EMA9/SMA50 and EMA50/BB shared default colours, so legend lines
   // were indistinguishable. Migrate only the old DEFAULT values.
   if (indCfg.sma50.color === '#e8eaf2') indCfg.sma50.color = '#26c6da';
@@ -160,6 +166,7 @@
   function saveIndCfg() {
     try {
       const out = JSON.parse(JSON.stringify(indCfg)); out.__on = Object.assign({}, ind);
+      out.__vis = Object.assign({}, indVisible);
       localStorage.setItem('gannIndCfg', JSON.stringify(out));
     } catch (e) {}
   }
@@ -167,6 +174,15 @@
   let painter = null;          // app overlay painter(ctx, helpers)
   let opts = {};
   let needOlderArmed = true;
+  let needOlderBusy = false, needOlderNextAt = 0;
+  /* v17 replay: self-contained — app calls setReplayCandles(all, index)
+     (or setReplayMode(true, index) then setReplayIndex(i) per step) and
+     drives play/pause/speed itself. Chart slices internally; indicators
+     recompute on the slice, drawings stay time/price anchored. Live
+     ticks are ignored while replay is on; an external setCandles()
+     exits replay (app took the data back / new market). */
+  let replay = { on: false, all: null, index: -1 };
+  let replayApplying = false;
   let tfMs = 86400000;
 
   /* ---------- drawings state ---------- */
@@ -185,6 +201,41 @@
     if (typeof TOOL_DEFS[id].points === 'number') TOOL_POINTS[id] = TOOL_DEFS[id].points;
   }
   function toolDef(id) { return TOOL_DEFS[id] || null; }
+  /* v17 SVG chrome icons (rail/flyout/legend/selbar/context menu) —
+     currentColor stroke glyphs, no emoji. Drawing-tool glyphs come from
+     drawtools.js (DT.iconSvg, one per tool id); these are chart chrome. */
+  const CHROME_SVG = {
+    cursor: '<path d="M6 3l13 9-7 1.5L9 20Z"/>',
+    eraser: '<path d="M5 15 14 5l5 5-7 7H7l-2-2Z"/><path d="M4 21h16"/>',
+    magnet: '<path d="M6 4v8a6 6 0 0 0 12 0V4"/><path d="M6 4h4v5H6zM14 4h4v5h-4z"/>',
+    lock: '<rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    unlock: '<rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 7.8-1.3"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
+    eyeOff: '<path d="M4 4l16 16"/><path d="M9.9 6.2A9.6 9.6 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3.3 3.7M6 8A16.6 16.6 0 0 0 2.5 12S6 18 12 18c1.2 0 2.3-.3 3.3-.7"/>',
+    gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>',
+    trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+    undo: '<path d="M8 6 4 10l4 4"/><path d="M4 10h9a6 6 0 0 1 0 12h-3"/>',
+    redo: '<path d="m16 6 4 4-4 4"/><path d="M20 10h-9a6 6 0 0 0 0 12h3"/>',
+    more: '<circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
+    dup: '<rect x="8" y="8" width="12" height="12"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+    close: '<path d="M6 6l12 12M18 6 6 18"/>',
+    bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>',
+    copy: '<rect x="8" y="8" width="12" height="12"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+  };
+  function svgIcon(name, size) {
+    const inner = CHROME_SVG[name];
+    if (!inner) return (DT && DT.iconSvg) ? DT.iconSvg(name, size) : '';
+    const sz = size || 20;
+    return '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz +
+      '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" ' +
+      'stroke-linejoin="round" aria-hidden="true" focusable="false">' + inner + '</svg>';
+  }
+  function toolSvg(id, size) {
+    if (CHROME_SVG[id]) return svgIcon(id, size);
+    if (DT && DT.iconSvg) return DT.iconSvg(id, size);
+    return svgIcon('cursor', size);
+  }
   function toolPoints(id) { const d = toolDef(id); return d ? d.points : (TOOL_POINTS[id] || 2); }
   function isFreeTool(id) { return toolPoints(id) === 'free'; }
   function isMultiTool(id) { return toolPoints(id) === 'multi'; }
@@ -438,7 +489,7 @@
       return;
     }
     lastIndCalc = now;
-    const key = JSON.stringify(ind) + '|' + JSON.stringify(indCfg);
+    const key = JSON.stringify(ind) + '|' + JSON.stringify(indCfg) + '|' + JSON.stringify(indVisible);
     const lastT = candles[candles.length - 1].t;
     const incremental = !force && key === indStateKey &&
       (candles.length === indStateLen || candles.length === indStateLen + 1) &&
@@ -455,10 +506,11 @@
     ];
     for (const [name, calc] of defs) {
       if (ind[name]) {
+        const arr = calc();
+        indValues[name] = arr; // legend value survives eye-hide
+        if (!indShown(name)) { dropSeries(name); continue; }
         const existed = !!indSeries[name];
         const s = ensureLine(name, { color: indCfg[name].color, lineWidth: indCfg[name].width });
-        const arr = calc();
-        indValues[name] = arr;
         if (incremental && existed) { try { s.update(lastPoint(arr)); } catch (e) { s.setData(toLineData(arr)); } }
         else s.setData(toLineData(arr));
       } else { dropSeries(name); delete indValues[name]; }
@@ -477,12 +529,14 @@
           up[i] = mid[i] + mult * sd; dn[i] = mid[i] - mult * sd;
         }
       }
-      if (!indSeries.bb) indSeries.bb = [
+      if (indShown('bb') && !indSeries.bb) indSeries.bb = [
         chart.addLineSeries({ priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }),
         chart.addLineSeries({ lineStyle: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }),
         chart.addLineSeries({ priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }),
       ];
       indValues.bb = { up: up, mid: mid, dn: dn };
+      if (!indShown('bb')) { dropSeries('bb'); }
+      else {
       const bc = indCfg.bb.color, bk = bc + '|' + indCfg.bb.width;
       if (indSeries.bb[0]._optKey !== bk) {
         indSeries.bb[0]._optKey = bk;
@@ -497,8 +551,9 @@
       } else {
         indSeries.bb[0].setData(toLineData(up)); indSeries.bb[1].setData(toLineData(mid)); indSeries.bb[2].setData(toLineData(dn));
       }
+      }
     } else { dropSeries('bb'); delete indValues.bb; }
-    if (volSeries && volSeries._vis !== !!ind.volume) { volSeries._vis = !!ind.volume; volSeries.applyOptions({ visible: !!ind.volume }); }
+    if (volSeries && volSeries._vis !== indShown('volume')) { volSeries._vis = indShown('volume'); volSeries.applyOptions({ visible: indShown('volume') }); }
     if (force && volSeries) volSeries.setData(volData()); // volume opacity cfg
     indStateKey = key; indStateLen = candles.length; indStateTime = lastT;
     refreshPanes(incremental);
@@ -535,8 +590,8 @@
     // Cached pane boxes; style written only when it actually changes.
     if (!rsiBoxEl) rsiBoxEl = document.getElementById('rsipane');
     if (!macdBoxEl) macdBoxEl = document.getElementById('macdpane');
-    const rd = (ind.rsi && candles.length) ? 'block' : 'none';
-    const md = (ind.macd && candles.length) ? 'block' : 'none';
+    const rd = (indShown('rsi') && candles.length) ? 'block' : 'none';
+    const md = (indShown('macd') && candles.length) ? 'block' : 'none';
     if (rsiBoxEl && rsiBoxEl.style.display !== rd) rsiBoxEl.style.display = rd;
     if (macdBoxEl && macdBoxEl.style.display !== md) macdBoxEl.style.display = md;
     const paneCount = (rd === 'block' ? 1 : 0) + (md === 'block' ? 1 : 0);
@@ -550,7 +605,14 @@
     if (rsiBoxEl && rsiBoxEl.style.height !== paneHeight('rsi') + 'px') rsiBoxEl.style.height = paneHeight('rsi') + 'px';
     if (macdBoxEl && macdBoxEl.style.height !== paneHeight('macd') + 'px') macdBoxEl.style.height = paneHeight('macd') + 'px';
     ensurePaneChrome();
-    if (ind.rsi && candles.length) {
+    if (ind.rsi && candles.length && !indShown('rsi')) {
+      lastRsiArr = rsiArr(candles, indCfg.rsi.period); indValues.rsi = lastRsiArr;
+    }
+    if (ind.macd && candles.length && !indShown('macd')) {
+      const mh = macdArr(candles.map(c => c.c), indCfg.macd.fast, indCfg.macd.slow, indCfg.macd.signal);
+      lastMacdArr = mh.macd; indValues.macd = mh;
+    }
+    if (indShown('rsi') && candles.length) {
       if (!rsiChart) {
         rsiChart = makePane('rsipane', paneHeight('rsi'));
         if (rsiChart) {
@@ -571,7 +633,7 @@
         else { rsiSeries.setData(toLineData(lastRsiArr)); resizePanes(); syncPane(rsiChart); }
       }
     }
-    if (ind.macd && candles.length) {
+    if (indShown('macd') && candles.length) {
       if (!macdChart) {
         macdChart = makePane('macdpane', paneHeight('macd'));
         if (macdChart) {
@@ -1223,7 +1285,20 @@
     };
     const chip = (name, label, text) => {
       const col = (indCfg[name] && indCfg[name].color) || '#d1d4dc';
-      parts.push('<span class="lg-ind" style="color:' + col + '">' + label + ' ' + text + '</span>');
+      const shown = indVisible[name] !== false;
+      const btn = 'pointer-events:auto;background:none;border:0;color:#aeb6c6;cursor:pointer;' +
+        'padding:1px 2px;line-height:1;vertical-align:-3px;border-radius:3px';
+      parts.push('<span class="lg-ind" data-ind-row="' + name + '" style="color:' + col +
+        ';display:inline-flex;align-items:center;gap:2px">' +
+        '<span style="' + (shown ? '' : 'opacity:.45;text-decoration:line-through') + '">' +
+        label + ' ' + text + '</span>' +
+        '<button type="button" data-ind-act="eye" data-ind="' + name + '" style="' + btn +
+        '" title="' + (shown ? 'إخفاء المؤشر' : 'إظهار المؤشر') + ' / ' + (shown ? 'Hide' : 'Show') +
+        '" aria-label="' + (shown ? 'إخفاء ' : 'إظهار ') + label + '" aria-pressed="' + shown + '">' +
+        svgIcon(shown ? 'eye' : 'eyeOff', 14) + '</button>' +
+        '<button type="button" data-ind-act="gear" data-ind="' + name + '" style="' + btn +
+        '" title="إعدادات المؤشر / Indicator settings" aria-label="إعدادات ' + label + '">' +
+        svgIcon('gear', 14) + '</button></span>');
     };
     for (const name of ['ema9', 'ema20', 'ema50', 'ema200', 'sma20', 'sma50']) {
       if (ind[name]) chip(name, name.toUpperCase().replace(/(\d+)$/, ' $1') +
@@ -1236,6 +1311,8 @@
         val(b.up) + ' / ' + val(b.mid) + ' / ' + val(b.dn));
     }
     if (ind.vwap) chip('vwap', 'VWAP', val(indValues.vwap));
+    if (ind.volume) chip('volume', 'VOL',
+      candles[idx] && candles[idx].v ? Number(candles[idx].v).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '—');
     if (ind.rsi) {
       const v = indValues.rsi ? indValues.rsi[idx] : null;
       chip('rsi', 'RSI ' + indCfg.rsi.period,
@@ -1245,11 +1322,12 @@
       const m = indValues.macd || {};
       chip('macd', 'MACD', val(m.macd) + ' / ' + val(m.signal));
     }
-    return parts.length ? '<br>' + parts.join(' ') : '';
+    return parts.length ? '<br>' + parts.join('<br>') : '';
   }
   let lastLegendKey = null;
   function updateLegend(c, idx) {
     if (!legendEl) return;
+    ensureLegendChrome();
     if (!c) { lastLegendKey = null; if (lastLegendHtml !== '') { lastLegendHtml = ''; legendEl.innerHTML = ''; } return; }
     if (idx == null || idx < 0 || idx >= candles.length) {
       idx = candles.length - 1;
@@ -1288,6 +1366,81 @@
       (measureText ? '<br><span class="lg-measure">' + measureText + '</span>' : '');
     // Crosshair/tick storms re-ask for the same legend; write DOM once.
     if (html !== lastLegendHtml) { lastLegendHtml = html; legendEl.innerHTML = html; }
+  }
+
+  /* ---------- legend eye/gear (v17) ---------- */
+  function setIndicatorVisible(name, on) {
+    if (!(name in ind)) return false;
+    indVisible[name] = !!on;
+    saveIndCfg();
+    lastLegendKey = null;
+    refreshIndicators(true);
+    updateLegend(candles[candles.length - 1]);
+    if (opts.onIndicatorVisibility) { try { opts.onIndicatorVisibility(name, !!on); } catch (e) {} }
+    return indVisible[name];
+  }
+  function getIndicatorVisible(name) {
+    return (name in ind) ? indVisible[name] !== false : false;
+  }
+  let indDlg = null;
+  /* Gear fallback when the app provides no onIndicatorSettings: a small
+     self-contained dialog over the same indCfg the series read
+     (period/color/width/mult/opacity/fast/slow/signal as applicable). */
+  function openIndicatorSettings(name) {
+    if (opts.onIndicatorSettings) { try { opts.onIndicatorSettings(name); return true; } catch (e) {} }
+    const wrap = document.getElementById('tvwrap'); if (!wrap || !indCfg[name]) return false;
+    if (indDlg) indDlg.remove();
+    const c = indCfg[name];
+    indDlg = document.createElement('div');
+    indDlg.className = 'drawsettings indsettings'; indDlg.dir = 'rtl';
+    indDlg.setAttribute('role', 'dialog');
+    indDlg.setAttribute('aria-label', 'إعدادات المؤشر ' + name);
+    const num = (k, label, step) => c[k] != null
+      ? '<label>' + label + ' <input type="number" step="' + (step || 1) + '" data-ic="' + k + '" value="' + c[k] + '"></label>' : '';
+    indDlg.innerHTML =
+      '<div class="ds-head"><b>' + name.toUpperCase() + '</b>' +
+      '<button type="button" data-ic-close aria-label="إغلاق">' + svgIcon('close', 14) + '</button></div>' +
+      num('period', 'الفترة') + num('fast', 'سريع') + num('slow', 'بطيء') + num('signal', 'إشارة') +
+      num('mult', 'المضاعف', 0.1) + num('width', 'السمك', 0.5) + num('opacity', 'الشفافية', 0.05) +
+      (c.color ? '<label>اللون <input type="color" data-ic="color" value="' + c.color + '"></label>' : '');
+    indDlg.addEventListener('pointerdown', e => e.stopPropagation());
+    indDlg.addEventListener('input', e => {
+      const k = e.target.getAttribute('data-ic'); if (!k) return;
+      const patch = {};
+      patch[k] = k === 'color' ? e.target.value : parseFloat(e.target.value);
+      if (k !== 'color' && !isFinite(patch[k])) return;
+      // Same clamping as the public setIndCfg.
+      if (['period', 'fast', 'slow', 'signal'].includes(k)) patch[k] = Math.max(1, Math.min(1000, Math.round(patch[k]) || 14));
+      if (k === 'mult') patch[k] = Math.max(0.1, Math.min(10, patch[k] || 2));
+      if (k === 'width') patch[k] = Math.max(0.5, Math.min(4, patch[k] || 1));
+      if (k === 'opacity') patch[k] = Math.max(0, Math.min(1, patch[k]));
+      Object.assign(indCfg[name], patch);
+      saveIndCfg(); lastLegendKey = null; refreshIndicators(true);
+      if (opts.onIndicatorSettingsChange) { try { opts.onIndicatorSettingsChange(name, patch); } catch (e2) {} }
+    });
+    indDlg.querySelector('[data-ic-close]').addEventListener('click', () => { indDlg.remove(); indDlg = null; });
+    wrap.appendChild(indDlg);
+    return true;
+  }
+  let legendChromeWired = false;
+  function ensureLegendChrome() {
+    if (!legendEl || legendChromeWired) return;
+    legendChromeWired = true;
+    legendEl.dir = 'ltr';
+    legendEl.style.textAlign = 'left';
+    // Buttons opt back into pointer events (legend itself is
+    // pointer-events:none in CSS so it never blocks the plot).
+    legendEl.addEventListener('pointerdown', e => {
+      if (e.target.closest && e.target.closest('button[data-ind-act]')) e.stopPropagation();
+    }, true);
+    legendEl.addEventListener('click', e => {
+      const btn = e.target.closest ? e.target.closest('button[data-ind-act]') : null;
+      if (!btn) return;
+      e.stopPropagation(); e.preventDefault();
+      const name = btn.getAttribute('data-ind');
+      if (btn.getAttribute('data-ind-act') === 'eye') setIndicatorVisible(name, !getIndicatorVisible(name));
+      else openIndicatorSettings(name);
+    });
   }
 
   /* ---------- bar-close countdown on the price axis ---------- */
@@ -1423,6 +1576,7 @@
   function setCandles(cs, o) {
     if (!chart || !candleSeries || !volSeries) return;
     o = o || {};
+    if (replay.on && !replayApplying) replay = { on: false, all: null, index: -1 };
     // Capture the outgoing view BEFORE replacing data: a same-market TF
     // switch must keep the user's zoom width, and if a drawing is selected
     // (the user is working on it) the new view centres on it instead of
@@ -1475,6 +1629,13 @@
   }
   function prependCandles(all, added) {
     if (!chart || !volSeries) return;
+    if (replay.on && !replayApplying) {
+      const before = replay.all ? replay.all.length : 0;
+      replay.all = dedupeSecs((all || []).slice());
+      replay.index += Math.max(0, replay.all.length - before);
+      applyReplay(replay.index);
+      return;
+    }
     const r = chart.timeScale().getVisibleLogicalRange();
     const oldLen = candles.length;
     candles = dedupeSecs(all.slice());
@@ -1495,6 +1656,7 @@
   }
   function updateCandle(c) {
     if (!chart || !candles.length || !c) return;
+    if (replay.on) return; // replay owns the slice; live tick would leak future
     const last = candles[candles.length - 1];
     let newBar = false, trimmed = false;
     if (sec(c.t) === sec(last.t)) candles[candles.length - 1] = c;
@@ -1531,6 +1693,99 @@
     refreshIndicators(trimmed);
     requestOverlay();
   }
+  /* ---------- replay (v17) ---------- */
+  function applyReplay(prevIndex) {
+    if (!replay.on || !replay.all || !replay.all.length) return false;
+    replay.index = Math.max(0, Math.min(replay.all.length - 1, Math.round(replay.index)));
+    const prevRange = chart ? chart.timeScale().getVisibleLogicalRange() : null;
+    const width = prevRange && prevRange.to - prevRange.from >= 20
+      ? prevRange.to - prevRange.from : defaultViewWidth();
+    replayApplying = true;
+    try { setCandles(replay.all.slice(0, replay.index + 1), { fit: false }); }
+    finally { replayApplying = false; }
+    // Follow the replay head only when it actually moved (or on entry):
+    // re-applying the same index must not yank a panned-back view.
+    if (chart && prevIndex !== replay.index) {
+      const to = replay.index + futureOffset();
+      try { chart.timeScale().setVisibleLogicalRange({ from: Math.max(-20, to - width), to: to }); } catch (e) {}
+    }
+    requestOverlay();
+    return true;
+  }
+  function setReplayCandles(all, index) {
+    if (!chart || !Array.isArray(all) || !all.length) return getReplayState();
+    const prevIndex = replay.on ? replay.index : -1;
+    replay = { on: true, all: dedupeSecs(all.slice()),
+      index: index == null ? all.length - 1 : index };
+    applyReplay(prevIndex === replay.index ? prevIndex : -999);
+    return getReplayState();
+  }
+  function setReplayIndex(index) {
+    if (!replay.on || !replay.all) return getReplayState();
+    const prevIndex = replay.index;
+    replay.index = index;
+    applyReplay(prevIndex);
+    return getReplayState();
+  }
+  function setReplayMode(on, index) {
+    if (on) {
+      if (replay.on && replay.all) return setReplayIndex(index == null ? replay.index : index);
+      if (!candles.length) return getReplayState();
+      return setReplayCandles(candles.slice(), index == null ? candles.length - 1 : index);
+    }
+    if (!replay.on) return getReplayState();
+    const all = replay.all, prevRange = chart ? chart.timeScale().getVisibleLogicalRange() : null;
+    const width = prevRange ? prevRange.to - prevRange.from : defaultViewWidth();
+    replay = { on: false, all: null, index: -1 };
+    if (all && all.length) {
+      setCandles(all, { fit: false });
+      if (chart) {
+        const to = all.length - 1 + futureOffset();
+        try { chart.timeScale().setVisibleLogicalRange({ from: Math.max(-20, to - width), to: to }); } catch (e) {}
+      }
+    }
+    return getReplayState();
+  }
+  function getReplayState() {
+    const total = replay.all ? replay.all.length : 0;
+    return { on: replay.on, index: replay.on ? replay.index : -1, total: total,
+      time: replay.on && replay.all[replay.index] ? replay.all[replay.index].t : null,
+      atEnd: replay.on && replay.index >= total - 1,
+      visible: candles.length };
+  }
+
+  /* ---------- auto-load older candles (v17 hardening) ----------
+     Fires opts.onNeedOlder() once per load cycle when the visible range
+     approaches the left edge (<20 bars). While a load is in flight, or
+     in cooldown, further range changes do nothing. If the load added
+     candles we re-arm after 800ms (chain-loading at the edge); if it
+     added none we back off 5s and require a fresh range change, so a
+     market with no older history is never hammered. Hysteresis: panning
+     back past 30 bars re-arms immediately. Disabled during replay
+     (prepending would shift replay indices under the app). */
+  function maybeNeedOlder(r) {
+    if (!r || replay.on || !candles.length || typeof opts.onNeedOlder !== 'function') return false;
+    if (r.from >= 30) { needOlderArmed = true; return false; }
+    if (r.from >= 20) return false;
+    if (!needOlderArmed || needOlderBusy || Date.now() < needOlderNextAt) return false;
+    needOlderArmed = false; needOlderBusy = true;
+    const len0 = candles.length;
+    let res;
+    try { res = opts.onNeedOlder(); } catch (e) { res = null; }
+    Promise.resolve(res).catch(() => {}).finally(() => {
+      needOlderBusy = false;
+      const grew = candles.length > len0;
+      needOlderNextAt = Date.now() + (grew ? 800 : 5000);
+      if (grew) needOlderArmed = true;
+      else setTimeout(() => { needOlderArmed = true; }, 5000);
+    });
+    return true;
+  }
+  function setNeedOlderHandler(fn) {
+    opts.onNeedOlder = typeof fn === 'function' ? fn : null;
+    needOlderArmed = true; needOlderNextAt = 0;
+  }
+
   /* Markers keep their size and ride whichever series is visible —
      candles/hollow/Heikin, bars, AND line/area (audit #34). Text stays
      empty: Khaled's zero-text-on-plot rule. Stored so a chart-type
@@ -1838,6 +2093,157 @@
     return 'miss';
   }
 
+  /* ---------- context menu + price-axis '+' (v17) ----------
+     Right-click / long-press menu and the axis '+' both funnel into
+     opts.onAddAlert(price) — the app lane owns alert storage/UI. With no
+     handler wired we still dispatch a CustomEvent + toast, never silence. */
+  let ctxMenuEl = null, ctxMenuState = null; // {x,y,price,time}
+  let axisPlusEl = null, axisPlusPrice = null;
+  function requestAlert(price) {
+    if (price == null || !isFinite(price)) return false;
+    if (opts.onAddAlert) { try { opts.onAddAlert(price); return true; } catch (e) {} }
+    try { document.dispatchEvent(new CustomEvent('gann-add-alert', { detail: { price: price } })); } catch (e) {}
+    showToast('🔔 تنبيه عند ' + fmtP(price));
+    return true;
+  }
+  function addHlineAt(price, timeMs) {
+    if (price == null || !isFinite(price) || !candles.length) return null;
+    pushUndo();
+    const d = { id: 'd' + Date.now().toString(36) + Math.floor(Math.random() * 1e4),
+      type: 'hline', sym: symbolKey,
+      pts: [{ time: Math.round(timeMs != null ? timeMs : candles[candles.length - 1].t), price: price }],
+      settings: DT && DT.defaults ? DT.defaults('hline') : {} };
+    syncPts(d);
+    drawings.push(d); selectedId = d.id;
+    saveDrawings(); requestOverlay(); notifySelection();
+    if (opts.onDrawingsChange) opts.onDrawingsChange();
+    return d;
+  }
+  function copyPrice(price) {
+    const text = fmtP(price);
+    const done = () => showToast('تم نسخ السعر ' + text);
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+        return true;
+      }
+    } catch (e) {}
+    return fallbackCopy(text, done);
+  }
+  function fallbackCopy(text, done) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand && document.execCommand('copy');
+      ta.remove();
+      if (ok && done) done();
+      return !!ok;
+    } catch (e) { return false; }
+  }
+  function ensureContextMenu() {
+    if (ctxMenuEl) return ctxMenuEl;
+    const wrap = document.getElementById('tvwrap'); if (!wrap) return null;
+    ctxMenuEl = document.createElement('div');
+    ctxMenuEl.id = 'tvCtxMenu'; ctxMenuEl.hidden = true;
+    ctxMenuEl.dir = 'rtl'; // Arabic menu inside the LTR chart
+    ctxMenuEl.setAttribute('role', 'menu');
+    ctxMenuEl.style.cssText = 'position:absolute;z-index:60;min-width:190px;padding:5px;' +
+      'background:rgba(30,34,45,.98);border:1px solid #434651;border-radius:10px;' +
+      'box-shadow:0 14px 40px rgba(0,0,0,.55);font-size:13.5px;color:#d1d4dc';
+    const item = (act, icon, label) =>
+      '<button type="button" role="menuitem" data-ctx="' + act + '" style="display:flex;' +
+      'align-items:center;gap:9px;width:100%;text-align:right;background:none;border:0;' +
+      'color:inherit;font:inherit;padding:9px 10px;border-radius:7px;cursor:pointer">' +
+      svgIcon(icon, 17) + '<span>' + label + '</span></button>';
+    ctxMenuEl.innerHTML =
+      '<div data-ctx-price style="padding:5px 10px 7px;color:#aeb6c6;font-size:12px;' +
+      'direction:ltr;text-align:right;font-variant-numeric:tabular-nums"></div>' +
+      item('alert', 'bell', 'تنبيه عند هذا السعر') +
+      item('hline', 'hline', 'خط أفقي هنا') +
+      item('copy', 'copy', 'نسخ السعر');
+    ctxMenuEl.addEventListener('pointerdown', e => e.stopPropagation());
+    ctxMenuEl.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); });
+    ctxMenuEl.addEventListener('click', e => {
+      const btn = e.target.closest ? e.target.closest('button[data-ctx]') : null;
+      if (!btn || !ctxMenuState) return;
+      const st = ctxMenuState, act = btn.getAttribute('data-ctx');
+      hideContextMenu();
+      if (act === 'alert') requestAlert(st.price);
+      else if (act === 'hline') addHlineAt(st.price, st.time);
+      else if (act === 'copy') copyPrice(st.price);
+    });
+    wrap.appendChild(ctxMenuEl);
+    document.addEventListener('pointerdown', e => {
+      if (ctxMenuEl && !ctxMenuEl.hidden && !ctxMenuEl.contains(e.target)) hideContextMenu();
+    }, true);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') hideContextMenu(); });
+    return ctxMenuEl;
+  }
+  function showContextMenu(x, y, price, timeMs) {
+    const menu = ensureContextMenu(); if (!menu || price == null || !isFinite(price)) return false;
+    ctxMenuState = { x: x, y: y, price: price, time: timeMs };
+    menu.querySelector('[data-ctx-price]').textContent = fmtP(price);
+    menu.hidden = false;
+    const W = el ? el.clientWidth : 800, Hh = el ? el.clientHeight : 540;
+    const mw = menu.offsetWidth || 200, mh = menu.offsetHeight || 160;
+    menu.style.left = Math.max(4, Math.min(x, W - mw - 4)) + 'px';
+    menu.style.top = Math.max(4, Math.min(y, Hh - mh - 4)) + 'px';
+    hideAxisPlus();
+    return true;
+  }
+  function hideContextMenu() {
+    if (ctxMenuEl) ctxMenuEl.hidden = true;
+    ctxMenuState = null;
+  }
+  function contextMenuOpen() { return !!(ctxMenuEl && !ctxMenuEl.hidden); }
+
+  /* '+' on the price axis at the crosshair price (TV behaviour): appears
+     on hover/tap near the axis strip, click = alert at that price. */
+  function ensureAxisPlus() {
+    if (axisPlusEl) return axisPlusEl;
+    const wrap = document.getElementById('tvwrap'); if (!wrap) return null;
+    axisPlusEl = document.createElement('button');
+    axisPlusEl.type = 'button'; axisPlusEl.id = 'tvAxisPlus'; axisPlusEl.hidden = true;
+    axisPlusEl.dir = 'ltr';
+    axisPlusEl.title = 'تنبيه عند هذا السعر / Add alert at this price';
+    axisPlusEl.setAttribute('aria-label', axisPlusEl.title);
+    axisPlusEl.innerHTML = svgIcon('plus', 14);
+    axisPlusEl.style.cssText = 'position:absolute;z-index:35;width:22px;height:22px;padding:0;' +
+      'display:none;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;' +
+      'background:#2962ff;color:#fff;border:1px solid rgba(255,255,255,.55);' +
+      'box-shadow:0 2px 8px rgba(0,0,0,.45);line-height:1';
+    axisPlusEl.addEventListener('pointerdown', e => e.stopPropagation());
+    axisPlusEl.addEventListener('click', e => {
+      e.stopPropagation(); e.preventDefault();
+      if (axisPlusPrice != null) requestAlert(axisPlusPrice);
+    });
+    wrap.appendChild(axisPlusEl);
+    return axisPlusEl;
+  }
+  function hideAxisPlus() { if (axisPlusEl) { axisPlusEl.hidden = true; axisPlusEl.style.display = 'none'; } axisPlusPrice = null; }
+  /* Show when the pointer is in/near the axis strip (within 14px of the
+     plot edge on the scale side). y = crosshair/pointer y. */
+  function updateAxisPlus(x, y) {
+    if (!chart || !el || !candles.length || drag || drawGesture || pinchActive || contextMenuOpen()) {
+      hideAxisPlus(); return false;
+    }
+    const H = helpers();
+    const nearRight = cfg.scaleSide === 'right' && x >= H.plotX + H.plotW - 14;
+    const nearLeft = cfg.scaleSide === 'left' && x <= H.plotX + 14;
+    if ((!nearRight && !nearLeft) || y < 0 || y > H.plotH) { hideAxisPlus(); return false; }
+    const price = candleSeries.coordinateToPrice(y);
+    if (price == null || !isFinite(price)) { hideAxisPlus(); return false; }
+    const btn = ensureAxisPlus(); if (!btn) return false;
+    axisPlusPrice = price;
+    btn.hidden = false; btn.style.display = 'flex';
+    btn.style.top = Math.max(2, Math.min(y - 11, el.clientHeight - 26)) + 'px';
+    btn.style.left = (cfg.scaleSide === 'right'
+      ? Math.max(2, H.plotX + H.plotW - 11)
+      : Math.max(2, H.plotX - 11)) + 'px';
+    return true;
+  }
+
   /* ---------- pointer interaction: select / drag drawings ---------- */
   let rectCache = null;
   function refreshRect() {
@@ -1888,6 +2294,43 @@
      needs for pinch. */
   let downInfo = null;   // {x,y,t,hit,pointerId,pointerType}
   let longPressTimer = null;
+  let ctxLongPressTimer = null; // v17: hold past crosshair -> context menu
+  let lastTapInfo = null;       // v17: double-tap -> drawing settings
+  function clearCtxLongPress() { clearTimeout(ctxLongPressTimer); ctxLongPressTimer = null; }
+  function armCtxLongPress() {
+    clearCtxLongPress();
+    if (!downInfo || downInfo.pointerType === 'mouse') return;
+    const start = { x: downInfo.x, y: downInfo.y };
+    ctxLongPressTimer = setTimeout(() => {
+      ctxLongPressTimer = null;
+      // Only when NOT dragging/drawing a drawing; movement already
+      // cancelled this timer (onPointerMove >9px), pinch cancels too.
+      if (!downInfo || drag || drawGesture || pinchActive || tool !== 'cursor') return;
+      if (Math.hypot(downInfo.x - start.x, downInfo.y - start.y) > 9) return;
+      const price = candleSeries.coordinateToPrice(start.y);
+      const anchor = pointToAnchor(start.x, start.y);
+      if (price == null) return;
+      downInfo.ctxMenu = true; downInfo.crosshair = false;
+      suppressTapUntil = Date.now() + 500;
+      if (navigator.vibrate) { try { navigator.vibrate(18); } catch (e) {} }
+      showContextMenu(start.x, start.y, price, anchor ? anchor.time : null);
+    }, 800);
+  }
+  /* Double-tap on a drawing opens its settings (TV). Returns true when
+     this tap completes a double-tap on the same drawing. */
+  function noteTapForDouble(x, y, hitId) {
+    const now = Date.now();
+    const prev = lastTapInfo;
+    lastTapInfo = hitId ? { x: x, y: y, t: now, id: hitId } : null;
+    if (prev && hitId && prev.id === hitId && now - prev.t < 400 &&
+        Math.hypot(x - prev.x, y - prev.y) < 40) {
+      lastTapInfo = null;
+      selectDrawing(hitId);
+      openDrawingSettings();
+      return true;
+    }
+    return false;
+  }
   function notifySelection() {
     updateSelBar();
     if (opts.onSelectionChange) opts.onSelectionChange(drawings.find(d => d.id === selectedId) || null);
@@ -1970,6 +2413,7 @@
       if (el) el.style.cursor = '';
     }
     clearTimeout(longPressTimer);
+    clearCtxLongPress();
     downInfo = null;
   }
   function enterPinch() {
@@ -2049,6 +2493,7 @@
       requestOverlay();
       return;
     }
+    hideContextMenu();
     downInfo = { x: p.x, y: p.y, t: Date.now(), pointerId: e.pointerId, pointerType: e.pointerType || 'mouse', hit: null };
     if (!inPlot(p) && !hitTest(p.x, p.y)) return; // empty price axis: LWC axis scaling
     const hitDrag = hitTest(p.x, p.y, 1, { skipLocked: true });
@@ -2068,9 +2513,11 @@
       // across sessions).
       selectDrawing(hitAny.d.id);
       eraseToast('🔒 الرسم مقفول — افتح القفل من الشريط أو قائمة الأدوات');
+      armCtxLongPress(); // not dragging it: hold still -> context menu
       return;
     }
     // No direct hit: arm long-press select (touch/pen) with a bigger target.
+    armCtxLongPress();
     if (downInfo.pointerType !== 'mouse') {
       clearTimeout(longPressTimer);
       longPressTimer = setTimeout(() => {
@@ -2137,7 +2584,13 @@
       q.x = p.x; q.y = p.y; // startX/startY preserved for pinch decision
     }
     if (pinchActive) { if (ownPinch) updateOwnPinch(); return; }
+    if (downInfo && downInfo.ctxMenu) return; // menu open: finger is done
     if (downInfo && downInfo.crosshair && !drag) { showCrosshairAt(p.x, p.y); return; }
+    // Axis '+' follows mouse hover near the price axis (any tool).
+    if ((e.pointerType || 'mouse') === 'mouse' && !e.buttons && !downInfo && el &&
+        e.target && (e.target === el || (el.contains && el.contains(e.target)))) {
+      updateAxisPlus(p.x, p.y);
+    }
     if (!drag && !drawGesture && !pinchActive && !downInfo &&
         ((e.pointerType || 'mouse') !== 'mouse' || e.buttons || tool !== 'cursor' ||
          !(e.target && el && (e.target === el || (el.contains && el.contains(e.target)))))) {
@@ -2145,6 +2598,7 @@
     }
     if (downInfo && !drag && Math.hypot(p.x - downInfo.x, p.y - downInfo.y) > 9) {
       clearTimeout(longPressTimer); // finger is panning, not long-pressing
+      clearCtxLongPress();
     }
     if (drawGesture && (drawGesture.pointerId == null || e.pointerId == null || e.pointerId === drawGesture.pointerId)) {
       const anchor = pointToAnchor(p.x, p.y);
@@ -2245,6 +2699,7 @@
     const wasPinch = pinchActive;
     untrackPointer(e);
     clearTimeout(longPressTimer);
+    clearCtxLongPress();
     if (wasPinch) { downInfo = null; return; }
     if (Date.now() < suppressTapUntil && !drag && !drawGesture) { downInfo = null; return; }
     if (drawGesture && (drawGesture.pointerId == null || e.pointerId == null || e.pointerId === drawGesture.pointerId)) {
@@ -2296,14 +2751,26 @@
       lastHandledTap = { x: p.x, y: p.y, t: Date.now() };
       applyInteractivity();
       if (el) el.style.cursor = '';
-      if (wasMoved) { saveDrawings(); if (opts.onDrawingsChange) opts.onDrawingsChange(); }
+      if (wasMoved) { saveDrawings(); if (opts.onDrawingsChange) opts.onDrawingsChange(); lastTapInfo = null; }
+      else noteTapForDouble(p.x, p.y, selectedId);
       requestOverlay(); notifySelection();
       downInfo = null;
       return;
     }
+    // Tap on a locked drawing: double-tap still opens its settings.
+    if (downInfo && downInfo.hit && tool === 'cursor' &&
+        Math.hypot(p.x - downInfo.x, p.y - downInfo.y) < 10 && Date.now() - downInfo.t < 450) {
+      noteTapForDouble(p.x, p.y, downInfo.hit.d.id);
+    }
+    // Tap near the price axis surfaces the '+' alert button there.
+    if (downInfo && tool === 'cursor' && !inPlot(p) && inDrawArea(p) &&
+        Math.hypot(p.x - downInfo.x, p.y - downInfo.y) < 10) {
+      updateAxisPlus(p.x, p.y);
+    }
     // Tap on empty chart deselects (pan does not).
     if (downInfo && !downInfo.hit && tool === 'cursor' && inPlot(p)) {
       if (Math.hypot(p.x - downInfo.x, p.y - downInfo.y) < 7 && Date.now() - downInfo.t < 450) {
+        lastTapInfo = null;
         if (selectedId) { selectedId = null; requestOverlay(); notifySelection(); }
       }
     }
@@ -2324,12 +2791,13 @@
     if (!wrap) return null;
     selBar = document.createElement('div');
     selBar.id = 'selBar'; selBar.className = 'selbar'; selBar.hidden = true;
+    selBar.dir = 'ltr';
     selBar.innerHTML =
-      '<button type="button" data-act="settings" title="إعدادات / Settings" aria-label="إعدادات / Settings">⚙️</button>' +
-      '<button type="button" data-act="dup" title="نسخ / Duplicate" aria-label="نسخ / Duplicate">⧉</button>' +
-      '<button type="button" data-act="lock" title="قفل / Lock" aria-label="قفل / Lock">🔓</button>' +
-      '<button type="button" data-act="del" title="حذف / Delete" aria-label="حذف / Delete">🗑️</button>' +
-      '<button type="button" data-act="close" title="إغلاق / Deselect" aria-label="إغلاق / Deselect">✕</button>';
+      '<button type="button" data-act="settings" title="إعدادات / Settings" aria-label="إعدادات / Settings">' + svgIcon('gear') + '</button>' +
+      '<button type="button" data-act="dup" title="نسخ / Duplicate" aria-label="نسخ / Duplicate">' + svgIcon('dup') + '</button>' +
+      '<button type="button" data-act="lock" title="قفل / Lock" aria-label="قفل / Lock">' + svgIcon('unlock') + '</button>' +
+      '<button type="button" data-act="del" title="حذف / Delete" aria-label="حذف / Delete">' + svgIcon('trash') + '</button>' +
+      '<button type="button" data-act="close" title="إغلاق / Deselect" aria-label="إغلاق / Deselect">' + svgIcon('close') + '</button>';
     selBar.addEventListener('pointerdown', e => e.stopPropagation());
     selBar.addEventListener('click', e => {
       const btn = e.target.closest ? e.target.closest('button[data-act]') : null;
@@ -2401,7 +2869,7 @@
     selBarSig = sig;
     bar.hidden = false;
     if (selLockBtn) {
-      selLockBtn.textContent = locked ? '🔒' : '🔓';
+      selLockBtn.innerHTML = svgIcon(locked ? 'lock' : 'unlock');
       selLockBtn.setAttribute('aria-pressed', String(!!d.locked));
     }
     if (selDelBtn) {
@@ -2511,31 +2979,77 @@
   let railPhoneMode = null;
   const RAIL_PRIMARY = ['cursor', 'trend', 'hline', 'fib', 'eraser'];
   function railIsPhone() { return (window.innerWidth || 900) <= 640; }
+  /* v17: replace every emoji glyph in the rail/flyout with inline SVG.
+     Static buttons live in index.html (integrator-owned), so chart.js
+     rewrites their contents at init; app.js periodically rewrites the
+     lock/hide buttons' textContent, so a MutationObserver re-applies
+     the SVG whenever it goes missing. Arabic data-labels (the ::after
+     captions) and title/aria-label tooltips are untouched. */
+  const RAIL_STATE_ICONS = { magnetBtn: 'magnet', clearDrawBtn: 'trash',
+    railUndoBtn: 'undo', railRedoBtn: 'redo' };
+  function svgifyStateButtons() {
+    const setIcon = (b, name) => {
+      if (b && (b.dataset.svgIcon !== name || !b.querySelector('svg'))) {
+        b.dataset.svgIcon = name; b.innerHTML = svgIcon(name);
+      }
+    };
+    for (const id in RAIL_STATE_ICONS) setIcon(document.getElementById(id), RAIL_STATE_ICONS[id]);
+    setIcon(document.getElementById('lockDrawBtn'), drawState.lockAll ? 'lock' : 'unlock');
+    setIcon(document.getElementById('hideDrawBtn'), drawState.hideAll ? 'eyeOff' : 'eye');
+  }
+  let railSvgObserver = null;
+  function svgifyRail() {
+    document.querySelectorAll('button[data-tool]').forEach(b => {
+      if (!b.querySelector('svg')) b.innerHTML = toolSvg(b.dataset.tool);
+      if (!b.title) b.title = b.dataset.label || b.dataset.tool;
+      if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', b.title);
+    });
+    svgifyStateButtons();
+    const more = document.getElementById('railMoreBtn');
+    if (more && !more.querySelector('.railmore-icon')) {
+      const badge = document.getElementById('railStateBadge');
+      more.innerHTML = '<span class="railmore-icon" style="display:flex;line-height:1">' +
+        svgIcon('more') + '</span>';
+      if (badge) more.appendChild(badge);
+    }
+    if (!railSvgObserver && typeof MutationObserver !== 'undefined') {
+      railSvgObserver = new MutationObserver(() => svgifyStateButtons());
+      for (const id of ['lockDrawBtn', 'hideDrawBtn']) {
+        const b = document.getElementById(id);
+        if (b) railSvgObserver.observe(b, { childList: true });
+      }
+    }
+  }
   function syncRailChrome() {
     document.querySelectorAll('button[data-tool]').forEach(b => {
       const on = b.dataset.tool === tool;
       if (b.classList.contains('active') !== on) b.classList.toggle('active', on);
       b.setAttribute('aria-pressed', String(on));
     });
+    svgifyStateButtons();
     if (railMoreBtn) {
       const activeBtn = document.querySelector('#drawTools button[data-tool="' + tool + '"], #railFlyout button[data-tool="' + tool + '"]');
       const inFlyout = tool !== 'cursor' && !RAIL_PRIMARY.includes(tool);
+      const iconSpan = railMoreBtn.querySelector('.railmore-icon');
       if (inFlyout && activeBtn) {
-        railMoreBtn.firstChild.textContent = activeBtn.firstChild ? activeBtn.firstChild.textContent : '⋯';
+        if (iconSpan) iconSpan.innerHTML = toolSvg(tool);
         railMoreBtn.dataset.label = activeBtn.dataset.label || 'المزيد';
+        railMoreBtn.title = activeBtn.title || railMoreBtn.title;
         railMoreBtn.classList.add('active');
         railMoreBtn.setAttribute('aria-pressed', 'true');
       } else {
-        railMoreBtn.firstChild.textContent = '⋯';
+        if (iconSpan) iconSpan.innerHTML = svgIcon('more');
         railMoreBtn.dataset.label = 'المزيد';
+        railMoreBtn.title = 'كل أدوات الرسم / All drawing tools';
         railMoreBtn.classList.remove('active');
         railMoreBtn.setAttribute('aria-pressed', 'false');
       }
     }
     if (railBadge) {
-      const badges = (drawState.lockAll ? '🔒' : '') + (drawState.hideAll ? '🙈' : '') +
-        (drawState.magnet ? '🧲' : '');
-      railBadge.textContent = badges;
+      const badges = (drawState.lockAll ? svgIcon('lock', 11) : '') +
+        (drawState.hideAll ? svgIcon('eyeOff', 11) : '') +
+        (drawState.magnet ? svgIcon('magnet', 11) : '');
+      if (railBadge.innerHTML !== badges) railBadge.innerHTML = badges;
       railBadge.hidden = !badges;
     }
     if (railUndoBtn) railUndoBtn.disabled = !undoStack.length;
@@ -2591,7 +3105,7 @@
         b.title = (t.ar || '') + ' / ' + (t.en || t.id);
         b.setAttribute('aria-label', b.title);
         b.setAttribute('aria-pressed', 'false');
-        b.textContent = t.icon || '✏️';
+        b.innerHTML = toolSvg(t.id);
         b.addEventListener('click', () => setDrawingTool(t.id));
         grid.appendChild(b);
       }
@@ -2600,8 +3114,12 @@
   }
   function initRailChrome() {
     buildRailGroups();
+    svgifyRail();
+    const railEl = document.getElementById('drawTools');
+    if (railEl) railEl.dir = 'ltr';
     railMoreBtn = document.getElementById('railMoreBtn');
     railFlyout = document.getElementById('railFlyout');
+    if (railFlyout) railFlyout.dir = 'ltr';
     if (!railMoreBtn || !railFlyout) return;
     railBadge = document.getElementById('railStateBadge');
     railUndoBtn = document.getElementById('railUndoBtn');
@@ -2648,12 +3166,20 @@
     tool = 'cursor'; pending = []; selectedId = null; drawGesture = null; drag = null;
     measureText = ''; lastLegendHtml = null; promptSig = ''; selBarSig = ''; countdownSig = '';
     legendEl = document.getElementById('tvLegend');
+    /* v17: chart stays LTR inside the RTL Arabic UI — enforce on every
+       chart-owned surface, don't trust markup alone. (Arabic dialogs /
+       context menu set dir=rtl on themselves.) */
+    if (el) el.dir = 'ltr';
+    if (legendEl) { legendEl.dir = 'ltr'; legendEl.style.textAlign = 'left'; }
+    for (const id of ['tvwrap', 'drawTools', 'railFlyout', 'rsipane', 'macdpane']) {
+      const n = document.getElementById(id); if (n) n.dir = 'ltr';
+    }
     overlay = document.getElementById('tvOverlay');
     octx = overlay.getContext('2d');
     countdownEl = document.createElement('div');
     countdownEl.id = 'tvCountdown';
     const wrap = document.getElementById('tvwrap');
-    if (wrap) wrap.appendChild(countdownEl);
+    if (wrap) { wrap.dir = 'ltr'; wrap.appendChild(countdownEl); }
     chart = TV.createChart(el, Object.assign({}, theme(), { width: el.clientWidth || 800, height: el.clientHeight || 540 }));
     candleSeries = chart.addCandlestickSeries(Object.assign(candleOptions(), { priceScaleId: cfg.scaleSide }));
     volSeries = chart.addHistogramSeries({
@@ -2673,15 +3199,13 @@
       if (!r) return;
       syncPane(rsiChart, r); syncPane(macdChart, r);
       requestOverlay();
-      if (needOlderArmed && r.from < 12 && candles.length && opts.onNeedOlder) {
-        needOlderArmed = false;
-        Promise.resolve(opts.onNeedOlder()).finally(() => { needOlderArmed = true; });
-      }
+      maybeNeedOlder(r);
     });
     chart.subscribeCrosshairMove(param => {
       if (param && param.point) {
         const price = candleSeries.coordinateToPrice(param.point.y);
         hoverPt = { x: param.point.x, y: param.point.y, time: param.time ? param.time * 1000 : null, price: price };
+        if (!downInfo && !drag) updateAxisPlus(param.point.x, param.point.y);
         if (pending.length && inPlot(param.point)) { hoverPt = Object.assign({}, hoverPt, pointToAnchor(param.point.x, param.point.y) || {}); requestOverlay(); }
       }
       const c = (param && param.time != null && byTime.get(param.time)) || candles[candles.length - 1];
@@ -2718,6 +3242,29 @@
       }
     });
     el.addEventListener('pointerdown', onPointerDown, true);
+    /* v17 right-click context menu (alert / hline / copy price). */
+    el.addEventListener('contextmenu', e => {
+      refreshRect();
+      const p = eventPoint(e);
+      if (!inDrawArea(p) || !candles.length) return;
+      e.preventDefault();
+      const price = candleSeries.coordinateToPrice(p.y);
+      const anchor = pointToAnchor(p.x, p.y);
+      if (price != null) showContextMenu(p.x, p.y, price, anchor ? anchor.time : null);
+    });
+    /* v17 double-click a drawing -> its settings. Empty-plot / axis
+       double-clicks fall through (LWC axis reset keeps working). */
+    el.addEventListener('dblclick', e => {
+      refreshRect();
+      const p = eventPoint(e);
+      if (!inDrawArea(p)) return;
+      const hit = hitTest(p.x, p.y);
+      if (!hit) return;
+      e.preventDefault();
+      selectDrawing(hit.d.id);
+      openDrawingSettings();
+    });
+    el.addEventListener('pointerleave', () => hideAxisPlus());
     window.addEventListener('pointermove', onPointerMove, { passive: false, capture: true });
     window.addEventListener('pointerup', onPointerUp, true);
     window.addEventListener('pointercancel', onPointerCancel, true);
@@ -2758,7 +3305,27 @@
     setOverlayPainter: fn => { painter = fn; requestOverlay(); },
     requestOverlay: requestOverlay,
     refreshIndicators: () => refreshIndicators(true),
-    setIndicator: (name, on) => { if (!(name in ind)) return; ind[name] = !!on; saveIndCfg(); refreshIndicators(true); },
+    setIndicator: (name, on) => { if (!(name in ind)) return; ind[name] = !!on; if (on) indVisible[name] = true; saveIndCfg(); lastLegendKey = null; refreshIndicators(true); },
+    /* v17 legend eye/gear */
+    setIndicatorVisible: setIndicatorVisible,
+    getIndicatorVisible: getIndicatorVisible,
+    openIndicatorSettings: openIndicatorSettings,
+    setIndicatorSettingsHandler: fn => { opts.onIndicatorSettings = fn; },
+    /* v17 alerts / context menu / axis '+' */
+    setAddAlertHandler: fn => { opts.onAddAlert = fn; },
+    addAlertAt: price => requestAlert(price),
+    showContextMenu: showContextMenu,
+    closeContextMenu: hideContextMenu,
+    /* v17 replay: app drives play/pause/step/speed, chart slices.
+       Preferred: setReplayCandles(all, index) on entry, then
+       setReplayIndex(i) per step; setReplayMode(false) restores. */
+    setReplayMode: setReplayMode,
+    setReplayCandles: setReplayCandles,
+    setReplayIndex: setReplayIndex,
+    getReplayState: getReplayState,
+    exitReplay: () => setReplayMode(false),
+    /* v17 auto-load older */
+    setNeedOlderHandler: setNeedOlderHandler,
     getIndicators: () => Object.assign({}, ind),
     getIndCfg: () => JSON.parse(JSON.stringify(indCfg)),
     setIndCfg: (name, patch) => {
@@ -2988,6 +3555,14 @@
       isPinchActive: () => pinchActive, isLocked: isLocked,
       futureWhitespace: futureWhitespace, barStepMs: barStepMs,
       getMeasureText: () => measureText,
+      showContextMenu: showContextMenu, hideContextMenu: hideContextMenu,
+      contextMenuOpen: contextMenuOpen, requestAlert: requestAlert,
+      addHlineAt: addHlineAt, updateAxisPlus: updateAxisPlus,
+      hideAxisPlus: hideAxisPlus, getAxisPlusPrice: () => axisPlusPrice,
+      maybeNeedOlder: maybeNeedOlder, getReplayState: getReplayState,
+      svgIcon: svgIcon, toolSvg: toolSvg, noteTapForDouble: noteTapForDouble,
+      getIndVisible: () => Object.assign({}, indVisible),
+      getDownInfo: () => downInfo,
       getPrompt: () => promptEl, getPromptText: () => promptSig.split('|')[0] },
   };
 })();

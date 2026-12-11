@@ -112,6 +112,95 @@
   var BY_ID = {};
   TOOLS.forEach(function (t) { BY_ID[t.id] = t; });
 
+  /* ---------- SVG icons (v17: rail/flyout, replaces emoji) ----------
+     Inner markup for a 24x24 viewBox, stroke=currentColor. Every tool id
+     has a sensible glyph; iconSvg(id,size) wraps it. `icon` (text glyph)
+     is kept for backward compat / non-DOM consumers. */
+  var SVG_PATHS = {
+    trend:'<path d="M4 20 20 4"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="4" r="1.6"/>',
+    ray:'<path d="M4 20 18 6"/><path d="M11 6h7v7"/><circle cx="4" cy="20" r="1.6"/>',
+    infoline:'<path d="M3 21 17 7"/><circle cx="19" cy="5" r="3"/><path d="M19 4v2.4"/>',
+    extline:'<path d="M5 19 19 5"/><path d="M5 13v6h6M19 11V5h-6"/>',
+    trendangle:'<path d="M4 20h17M4 20 19 6"/><path d="M11 20a7 7 0 0 0-2-4.6"/>',
+    hline:'<path d="M3 12h18"/><circle cx="12" cy="12" r="1.6"/>',
+    hray:'<path d="M4 12h15"/><path d="M14 6l6 6-6 6"/><circle cx="4" cy="12" r="1.6"/>',
+    vline:'<path d="M12 3v18"/><circle cx="12" cy="12" r="1.6"/>',
+    crossline:'<path d="M12 3v18M3 12h18"/>',
+    channel:'<path d="M3 17 17 5M7 21 21 9"/><path d="M5 19 19 7" stroke-dasharray="3 3"/>',
+    regression:'<path d="M3 16 17 5M7 20 21 9"/><circle cx="8" cy="13" r="1.2"/><circle cx="12" cy="11" r="1.2"/><circle cx="16" cy="8" r="1.2"/>',
+    flattop:'<path d="M3 19 16 8M3 8h18"/>',
+    disjoint:'<path d="M3 14 11 6M13 18l8-8M3 20l6-6M15 12l6-6"/>',
+    pitchfork:'<path d="M12 21v-7M5 3v6a7 7 0 0 0 14 0V3M12 14V8"/>',
+    schiff:'<path d="M9 21v-7M4 3v6a6 6 0 0 0 12 0V3M9 14V8"/><circle cx="19" cy="19" r="1.6"/>',
+    modschiff:'<path d="M12 21v-6M5 4v5a7 7 0 0 0 14 0V4M8 15h8"/>',
+    insidefork:'<path d="M12 21v-6M7 4v5a5 5 0 0 0 10 0V4M12 15V9"/>',
+    gannbox:'<rect x="4" y="4" width="16" height="16"/><path d="M4 12h16M12 4v16M4 20 20 4"/>',
+    gannsquarefixed:'<rect x="4" y="4" width="16" height="16"/><path d="M4 4l16 16M20 4 4 20"/>',
+    gannsquare:'<rect x="3" y="3" width="18" height="18"/><rect x="8" y="8" width="8" height="8"/>',
+    gannfan:'<path d="M4 20 20 4M4 20h16M4 20V4M4 20l13-5M4 20l5-13"/>',
+    fib:'<path d="M4 4h16M4 8.5h16M4 12h16M4 15.5h16M4 20h16"/><path d="M6 20 18 4" stroke-dasharray="3 3"/>',
+    fibext:'<path d="M3 20h13M3 15h18M3 10h18M3 5h18"/><path d="M5 20l7-8 4 3"/>',
+    fibchannel:'<path d="M3 17 15 5M7 21l12-12M5 19l12-12M3 12l4 4M9 6l4 4"/>',
+    fibtimezone:'<path d="M4 4v16M8 4v16M13 4v16M20 4v16"/>',
+    speedfan:'<path d="M4 20 20 6M4 20l14-4M4 20l7-12M4 20h16"/><circle cx="4" cy="20" r="1.6"/>',
+    fibtime:'<path d="M4 20 12 6l4 6 4-8"/><path d="M4 4v16M12 4v16M20 4v16" stroke-dasharray="3 3"/>',
+    fibcircles:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="10"/>',
+    fibspiral:'<path d="M12 12a2 2 0 0 1 2 2 4 4 0 0 1-4 4 7 7 0 0 1-7-7 10 10 0 0 1 10-10"/>',
+    speedarcs:'<path d="M4 20a16 16 0 0 1 16-16M4 20a11 11 0 0 1 11-11M4 20a6 6 0 0 1 6-6"/>',
+    fibwedge:'<path d="M4 4 20 12 4 20M4 9l11 3-11 3"/>',
+    xabcd:'<path d="M3 18l5-10 4 6 4-8 5 10"/><circle cx="3" cy="18" r="1.4"/><circle cx="21" cy="16" r="1.4"/>',
+    cypher:'<path d="M3 19l5-12 4 7 4-7 5 12"/>',
+    headshoulders:'<path d="M2 19c3 0 3-6 6-6s2 3 4-5 3 5 5 5 3 6 5 6"/>',
+    abcd:'<path d="M4 19 9 6l5 8 6-9"/>',
+    trianglepattern:'<path d="M4 20 12 4l8 16Z"/><path d="M7 15l3-4 3 3 3-5"/>',
+    threedrives:'<path d="M2 17c3-9 5-9 7 0s4 6 6-2 4-8 7-3"/>',
+    elliottimpulse:'<path d="M2 20l4-7 3 4 4-9 3 4 6-8"/>',
+    elliottcorrection:'<path d="M3 5l6 9 4-6 7 10"/>',
+    elliotttriangle:'<path d="M3 6l5 10 4-7 4 5 5-6"/><path d="M3 4l18 4M3 20l18-8" stroke-dasharray="3 3"/>',
+    elliottcombo:'<path d="M2 7l5 8 4-6 4 7 7-9"/>',
+    elliotttriple:'<path d="M2 18l4-8 3 5 4-8 3 5 6-7"/>',
+    cycliclines:'<path d="M5 4v16M12 4v16M19 4v16"/><path d="M2 14c3-6 6-6 9 0s6 6 11 0"/>',
+    timecycles:'<path d="M2 16a5 5 0 0 1 10 0 5 5 0 0 1 10 0"/><path d="M2 20h20"/>',
+    sineline:'<path d="M2 12c3-8 6-8 9 0s6 8 11 0"/>',
+    longpos:'<rect x="4" y="4" width="16" height="16"/><path d="M4 13h16M9 17l3-4 3 4"/>',
+    shortpos:'<rect x="4" y="4" width="16" height="16"/><path d="M4 11h16M9 7l3 4 3-4"/>',
+    forecast:'<path d="M3 19c6 0 8-3 10-7" stroke-dasharray="3 3"/><path d="M13 12c2-3 4-5 7-6M15 6h5v5"/>',
+    barspattern:'<path d="M7 4v16M17 4v16"/><rect x="4.5" y="8" width="5" height="7"/><rect x="14.5" y="6" width="5" height="9"/>',
+    ghostfeed:'<path d="M7 5v14M17 5v14" stroke-dasharray="3 3"/><rect x="4.5" y="9" width="5" height="6" stroke-dasharray="3 3"/><rect x="14.5" y="7" width="5" height="8" stroke-dasharray="3 3"/>',
+    projection:'<path d="M4 19 15 8"/><circle cx="18" cy="6" r="3"/><path d="M4 19h16" stroke-dasharray="3 3"/>',
+    anchoredvwap:'<path d="M3 15c4-6 7 3 11-2s5-3 7-1"/><circle cx="5" cy="13" r="1.8"/>',
+    fixedvp:'<path d="M5 5h10M5 9h15M5 13h8M5 17h13M5 21h6"/>',
+    anchoredvp:'<path d="M7 5h9M7 9h13M7 13h7M7 17h11"/><circle cx="4" cy="13" r="1.6"/>',
+    measure:'<path d="M4 20 20 4"/><path d="M7 14l3 3M11 10l3 3M15 6l3 3"/>',
+    brush:'<path d="M14 4l6 6-8 8H6v-6Z"/><path d="M12 6l6 6M4 21c3-1 5-1 7 0"/>',
+    highlighter:'<path d="M5 15 15 5l4 4L9 19H5Z"/><path d="M3 21h12"/>',
+    arrow:'<path d="M4 20 18 6"/><path d="M10 6h8v8"/>',
+    arrowmarker:'<path d="M12 4l7 12H5Z" fill="currentColor" stroke="none"/>',
+    rect:'<rect x="4" y="6" width="16" height="12"/>',
+    rotrect:'<path d="M7 3l14 7-7 11L0 14Z" transform="translate(2 0)"/>',
+    path:'<path d="M3 18c4-10 7 2 10-6s5-6 8-4"/>',
+    circle:'<circle cx="12" cy="12" r="8"/>',
+    ellipse:'<ellipse cx="12" cy="12" rx="9" ry="6"/>',
+    polyline:'<path d="M3 18l6-9 5 5 7-9"/><circle cx="9" cy="9" r="1.4"/><circle cx="14" cy="14" r="1.4"/>',
+    triangle:'<path d="M12 4l9 16H3Z"/>',
+    arc:'<path d="M4 19a11 11 0 0 1 16-11"/>',
+    curve:'<path d="M3 19C8 6 16 6 21 12"/>',
+    doublecurve:'<path d="M2 16c4-9 7-9 10 0s6 7 10-2"/>',
+    text:'<path d="M5 5h14M12 5v14"/>',
+    note:'<rect x="5" y="4" width="14" height="16"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4"/>',
+    pricelabel:'<path d="M4 4h9l7 7-9 9-7-7Z"/><circle cx="8" cy="8" r="1.6"/>',
+    signpost:'<path d="M12 9v12M5 4h12l3 3-3 3H5Z"/>',
+    flag:'<path d="M6 21V4"/><path d="M6 5h11l-3 4 3 4H6"/>'
+  };
+  function iconSvg(id, size) {
+    var inner = SVG_PATHS[id] || '<circle cx="12" cy="12" r="7"/><path d="M12 8v8M8 12h8"/>';
+    var sz = size || 20;
+    return '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz +
+      '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" ' +
+      'stroke-linejoin="round" aria-hidden="true" focusable="false">' + inner + '</svg>';
+  }
+  TOOLS.forEach(function (t) { t.svg = iconSvg(t.id); });
+
   var FIB_RETR = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
   var FIB_EXT = [1.272, 1.414, 1.618, 2, 2.618];
   var FIB_ALL = FIB_RETR.concat(FIB_EXT);
@@ -1160,5 +1249,5 @@
     return best;
   }
 
-  return { TOOLS: TOOLS, geometry: geometry, paint: paint, hitDistance: hitDistance, defaults: defaults };
+  return { TOOLS: TOOLS, geometry: geometry, paint: paint, hitDistance: hitDistance, defaults: defaults, iconSvg: iconSvg, SVG_PATHS: SVG_PATHS };
 });
