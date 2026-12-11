@@ -87,7 +87,10 @@
      "T" cut, black rectangle bottom-left). Keep the logo in its
      native parent at native 35x19 geometry with NO padding/plate
      (the 39x23 padded plate also cropped it); only lift it clear
-     of the 26px time-axis row (main bottom:34, panes bottom:10)
+     of the 26px time-axis row (v36: main bottom:38, panes
+     bottom:34 — v35 audit: logo half-clipped at the axis and
+     overlaying the liquidity panel docked bottom:40 with panes
+     on; panel now docks bottom:64, clear of the logo zone)
      and stack it over the overlay. Idempotent; called on overlay
      paint / settings / pane resize so an LWC re-create (theme
      toggle) is re-offset on the next frame. */
@@ -99,7 +102,7 @@
   }
   function syncAttribution() {
     try {
-      const jobs = [['tvwrap', 34], ['rsipane', 10], ['macdpane', 10]];
+      const jobs = [['tvwrap', 38], ['rsipane', 34], ['macdpane', 34]];
       for (const [id, bottom] of jobs) {
         const box = document.getElementById(id);
         if (!box) continue;
@@ -114,6 +117,8 @@
         set('display', 'block'); set('overflow', 'visible');
         set('line-height', '0'); set('z-index', '30');
         set('background', 'transparent'); set('box-sizing', 'content-box');
+        set('transform', 'none'); set('clip-path', 'none');
+        set('opacity', '1'); set('visibility', 'visible');
         const svg = logo.querySelector('svg');
         if (svg) { svg.setAttribute('width', '35'); svg.setAttribute('height', '19');
           svg.style.display = 'block'; svg.style.overflow = 'visible';

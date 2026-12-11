@@ -1608,12 +1608,12 @@ html[data-theme="light"] .sanadchip{background:rgba(255,255,255,.88);
    instead of truncating after the ask walls).
    ============================================================ */
 #tvGutterCover,#tvAxisCorner,#tvGutterCorner{display:none!important}
-#tvwrap a#tv-attr-logo{left:12px!important;bottom:34px!important;
+#tvwrap a#tv-attr-logo{left:12px!important;bottom:38px!important;
   width:35px!important;height:19px!important;padding:0!important;
   margin:0!important;background:transparent!important;
   overflow:visible!important;z-index:30!important;line-height:0!important}
 #rsipane a#tv-attr-logo,#macdpane a#tv-attr-logo{
-  left:12px!important;bottom:10px!important;
+  left:12px!important;bottom:34px!important;
   width:35px!important;height:19px!important;padding:0!important;
   margin:0!important;background:transparent!important;
   overflow:visible!important;z-index:30!important;line-height:0!important}
@@ -1627,4 +1627,32 @@ body[data-panes="2"] #tvwrap .liq-readout{
   body[data-panes="1"] #tvwrap .liq-readout,
   body[data-panes="2"] #tvwrap .liq-readout{
     bottom:36px!important;max-height:calc(100% - 116px)!important}
+}
+
+/* ============================================================
+   v36: TV logo whole + clear of liquidity panel (v35 audit:
+   logo half-clipped above the time axis in both themes ±RSI,
+   overlaying the panel bottom note and the collapsed header —
+   click on the header hit the logo). Logo zone is now
+   reserved: main logo bottom:38 (12px clear of the 26px axis
+   row, 19px tall => top at 57px), pane logos bottom:34.
+   Liquidity panel with panes on docks bottom:64 (was 40,
+   inside the logo zone) so expanded note AND collapsed
+   header sit fully above the logo and stay clickable;
+   no-panes dock bottom:88 was already clear. Max-height
+   shrinks by the same 24px so the top edge is unchanged.
+   ============================================================ */
+#tvwrap a#tv-attr-logo{bottom:38px!important;transform:none!important;
+  clip-path:none!important;opacity:1!important;visibility:visible!important}
+#rsipane a#tv-attr-logo,#macdpane a#tv-attr-logo{bottom:34px!important;
+  transform:none!important;clip-path:none!important;
+  opacity:1!important;visibility:visible!important}
+body[data-panes="1"] #tvwrap .liq-readout,
+body[data-panes="2"] #tvwrap .liq-readout{
+  bottom:64px!important;
+  max-height:min(calc(100% - 148px),max(150px,calc(100dvh - 600px - var(--infoH,0px) - var(--paneTotal,0px))))!important}
+@media(max-width:640px){
+  body[data-panes="1"] #tvwrap .liq-readout,
+  body[data-panes="2"] #tvwrap .liq-readout{
+    bottom:64px!important;max-height:calc(100% - 140px)!important}
 }
