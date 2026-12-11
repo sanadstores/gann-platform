@@ -125,11 +125,16 @@
   }
   let gutterCoverEl = null, gutterCoverSig = '';
   let axisCornerEl = null, axisCornerSig = '';
-  /* v29: LWC's price/time axis corner cell kept the LIGHT theme's
-     white after switching back to dark (corner widget not repainted
-     by layout applyOptions). Cover the corner cell (axis width x
-     26px time-axis row) with a themed, pointer-transparent plate
-     re-synced on every gutter/theme pass. */
+  /* v29/v30: LWC's price/time axis corner cell kept the LIGHT
+     theme's white after switching back to dark (corner widget not
+     repainted by layout applyOptions); v29's plate (z2, exact
+     26px x axis width) still left a white bar live — LWC's own
+     canvases sit at z2 and the overlay at z3, and the corner cell
+     is wider/taller than the nominal axis strip. v30 plate sits
+     at z6 (above overlay/countdown, below selbar/fs), overshoots
+     the corner by 2px on the outer/bottom edges and 4px of width,
+     and applySettings re-syncs it in the same task as the theme
+     switch instead of waiting for the next overlay paint. */
   function syncAxisCorner() {
     try {
       const wrap = document.getElementById('tvwrap');
@@ -138,8 +143,8 @@
         axisCornerEl = document.createElement('div');
         axisCornerEl.id = 'tvAxisCorner';
         axisCornerEl.setAttribute('aria-hidden', 'true');
-        axisCornerEl.style.cssText = 'position:absolute;bottom:0;height:26px;' +
-          'z-index:2;pointer-events:none';
+        axisCornerEl.style.cssText = 'position:absolute;bottom:-2px;height:30px;' +
+          'z-index:6;pointer-events:none';
         wrap.appendChild(axisCornerEl);
         axisCornerSig = '';
       }
@@ -149,9 +154,9 @@
       if (sig === axisCornerSig) return;
       axisCornerSig = sig;
       axisCornerEl.style.display = wdt > 1 ? 'block' : 'none';
-      axisCornerEl.style.width = Math.max(0, wdt) + 'px';
-      axisCornerEl.style.left = cfg.scaleSide === 'left' ? '0px' : 'auto';
-      axisCornerEl.style.right = cfg.scaleSide === 'left' ? 'auto' : '0px';
+      axisCornerEl.style.width = Math.max(0, wdt + 4) + 'px';
+      axisCornerEl.style.left = cfg.scaleSide === 'left' ? '-2px' : 'auto';
+      axisCornerEl.style.right = cfg.scaleSide === 'left' ? 'auto' : '-2px';
       axisCornerEl.style.background = cfg.bg;
     } catch (e) { /* corner plate is cosmetic; never break paint */ }
   }
@@ -948,6 +953,20 @@
              them, hiding both. The value stays in the pane label
              (RSI 14 · v) and the legend. */
           rsiSeries = rsiChart.addLineSeries({ priceLineVisible: false, lastValueVisible: false,
+            /* v30: axis labels were stacking — LWC tick labels
+               (0/20/40/60/80/100) interleaved with the 30/50/70
+               guide-line labels at ~7px spacing in a 110px pane.
+               Custom formatter blanks non-guide integer ticks so
+               only 0/30/50/70/100 remain (>=15px apart at 110px;
+               at phone pane height 50 drops too, leaving
+               0/30/70/100). Fractional values (crosshair) still
+               format to 1dp. Guide lines/labels unchanged. */
+            priceFormat: { type: 'custom', minMove: 0.1, formatter: p => {
+              if (Math.abs(p - Math.round(p)) > 0.001) return p.toFixed(1);
+              const v = Math.round(p);
+              const guides = paneHeight('rsi') < 90 ? [0, 30, 70, 100] : [0, 30, 50, 70, 100];
+              return guides.includes(v) ? String(v) : '';
+            } },
             autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) });
           for (const lv of [30, 50, 70]) rsiSeries.createPriceLine({ price: lv, color: 'rgba(117,134,150,.5)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '' });
           subscribePaneCrosshair(rsiChart);
@@ -1961,8 +1980,15 @@
     if (y == null) { hide(); return; }
     const sw = H ? { lw: H.plotX, rw: Math.max(0, H.w - H.plotX - H.plotW) } : scaleWidths();
     const text = fmtCountdown(remain);
-    const top = Math.round(y + 9) + 'px';
-    const width = Math.max(44, cfg.scaleSide === 'right' ? sw.rw : sw.lw) + 'px';
+    /* v30: plate contained in the axis strip — width is the axis
+       width exactly (the old 44px floor spilled past a narrow axis
+       into the plot/watchlist edge) and top is clamped above the
+       26px time-axis row so a low last price cannot push the plate
+       over the time axis / corner. */
+    const axisW = cfg.scaleSide === 'right' ? sw.rw : sw.lw;
+    const maxTop = Math.max(0, (el ? el.clientHeight : 540) - 26 - 18);
+    const top = Math.round(Math.min(y + 9, maxTop)) + 'px';
+    const width = Math.max(0, axisW) + 'px';
     const bg = last.c >= last.o ? cfg.upColor : cfg.downColor;
     const sig = [text, top, width, bg, cfg.scaleSide].join('|');
     if (sig === countdownSig) return; // no per-frame DOM/style churn
@@ -2334,6 +2360,17 @@
       if (s) { try { s.applyOptions({ priceScaleId: side }); } catch (e) {} }
     const wrap = document.getElementById('tvwrap');
     if (wrap) wrap.style.background = cfg.bg;
+    if (el) el.style.background = cfg.bg;
+    /* v30: theme switch must land everywhere in the same task —
+       corner plate/gutter re-synced now (not next overlay paint),
+       pane boxes themed, and panes resized to force LWC to repaint
+       their canvases (RSI pane stayed white for seconds after
+       Light->Dark because applyOptions alone did not repaint it
+       until the next data update). */
+    syncGutterCover();
+    for (const box of [rsiBoxEl, macdBoxEl])
+      if (box) box.style.background = cfg.bg;
+    resizePanes();
     updateLegend(candles[candles.length - 1]);
     requestOverlay();
     /* Scale side/mode changes re-home series between scales; settle-

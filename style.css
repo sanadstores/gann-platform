@@ -1473,3 +1473,33 @@ html[data-theme="light"] #tvLegend{background:rgba(255,255,255,.94)}
   background:linear-gradient(to bottom,rgba(19,23,34,0),rgba(19,23,34,.92))}
 #tvwrap .liq-readout.liq-collapsed::after{display:none}
 #tvAxisCorner{background:var(--bg)}
+
+/* ============================================================
+   v30: v29 audit remaining defects.
+   (A) Dark white axis-corner bar + RSI pane slow retheme:
+       corner plate geometry/z fixed in chart.js (z6, overshoot,
+       same-task sync); here the chart surfaces clip their own
+       contents so no LWC canvas/plate can spill past the wrap
+       into the watchlist edge during resize/theme transients.
+       All wrap children (menus/dialogs/toast/legend/readout)
+       are positioned inside the wrap by design.
+   (B) Countdown/last-price plates overflowed the axis into the
+       watchlist: containment above + countdown width/clamp in
+       chart.js; plate itself clips its text.
+   (D) Watchlist rows below the fold had no scroll affordance:
+       visible gold scrollbar (same language as the liquidity
+       panel) + inset bottom shadow signalling more rows.
+   ============================================================ */
+#tvwrap,#rsipane,#macdpane{overflow:hidden}
+#tvCountdown{overflow:hidden;white-space:nowrap;box-sizing:border-box}
+.watchlist{scrollbar-width:auto;
+  scrollbar-color:rgba(201,162,75,.65) rgba(42,46,57,.55);
+  box-shadow:inset 0 -18px 14px -12px rgba(0,0,0,.55)}
+.watchlist::-webkit-scrollbar{width:10px}
+.watchlist::-webkit-scrollbar-track{
+  background:rgba(42,46,57,.55);border-radius:5px}
+.watchlist::-webkit-scrollbar-thumb{
+  background:rgba(201,162,75,.65);border-radius:5px;
+  border:2px solid transparent;background-clip:padding-box}
+.watchlist::-webkit-scrollbar-thumb:hover{
+  background:rgba(201,162,75,.9);background-clip:padding-box}

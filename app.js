@@ -3200,7 +3200,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=29');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=30');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -3454,6 +3454,10 @@ function renderScanner() {
   }).join('');
   const errCount = SCAN.rows.filter(r => r.error && !r.skipped).length;
   const skipCount = SCAN.rows.filter(r => r.skipped).length;
+  /* v30 header honesty: the fraction counts markets that actually
+     produced a result — a scan with 1 skipped reads 19/20 +1
+     skipped, never 20/20 (the bar/aria still track attempted). */
+  const okCount = SCAN.rows.filter(r => !r.error).length;
   const pct = SCAN.total ? Math.round(Math.min(SCAN.done, SCAN.total) / SCAN.total * 100) : 0;
   const progress = SCAN.total
     ? '<div class="scanprogress" role="progressbar" aria-valuemin="0" aria-valuemax="' + SCAN.total +
@@ -3461,9 +3465,9 @@ function renderScanner() {
       '<div class="scanprogress-head"><span>' + (SCAN.running ? t('scanning')
         : (SCAN.done >= SCAN.total ? '✓ ' + t('scanDone') : t('scanProgress')))
         + ' • ' + t('scanScope') + ' • ' + tfLabel(SCAN.tf) + '</span>' +
-      '<span dir="ltr">' + Math.min(SCAN.done, SCAN.total) + '/' + SCAN.total + '</span>' +
-      (errCount ? '<span class="down">⚠️ ' + errCount + ' ' + t('scanErrors') + '</span>' : '') +
-      (skipCount ? '<span class="down">⏭ ' + skipCount + ' ' + t('scanSkippedCount') + '</span>' : '') + '</div>' +
+      '<span dir="ltr">' + Math.min(okCount, SCAN.total) + '/' + SCAN.total + '</span>' +
+      (skipCount ? '<span class="down">⏭ +' + skipCount + ' ' + t('scanSkippedCount') + '</span>' : '') +
+      (errCount ? '<span class="down">⚠️ +' + errCount + ' ' + t('scanErrors') + '</span>' : '') + '</div>' +
       '<div class="scanbar"><div class="scanfill" style="width:' + pct + '%"></div></div>' +
       (SCAN.rateLimited ? '<p class="down scan429">⛔ ' + t('scan429') + '</p>' : '') + '</div>'
     : '';
@@ -3503,7 +3507,7 @@ $('scanBtn').onclick = async () => {
      used to stall the whole scan (stuck at 1/20): now it is skipped and
      reported, progress advances in `finally` whatever happens, and any
      markets past the overall deadline are listed as skipped. */
-  const scanDeadline = Date.now() + SCAN_LIMITS.overallMs;
+  let scanDeadline = Date.now() + SCAN_LIMITS.overallMs; /* v30: may extend once for a 429 retry (below) */
   const skipRest = (fromIdx, reason) => {
     for (let j = fromIdx; j < ids.length; j++) {
       const sid = ids[j];
@@ -3528,7 +3532,13 @@ $('scanBtn').onclick = async () => {
     if (hit && Date.now() - hit.at < SCAN_LIMITS.cacheTtlMs)
       return { cs: hit.cs, cached: true, label: hit.label };
     const hlOnly = MARKETS[id].sources.every(([kind]) => kind === 'hl');
-    for (let attempt = 0; attempt < 3; attempt++) {
+    /* v30: retries are flag-guarded, not attempt-index-guarded —
+       an HL timeout retry must not consume the 429 retry (NVDA
+       was skipped on its first 429 after a timeout retry), and a
+       429 backoff that crosses the overall deadline extends the
+       deadline for that one retry instead of skipping outright. */
+    let retriedTimeout = false, retried429 = false;
+    for (let attempt = 0; attempt < 4; attempt++) {
       if (Date.now() < rateLimitedUntil &&
           MARKETS[id].sources.every(([kind]) => kind === 'binance')) {
         const wait = rateLimitedUntil - Date.now();
@@ -3553,19 +3563,26 @@ $('scanBtn').onclick = async () => {
         return { cs: got.cs, cached: false, label };
       } catch (e) {
         lastFetchEndAt = Date.now();
-        /* v29: one retry on timeout for HL-only markets (attempt 2 is
-           reserved for that; 429 keeps its single backoff retry). */
-        if (hlOnly && attempt === 0 && /timeout/.test(String((e && e.message) || '')) &&
-            Date.now() + 1200 < scanDeadline) { await sleep(600); continue; }
+        /* v29/v30: one retry on timeout for HL-only markets; the
+           429 backoff retry below is independent of it. */
+        if (hlOnly && !retriedTimeout && /timeout/.test(String((e && e.message) || '')) &&
+            Date.now() + 1200 < scanDeadline) { retriedTimeout = true; await sleep(600); continue; }
         if (!/429/.test(String((e && e.message) || ''))) throw e;
         SCAN.rateLimited = true;
         const exp = Math.min(SCAN_LIMITS.backoffMaxMs,
           SCAN_LIMITS.backoffBaseMs * Math.pow(2, rateLimitHits)) + Math.random() * 200;
         const waitMs = Math.max(exp, (e && e.retryAfterMs) || 0);
         rateLimitedUntil = Date.now() + waitMs;
-        if (attempt >= 1) throw e; // retried once already: mark skipped, scan continues
+        if (retried429) throw e; // retried once already: mark skipped, scan continues
+        retried429 = true;
         rateLimitHits++;
-        if (Date.now() + waitMs + 700 > scanDeadline) throw e; // never retry early/past deadline
+        /* Never retry EARLY (waitMs is honoured in full); if the
+           honest wait crosses the overall deadline, extend the
+           deadline to cover this one retry + its fetch budget
+           instead of skipping the market unretried. */
+        if (Date.now() + waitMs + 700 > scanDeadline)
+          scanDeadline = Date.now() + waitMs +
+            (hlOnly ? SCAN_LIMITS.hlPerMarketMs : SCAN_LIMITS.perMarketMs);
         renderScanner(); // progress holds at done/total during backoff
         await sleep(waitMs);
       }
@@ -7368,7 +7385,7 @@ document.addEventListener('fullscreenchange', () => setTimeout(settleChartLayout
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp30 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,
