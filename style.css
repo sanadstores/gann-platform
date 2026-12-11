@@ -1257,3 +1257,48 @@ body.chart-immersive #tvwrap .liq-readout,
   #tvwrap .liq-readout{
     max-height:min(calc(100% - 120px),max(140px,calc(54dvh - 120px)))!important}
 }
+
+/* ============================================================
+   v26: v25 visual FAILs.
+   (1) Liquidity sticky head overlapped scrolled text: the head
+       button carries inline background:none, which beat the v25
+       rgba(19,23,34,.97) rule (no !important), so body rows
+       showed THROUGH the sticky header while scrolling. Head is
+       now fully opaque (!important), bleeds over the readout
+       padding on all sides (negative margins = inline padding
+       8px/10px, sticky top matches), border + shadow separate
+       it from scrolled rows, z-index above the body.
+   (2) TV attribution logo clipped at the time-axis boundary:
+       LWC pins it left:10/bottom:10/35x19, straddling the 26px
+       time-axis row (bottom half over axis labels/border) and
+       sharing z-index 3 with the drawing overlay. Main pane:
+       bottom:34px lifts it wholly into the plot, 8px clear of
+       the axis row; z-index 9 puts it over overlay/gutter
+       cover. RSI/MACD panes (no time axis): bottom:8px inside
+       the pane, same stacking. Attribution stays fully visible.
+   (3) Scanner table column collisions ("divergenceMars",
+       "Confirmed@ at"): fixed layout had only the last column
+       sized, so result/GPL cells squeezed and adjacent text
+       ran together. Explicit column shares + break-word wrap +
+       min-width:0; app.js also puts Confirmed-at and the GPL
+       price on their own lines.
+   ============================================================ */
+#tvwrap .liq-readout .liq-head{position:sticky;top:-8px;z-index:5;
+  box-sizing:border-box;margin:-8px -10px 4px;width:calc(100% + 20px);
+  padding:6px 10px!important;background:#131722!important;
+  border-bottom:1px solid #2a2e39!important;
+  box-shadow:0 8px 8px -8px rgba(0,0,0,.85)}
+#tvwrap .liq-readout .liq-body{position:relative;z-index:0}
+#tvwrap a#tv-attr-logo{bottom:34px!important;left:10px!important;z-index:9!important}
+#rsipane a#tv-attr-logo,#macdpane a#tv-attr-logo{
+  bottom:8px!important;left:10px!important;z-index:9!important}
+.tbl table.scantable{table-layout:fixed;width:100%}
+.tbl table.scantable th,.tbl table.scantable td{
+  overflow-wrap:break-word;word-break:break-word;min-width:0;
+  line-height:1.35}
+.tbl table.scantable th:nth-child(1),.tbl table.scantable td:nth-child(1){width:18%}
+.tbl table.scantable th:nth-child(2),.tbl table.scantable td:nth-child(2){width:14%}
+.tbl table.scantable th:nth-child(3),.tbl table.scantable td:nth-child(3){width:9%}
+.tbl table.scantable th:nth-child(4),.tbl table.scantable td:nth-child(4){width:27%}
+.tbl table.scantable th:nth-child(5),.tbl table.scantable td:nth-child(5){width:22%}
+.tbl table.scantable th:nth-child(6),.tbl table.scantable td:nth-child(6){width:10%}

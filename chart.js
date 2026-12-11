@@ -873,7 +873,11 @@
         rsiChart = makePane('rsipane', paneHeight('rsi'));
         if (rsiChart) {
           rsiFuture = paneFuture(rsiChart);
-          rsiSeries = rsiChart.addLineSeries({ priceLineVisible: false, lastValueVisible: true,
+          /* v26: no last-value axis chip on RSI — it sat on the
+             30/50/70 guide-line axis labels whenever RSI neared
+             them, hiding both. The value stays in the pane label
+             (RSI 14 · v) and the legend. */
+          rsiSeries = rsiChart.addLineSeries({ priceLineVisible: false, lastValueVisible: false,
             autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) });
           for (const lv of [30, 50, 70]) rsiSeries.createPriceLine({ price: lv, color: 'rgba(117,134,150,.5)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '' });
           subscribePaneCrosshair(rsiChart);

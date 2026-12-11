@@ -889,20 +889,25 @@
           : (risk > 0 ? (num(S.account, 10000) * num(S.riskPct, 1) / 100) / risk : 0);
         var pnl = qty * reward, riskAmt = qty * risk;
         function pctOf(p) { return entry ? (p - entry) / entry * 100 : 0; }
-        text(zx1 + 6, (yE + yT) / 2,
+        /* v26: handles BEFORE labels and labels offset 14px from
+           the box edge — labels started at zx1+6 and the handle
+           circles (entry at zx1, target/stop anchors) painted
+           over the Target/Stop digits. Now digits always paint
+           last and start clear of the entry handle. */
+        dot(a);
+        dot({ x: b.x, y: yT });
+        dot({ x: c ? c.x : zx2, y: yS });
+        text(zx1 + 14, (yE + yT) / 2,
           'Target ' + fmtP(targetP) + ' (' + (pctOf(targetP) >= 0 ? '+' : '') + trimNum(pctOf(targetP)) +
           '%) P&L ' + trimNum(pnl), GREEN, 11, 'left');
-        text(zx1 + 6, yE - 10, 'Entry ' + fmtP(entry) + ' · Qty ' + trimNum(qty, 4), color, 11, 'left');
-        text(zx1 + 6, (yE + yS) / 2,
+        text(zx1 + 14, yE - 10, 'Entry ' + fmtP(entry) + ' · Qty ' + trimNum(qty, 4), color, 11, 'left');
+        text(zx1 + 14, (yE + yS) / 2,
           'Stop ' + fmtP(stopP) + ' (' + (pctOf(stopP) >= 0 ? '+' : '') + trimNum(pctOf(stopP)) +
           '%) Risk ' + trimNum(riskAmt), RED, 11, 'left');
         text(zx2 + 6, yE, 'R:R ' + trimNum(rr), GOLD, 12, 'left', 'rgba(19,23,34,.85)');
         /* Handles sit on the EFFECTIVE target/stop edges (mirrored
            when the stored anchor was on the wrong side), never
            detached from the box they resize. */
-        dot(a);
-        dot({ x: b.x, y: yT });
-        dot({ x: c ? c.x : zx2, y: yS });
         break;
       }
       case 'forecast': {

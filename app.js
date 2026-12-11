@@ -3175,7 +3175,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=25');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=26');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -3412,14 +3412,20 @@ function renderScanner() {
   const esc = x => String(x).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const body = rows.map(r => {
     if (r.error) return `<tr><td>${r.label}</td><td colspan="5" class="down">⚠️ ${r.skipped ? t('scanSkipped') : t('scanFail')}${r.errorMsg ? ' (' + esc(r.errorMsg) + ')' : ''}</td></tr>`;
+    /* v26: Confirmed-at on its own line and GPL price on its own
+       line — adjacent-cell text ran together ("divergenceMars",
+       "Confirmed@ at") in the fixed-layout table. */
     const divHtml = r.dir
       ? (r.dir > 0 ? '<span class="up">' + t('bullDiv') : '<span class="down">' + t('bearDiv')) +
-        ' ' + r.kind + '</span> — ' + t('confirmedAt') + ' ' + fmtDate(r.dateMs)
+        ' ' + r.kind + '</span><br><span class="muted">' + t('confirmedAt') + ' ' + fmtDate(r.dateMs) + '</span>'
       : t('noDiv');
+    const classCell = String(r.classHtml).includes(' @ ')
+      ? String(r.classHtml).replace(' @ ', '<br><span class="muted">@ ') + '</span>'
+      : r.classHtml;
     return `<tr class="clickrow" tabindex="0" data-scan-market="${r.id}" data-scan-tf="${SCAN.tf}" title="${t('scanClickHint')}">` +
       `<td>${r.label}${r.cached ? ' <span class="muted">(' + t('scanCached') + ')</span>' : ''}</td>` +
       `<td>${fmtPrice(r.price, r.id)}</td><td>${r.rsi != null ? r.rsi.toFixed(1) : '—'}</td>` +
-      `<td>${divHtml}</td><td>${r.classHtml}</td><td>${r.strength != null ? r.strength.toFixed(0) : '—'}</td></tr>`;
+      `<td>${divHtml}</td><td>${classCell}</td><td>${r.strength != null ? r.strength.toFixed(0) : '—'}</td></tr>`;
   }).join('');
   const errCount = SCAN.rows.filter(r => r.error && !r.skipped).length;
   const skipCount = SCAN.rows.filter(r => r.skipped).length;
@@ -3437,7 +3443,7 @@ function renderScanner() {
       (SCAN.rateLimited ? '<p class="down scan429">⛔ ' + t('scan429') + '</p>' : '') + '</div>'
     : '';
   $('scanOut').innerHTML = progress +
-    `<table class="scantable"><tr><th>${t('symbol')}</th><th>${t('priceCol')}</th><th>RSI</th><th>${t('result')}</th><th>${t('gplClass')}</th><th>${t('strengthCol')}</th></tr>${body ||
+    `<table class="scantable"><colgroup><col style="width:18%"><col style="width:14%"><col style="width:9%"><col style="width:27%"><col style="width:22%"><col style="width:10%"></colgroup><tr><th>${t('symbol')}</th><th>${t('priceCol')}</th><th>RSI</th><th>${t('result')}</th><th>${t('gplClass')}</th><th>${t('strengthCol')}</th></tr>${body ||
       '<tr><td colspan="6" class="muted">' + t('scanNoResults') + '</td></tr>'}</table>`;
   $('scanOut').querySelectorAll('tr[data-scan-market]').forEach(row => {
     const go = () => {
@@ -7324,7 +7330,7 @@ document.addEventListener('fullscreenchange', () => setTimeout(settleChartLayout
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,
