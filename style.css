@@ -1134,3 +1134,53 @@ body.chart-immersive .watchpanel,.chartwrap:fullscreen .watchpanel{max-height:no
 #scanMaxDist{width:104px!important}
 .marketsearch{width:196px}
 .watchrow .wsym{overflow-wrap:break-word;word-break:normal}
+
+/* ============================================================
+   v24 Lane A: clipping at 1920x959 + preset framing.
+   (a) Leftmost time-axis tick clipped at the plot edge against the
+       drawing rail: chart.js reserves a left price-scale gutter
+       (minimumWidth 52, wide charts >=720px) so the plot starts
+       inset and the centred tick label renders in full, extending
+       into the gutter strip of the time-axis row. LWC mirrors price
+       labels onto that empty scale, so #tvGutterCover blanks the
+       strip above the time-axis row (z 1: over the chart canvas,
+       under liquidity/overlay/legend).
+       Direction note: chartrow/#tvwrap are forced LTR in both UI
+       languages, so the gutter is always physical-left; no RTL
+       mirroring needed or wanted.
+   (b) Gann preset 3-line GPL summary pushed the TF bar below the
+       viewport: app.js measures #chartInfo and publishes the excess
+       over its empty 10px as --infoH on <html>; --chartH subtracts
+       it, so the chart (not the TF bar) absorbs the summary height.
+       Compact summary type: 3 lines = 3*18.1+10 = ~64px, fully
+       readable inside the 76px cap, chart 507-54 = 453px at 959.
+   (c) Liquidity readout bottom rows internally clipped: max-height
+       was min(46%, chartH-110) = 233px at 959 while typical content
+       is ~350px. Compact rows (10.5px/1.32, wider 312px panel so
+       source/status/note wrap less, note 10px/1.35) bring typical
+       content to ~294px (~322px with absorption line); max-height
+       chartH-124 = 383px at 959, 328px with the summary-shrunk
+       chart (bottom:88 dock => top edge 36px below chart top, clear
+       of the legend): fits with no internal scroll; overflow stays
+       as short-viewport safety only. Head tap target stays 44px.
+   ============================================================ */
+:root{--chartH:clamp(300px,calc(100dvh - 452px - var(--infoH,0px) - var(--paneTotal,0px)),600px)}
+#tvGutterCover{position:absolute;left:0;top:0;height:calc(100% - 26px);
+  z-index:1;pointer-events:none;background:var(--bg)}
+.chartinfo{font-size:12.5px;line-height:1.45;padding:4px 12px 6px;max-height:76px}
+.chartinfo:empty{padding-bottom:6px}
+#tvwrap .liq-readout{width:min(312px,calc(100% - 104px));
+  max-width:min(312px,calc(100% - 104px))!important;
+  max-height:min(calc(var(--chartH) - 124px),calc(100% - 124px))!important;
+  font-size:10.5px!important;line-height:1.32;padding:7px 9px}
+#tvwrap .liq-readout .liq-body{line-height:1.32}
+#tvwrap .liq-readout .liq-body>div:last-child{
+  font-size:10px!important;line-height:1.35!important}
+@media(max-width:640px){
+  :root{--chartH:min(54dvh,calc(100dvh - 360px - var(--infoH,0px) - var(--paneTotal,0px)))}
+  .chartinfo{max-height:64px}
+  #tvwrap .liq-readout{width:min(264px,calc(100% - 96px));
+    max-width:min(264px,calc(100% - 96px))!important;
+    max-height:min(58%,calc(100% - 120px))!important;
+    font-size:10.5px!important}
+}

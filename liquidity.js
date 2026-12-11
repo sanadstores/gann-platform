@@ -34,7 +34,11 @@
     market: { kind: 'none', symbol: '', label: '' },
     ws: null, wsGen: 0, reconnectTimer: null, reconnectDelay: 1000,
     reconnectAttempts: 0, lastMsgAt: 0, lastDataAt: 0, lastReadoutAt: 0,
-    watchdogTimer: null, syncTimer: null, collapsed: false,
+    watchdogTimer: null, syncTimer: null, connectTimer: null, collapsed: false,
+    /* v24: Binance host rotation (sticky last-good; rotate on a socket
+       that dies before ever going live / a failed snapshot host). */
+    binanceHostIdx: 0, binanceRestIdx: 0, _liveSinceConnect: false,
+    _syncGen: -1, _connectTimeoutMs: 6000,
     pingTimer: null, sampleTimer: null, renderTimer: null, lastRender: 0,
     bids: new Map(), asks: new Map(),   // price -> qty (absolute)
     synced: false, syncing: false, buffer: [], pendingSnapshot: null,
@@ -582,12 +586,31 @@
   }
 
   /* ---------------- feed lifecycle ---------------- */
+  /* v24: alternate Binance hosts. data-stream/data-api .vision is the
+     public-data mirror (primary); stream.binance.com:9443 + api*.binance.com
+     are the canonical hosts. Same spot book either way — no label change.
+     A single dead/blocked/throttled host must never strand the layer:
+     retries rotate instead of hammering the same dead endpoint. */
+  var BINANCE_WS_HOSTS = ['wss://data-stream.binance.vision',
+                          'wss://stream.binance.com:9443'];
+  var BINANCE_REST_HOSTS = ['https://data-api.binance.vision',
+                            'https://api.binance.com',
+                            'https://api1.binance.com'];
+  function rotateBinanceHost() {
+    if (S.market.kind !== 'binance') return;
+    S.binanceHostIdx = (S.binanceHostIdx + 1) % BINANCE_WS_HOSTS.length;
+  }
+  /* Full teardown: bump the generation (every in-flight socket event,
+     snapshot fetch and timer callback from the old socket becomes a
+     no-op), clear EVERY timer, detach handlers before close so a late
+     onclose/onmessage from the dying socket cannot resurrect state. */
   function closeSocket() {
     S.wsGen++;
     if (S.reconnectTimer) { clearTimeout(S.reconnectTimer); S.reconnectTimer = null; }
     if (S.pingTimer) { clearInterval(S.pingTimer); S.pingTimer = null; }
     if (S.watchdogTimer) { clearInterval(S.watchdogTimer); S.watchdogTimer = null; }
     if (S.syncTimer) { clearTimeout(S.syncTimer); S.syncTimer = null; }
+    if (S.connectTimer) { clearTimeout(S.connectTimer); S.connectTimer = null; }
     if (S.ws) {
       var ws = S.ws; S.ws = null;
       ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
@@ -596,7 +619,7 @@
   }
   function resetBook() {
     S.bids.clear(); S.asks.clear();
-    S.synced = false; S.syncing = false; S.buffer = [];
+    S.synced = false; S.syncing = false; S._syncGen = -1; S.buffer = [];
     S.pendingSnapshot = null; S.lastUpdateId = null;
     S.bestBid = S.bestAsk = S.mid = null;
   }
@@ -635,16 +658,18 @@
       var lastAlive = Math.max(S.lastDataAt || 0, S._connectAt || 0);
       if (lastAlive && Date.now() - lastAlive > limit) {
         S.reconnectDelay = 1000; /* immediate first retry */
-        var ws = S.ws;
+        /* v24: a socket that never went live = suspect host; rotate so
+           the retry tries the alternate endpoint, not the dead one. */
+        if (!S._liveSinceConnect) rotateBinanceHost();
         setStatus('stale');
         requestRender(); updateReadout(); /* v23 expire chart+panel together */
-        try { ws.close(); } catch (e) {}
-        if (S.ws === ws) { /* close event may never fire on a dead socket */
-          S.ws = null;
-          if (S.watchdogTimer) { clearInterval(S.watchdogTimer); S.watchdogTimer = null; }
-          if (S.pingTimer) { clearInterval(S.pingTimer); S.pingTimer = null; }
-          scheduleReconnect();
-        }
+        /* v24: full teardown (gen bump + handlers detached + every
+           timer cleared) instead of a bare ws.close(): the old code
+           left handlers attached, so a late message/close from the
+           dying socket could update lastDataAt / clear the watchdog
+           of the NEXT socket and strand the layer stale in-session. */
+        closeSocket();
+        scheduleReconnect();
       } else if (S.lastDataAt && Date.now() - S.lastDataAt > 20000 &&
                  (S.statusCode === 'live' || S.statusCode === 'partial')) {
         updateReadout(); /* surface stale age honestly */
@@ -655,12 +680,31 @@
     closeSocket();
     var gen = S.wsGen;
     var ws;
-    try { ws = new WebSocket(url); } catch (e) { scheduleReconnect(); return null; }
-    S.ws = ws; S._connectAt = Date.now();
+    try { ws = new WebSocket(url); } catch (e) {
+      rotateBinanceHost(); scheduleReconnect(); return null;
+    }
+    S.ws = ws; S._connectAt = Date.now(); S._liveSinceConnect = false;
+    /* v24 ROOT-CAUSE FIX (in-session stale >5min, reload-only recovery):
+       the watchdog used to be armed inside onopen, so a socket stuck in
+       CONNECTING (blocked/throttled host, half-open handshake — no open,
+       no close, no error) had NO timer at all: no reconnect was ever
+       scheduled and the layer sat stale until page reload. Arm the
+       watchdog AND a hard connect timeout at creation, every time. */
+    startWatchdog(gen);
+    if (S.connectTimer) clearTimeout(S.connectTimer);
+    S.connectTimer = setTimeout(function () {
+      S.connectTimer = null;
+      if (gen !== S.wsGen || !S.enabled || S.destroyed) return;
+      if (S.ws === ws && ws.readyState !== 1) { /* never opened */
+        if (!S._liveSinceConnect) rotateBinanceHost();
+        closeSocket();
+        scheduleReconnect();
+      }
+    }, S._connectTimeoutMs || 6000);
     ws.onopen = function () {
       if (gen !== S.wsGen) return;
+      if (S.connectTimer) { clearTimeout(S.connectTimer); S.connectTimer = null; }
       S.lastMsgAt = Date.now();
-      startWatchdog(gen);
       if (onOpen) onOpen(ws);
     };
     ws.onmessage = function (ev) {
@@ -676,7 +720,10 @@
       if (S.pingTimer) { clearInterval(S.pingTimer); S.pingTimer = null; }
       if (S.watchdogTimer) { clearInterval(S.watchdogTimer); S.watchdogTimer = null; }
       if (S.syncTimer) { clearTimeout(S.syncTimer); S.syncTimer = null; }
-      S.synced = false;
+      if (S.connectTimer) { clearTimeout(S.connectTimer); S.connectTimer = null; }
+      S.synced = false; S.syncing = false; S._syncGen = -1;
+      /* died before ever going live: next attempt uses the other host */
+      if (!S._liveSinceConnect) rotateBinanceHost();
       if (S.enabled && !S.destroyed && S.market.kind !== 'none') scheduleReconnect();
     };
     ws.onerror = function () { try { ws.close(); } catch (e) {} };
@@ -690,6 +737,7 @@
   }
   function markLive() {
     refreshBest();
+    S._liveSinceConnect = true; /* this host works: keep it sticky */
     S.lastDataAt = Date.now();
     S.reconnectDelay = 1000; S.reconnectAttempts = 0;
     if (S.syncTimer) { clearTimeout(S.syncTimer); S.syncTimer = null; }
@@ -709,7 +757,8 @@
     var sym = String(S.market.symbol || '').toUpperCase();
     var lower = sym.toLowerCase();
     var depthStream = S.fallbackPartial ? lower + '@depth20@100ms' : lower + '@depth@100ms';
-    var url = 'wss://data-stream.binance.vision/stream?streams=' + depthStream + '/' + lower + '@aggTrade';
+    var url = BINANCE_WS_HOSTS[S.binanceHostIdx % BINANCE_WS_HOSTS.length] +
+      '/stream?streams=' + depthStream + '/' + lower + '@aggTrade';
     resetBook();
     setStatus(S.fallbackPartial ? 'connecting' : 'syncing');
     openSocket(url, function () {
@@ -748,7 +797,17 @@
     }
     applyLevels(S.bids, d.b); applyLevels(S.asks, d.a);
     S.lastUpdateId = d.u;
-    refreshBest(); requestRender();
+    /* v24 ROOT-CAUSE FIX (the flapping): this path never updated
+       lastDataAt — only the initial snapshot sync did. The watchdog
+       (12s, Binance) therefore declared a perfectly healthy book
+       stale ~12s after every sync, forced a reconnect + full REST
+       snapshot resync, went live, and repeated forever: stale/syncing
+       at almost any moment the user looked (watchlist toggle, market
+       switch), plus connection/REST churn that invites Binance
+       rate-limiting, which then made real recovery fail in-session.
+       Every applied diff is book data: markLive (throttled sample/
+       readout inside) keeps lastDataAt honest. */
+    markLive();
   }
   function tryApplyBuffered(sym) {
     if (!S.pendingSnapshot) return;
@@ -777,46 +836,65 @@
     markLive();
   }
   function binanceSnapshot(sym) {
-    if (S.syncing) return;
+    /* v24: only a snapshot owned by the CURRENT generation blocks a new
+       one. The old bare `if (S.syncing) return` could strand syncing=true
+       when a fetch from a dead generation settled after teardown (its
+       completion returned early without clearing the flag). */
+    if (S.syncing && S._syncGen === S.wsGen) return;
     S.syncing = true;
     var gen = S.wsGen;
+    S._syncGen = gen;
     /* Sync watchdog: snapshot ok but no covering diff (quiet book) or a
        hung fetch must not leave "syncing" forever. */
     if (S.syncTimer) clearTimeout(S.syncTimer);
     S.syncTimer = setTimeout(function () {
       S.syncTimer = null;
       if (gen === S.wsGen && S.enabled && !S.synced) {
-        S.syncing = false;
+        S.syncing = false; S._syncGen = -1;
         binanceSyncFailed(sym);
       }
-    }, 6000);
-    var url = 'https://data-api.binance.vision/api/v3/depth?symbol=' +
-              encodeURIComponent(sym) + '&limit=5000';
+    }, 7000);
     var fetchFn = (typeof window !== 'undefined' && window.fetch) ||
                   (typeof fetch !== 'undefined' ? fetch : null);
-    if (!fetchFn) { S.syncing = false; binanceSyncFailed(sym); return; }
-    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    var fetchTimer = setTimeout(function () {
-      if (ctl) { try { ctl.abort(); } catch (e) {} }
-    }, 4000);
-    var timedOut = new Promise(function (_, reject) {
-      setTimeout(function () { reject(new Error('depth timeout')); }, 5000);
-    });
-    Promise.race([fetchFn(url, ctl ? { signal: ctl.signal } : undefined).then(function (r) {
-      if (!r.ok) throw new Error('depth ' + r.status);
-      return r.json();
-    }), timedOut]).then(function (snap) {
-      clearTimeout(fetchTimer);
-      if (gen !== S.wsGen || !S.enabled) return;
-      S.syncing = false;
-      S.pendingSnapshot = snap;
-      tryApplyBuffered(sym);
-    }).catch(function () {
-      clearTimeout(fetchTimer);
-      if (gen !== S.wsGen || !S.enabled) return;
-      S.syncing = false;
-      binanceSyncFailed(sym);
-    });
+    if (!fetchFn) { S.syncing = false; S._syncGen = -1; binanceSyncFailed(sym); return; }
+    /* v24: try the alternate REST hosts inside the SAME sync attempt
+       (2s budget each, sticky last-good first) before counting a sync
+       failure — one blocked/429 host no longer burns the attempt. */
+    var startIdx = S.binanceRestIdx % BINANCE_REST_HOSTS.length;
+    (function tryHost(n) {
+      if (gen !== S.wsGen || !S.enabled) return; /* stale gen: touch nothing */
+      if (n >= BINANCE_REST_HOSTS.length) {
+        S.syncing = false; S._syncGen = -1;
+        binanceSyncFailed(sym);
+        return;
+      }
+      var hostIdx = (startIdx + n) % BINANCE_REST_HOSTS.length;
+      var url = BINANCE_REST_HOSTS[hostIdx] + '/api/v3/depth?symbol=' +
+                encodeURIComponent(sym) + '&limit=5000';
+      var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var raceTimer = null;
+      var fetchTimer = setTimeout(function () {
+        if (ctl) { try { ctl.abort(); } catch (e) {} }
+      }, 2000);
+      var timedOut = new Promise(function (_, reject) {
+        raceTimer = setTimeout(function () { reject(new Error('depth timeout')); }, 2500);
+      });
+      Promise.race([fetchFn(url, ctl ? { signal: ctl.signal } : undefined).then(function (r) {
+        if (!r.ok) throw new Error('depth ' + r.status);
+        return r.json();
+      }), timedOut]).then(function (snap) {
+        clearTimeout(fetchTimer); clearTimeout(raceTimer);
+        if (gen !== S.wsGen || !S.enabled) return;
+        S.binanceRestIdx = hostIdx; /* sticky last-good REST host */
+        S.syncing = false; S._syncGen = -1;
+        S.pendingSnapshot = snap;
+        tryApplyBuffered(sym);
+      }).catch(function () {
+        clearTimeout(fetchTimer); clearTimeout(raceTimer);
+        if (gen !== S.wsGen || !S.enabled) return;
+        tryHost(n + 1); /* next host, same attempt, same generation */
+      });
+    })(0);
   }
   function binanceSyncFailed(sym) {
     S.syncFailures++;
@@ -966,15 +1044,25 @@
       S.market = next;
       if (S.readoutEl) S.readoutEl.dir = lang() === 'ar' ? 'rtl' : 'ltr';
       if (changed) {
+        /* Market switch = forced full rebuild: teardown every timer,
+           reset book/history, fresh socket + fresh REST snapshot.
+           Host indices stay sticky (last-good) and rotate on failure,
+           so a dead first host recovers on the alternate <15s. */
         closeSocket(); /* kills socket + every timer: no zombies */
         resetAll();
         if (S.ctx && S.canvas) { sizeCanvas(); S.ctx.clearRect(0, 0, S._w || 0, S._h || 0); }
         if (S.enabled) connect();
         else setStatus('off');
-      } else if (S.enabled && !S.ws && !S.reconnectTimer) connect();
-      else if (!S.enabled) setStatus('off');
-      /* unchanged + already connected/reconnecting: leave it alone
-         (setLang re-calls setMarket; reconnecting there dropped GOLD/BTC) */
+      } else if (S.enabled && S.market.kind !== 'none' && !S.ws && !S.reconnectTimer) {
+        connect(); /* unchanged but genuinely dead: recover, don't sit stale */
+      } else if (!S.enabled) setStatus('off');
+      else setStatus(S.market.kind === 'none' ? 'none' : S.statusCode);
+      /* ^ unchanged + healthy/reconnecting: refresh label language only */
+      /* v24: unchanged kind+symbol is a pure no-op for the socket and
+         every timer (label/readout only). Layout churn — watchlist
+         toggle, resize, fullscreen, language switch — must never
+         disturb a healthy (or already-reconnecting) liquidity socket.
+         ResizeObserver likewise only repaints (requestRender). */
       updateReadout();
     },
     setEnabled: function (on) {
@@ -1035,15 +1123,32 @@
       adaptiveHalf: adaptiveHalf, sourceLabel: sourceLabel, krakenPair: krakenPair,
       fmtPrice: fmtPrice, fmtSpread: fmtSpread, plotBounds: plotBounds,
       layoutWallLabels: layoutWallLabels, scheduleReconnect: scheduleReconnect,
-      sample: sample, render: render
+      sample: sample, render: render, recoverIfDead: recoverIfDead,
+      closeSocket: closeSocket,
+      binanceWsHosts: BINANCE_WS_HOSTS, binanceRestHosts: BINANCE_REST_HOSTS
     }
   };
   function getComputedStyleSafe(el) {
     try { return window.getComputedStyle(el); } catch (e) { return { position: 'static' }; }
   }
+  /* v24: background tabs throttle timers and can half-open sockets.
+     On return to foreground, a dead/stale layer rebuilds immediately
+     in-session instead of waiting for a throttled watchdog (or a
+     reload). A healthy socket is left strictly alone. */
+  function recoverIfDead() {
+    if (!S.enabled || S.destroyed || S.market.kind === 'none') return false;
+    var dead = !S.ws && !S.reconnectTimer;
+    var staleBook = S.lastDataAt && Date.now() - S.lastDataAt > STALE_MS &&
+      S.statusCode !== 'replay' &&
+      !(S.ws && S._connectAt && Date.now() - S._connectAt < 7000); /* sync in flight */
+    if (dead || staleBook) { S.reconnectDelay = 1000; connect(); return true; }
+    return false;
+  }
   if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden && S.enabled) { sample(); requestRender(); }
+      if (!document.hidden && S.enabled) {
+        if (!recoverIfDead()) { sample(); requestRender(); }
+      }
     });
   }
   if (typeof window !== 'undefined') window.LIQUIDITY = LIQUIDITY;

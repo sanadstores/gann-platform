@@ -144,7 +144,7 @@ const I18N = {
     calJumped: 'انتقل الشارت إلى تاريخ الحدث', calNoEvents: 'لا أحداث مطابقة للفلتر',
     scanDirFilter: 'الاتجاه', scanSort: 'الترتيب', scanSortStrength: 'الأقوى أولًا',
     scanSortDate: 'الأحدث أولًا', scanClickHint: 'اضغط أي نتيجة لفتح السوق والإطار على الشارت.',
-    scan429: 'توقف الفحص: البورصة حدّت الطلبات (429) — انتظر قليلًا ثم أعد الفحص. النتائج المعروضة مما اكتمل قبل التوقف.',
+    scan429: 'البورصة حدّت الطلبات (429) — انتظر الفحص ثم أعاد المحاولة تلقائيًا؛ أي سوق ظل محدودًا مُعلَّم كمتخطّى وبقية الأسواق اكتملت.',
     scanCached: 'من الذاكرة المؤقتة', strengthCol: 'القوة',
     favAdd: 'أضف للمفضلة', favRemove: 'أزل من المفضلة', favFirst: 'المفضلة أولًا',
     shareCopied: 'تم نسخ رابط المشاركة ✓', shareFail: 'تعذر النسخ — انسخ الرابط من شريط العنوان',
@@ -327,7 +327,7 @@ const I18N = {
     calJumped: 'Chart jumped to the event date', calNoEvents: 'No events match the filter',
     scanDirFilter: 'Direction', scanSort: 'Sort', scanSortStrength: 'Strongest first',
     scanSortDate: 'Newest first', scanClickHint: 'Tap any result to open that market + timeframe on the chart.',
-    scan429: 'Scan stopped: the exchange rate-limited requests (429) — wait a bit and scan again. Rows shown completed before the stop.',
+    scan429: 'The exchange rate-limited requests (429) — the scan waited and retried automatically; any market still limited is marked skipped, the rest completed.',
     scanCached: 'cached', strengthCol: 'Strength',
     favAdd: 'Add to favorites', favRemove: 'Remove from favorites', favFirst: 'Favorites first',
     shareCopied: 'Share link copied ✓', shareFail: 'Copy failed — copy the link from the address bar',
@@ -547,6 +547,10 @@ const SANAD = { on: false, sens: 'balanced', setup: null, setupKey: '', pre: nul
 const LIQ = (() => { const p = safeJSON('gannLiq', {});
   return { on: !!(p && p.on), intensity: (p && isFinite(p.intensity))
     ? Math.max(0.1, Math.min(1, +p.intensity)) : 0.85, mounted: false, status: '' }; })();
+/* v24: last kind|symbol|label sent to LIQUIDITY (dedupe in
+   syncLiquidityMarket). Declared HERE, not beside that function:
+   mountLiquidity() runs long before its definition line (TDZ). */
+let _liqMarketKey = '';
 const PRO = { marketId: '', at: 0, rows: {}, loading: false, token: 0 };
 const MTF_TFS = ['15m', '1h', '4h', '1d', '1w'];
 function fillPlanetSelects() {
@@ -632,7 +636,8 @@ const LIVE = {
    response BODY (r.json() after headers), which left markets/scanner
    stuck forever under rate-limiting. NET_LIMITS is mutable for harnesses. */
 const NET_LIMITS = { attemptMs: 8000, chainMs: 24000 };
-const SCAN_LIMITS = { perMarketMs: 10000, overallMs: 150000, attemptMs: 6000 };
+const SCAN_LIMITS = { perMarketMs: 10000, overallMs: 150000, attemptMs: 6000,
+  paceMs: 450, cacheTtlMs: 300000, backoffBaseMs: 1500, backoffMaxMs: 20000 };
 function timeoutError(ms) {
   const e = new Error('timeout after ' + ms + 'ms'); e.code = 'timeout'; return e;
 }
@@ -667,7 +672,20 @@ async function fetchJsonWithTimeout(url, opts, ms) {
   try {
     return await Promise.race([(async () => {
       const r = await fetch(url, Object.assign({}, opts || {}, ctl ? { signal: ctl.signal } : {}));
-      if (!r.ok) throw new Error('http ' + r.status);
+      if (!r.ok) {
+        const e = new Error('http ' + r.status); e.status = r.status;
+        /* v24: preserve Retry-After (seconds or HTTP-date) so callers
+           back off for as long as the exchange actually asked. */
+        try {
+          const ra = r.headers && r.headers.get && r.headers.get('Retry-After');
+          if (ra != null && ra !== '') {
+            const secs = Number(ra);
+            e.retryAfterMs = isFinite(secs) ? Math.max(0, secs * 1000)
+              : Math.max(0, Date.parse(ra) - Date.now() || 0);
+          }
+        } catch (ignored) {}
+        throw e;
+      }
       return r.json();
     })(), timedOut]);
   } finally { clearTimeout(timer); }
@@ -875,6 +893,7 @@ function settleChartLayout() {
       if (window.GannChart && typeof GannChart.resize === 'function') GannChart.resize();
     } catch (e) { /* chart lane owns resize */ }
     try { ensureLiveVisible(); } catch (e) { /* no candles yet */ }
+    try { syncChartInfoReserve(); } catch (e) { /* summary reserve */ }
     try {
       if (window.GannChart && typeof GannChart.requestOverlay === 'function')
         GannChart.requestOverlay();
@@ -1135,6 +1154,9 @@ async function fetchMarketChain(def, tf, seq, opts) {
         if (/429/.test(String(e && e.message))) rateLimited.add(kind + ':' + sym);
       }
     }
+    /* v24: every source rate-limited — stop here; the caller's backoff
+       (scanner) decides when to retry, no pointless round sleep. */
+    if (sources.length && rateLimited.size >= sources.length) break;
     if (round < rounds - 1) {
       const remaining = deadline - Date.now();
       if (remaining < 1200) break;
@@ -1212,7 +1234,7 @@ async function loadMarket(isAutoRetry) {
     }
   }, 6000);
   $('dataBadge').textContent = t('loading'); $('dataBadge').className = 'badge';
-  $('chartInfo').textContent = '';
+  $('chartInfo').textContent = ''; syncChartInfoReserve($('chartInfo'));
   STATE.candles = []; STATE.rsi = []; STATE.pivots = []; STATE.smc = null; STATE.divergences = []; STATE.signals = []; STATE.gsqPivotIdx = null;
   GannChart.setCandles([]); drawChart();
   try {
@@ -2002,6 +2024,30 @@ function squareRepeatPlan(pvIdx, pvPrice, dirS, N, height, repeat, cs) {
    planet per bar and reused across aspects/families/cycles. ===== */
 const _elCache = {};
 function elC(id) { const e = _elCache[id]; if (e && e.isConnected !== false) return e; const n = $(id); if (n) _elCache[id] = n; return n; }
+/* v24: the tool summary (#chartInfo, e.g. the Gann preset's 3 GPL/Sq9/
+   Fan lines) sits between the chart and the TF bar. It used to grow
+   in flow and push the TF bar below the 959px viewport, because
+   --chartH only reserved the EMPTY summary (10px). Measure the real
+   summary height and publish the excess as --infoH on <html> (where
+   :root --chartH can see it); the chart shrinks by exactly that much
+   instead — summary fully readable, TF bar stays in the viewport.
+   Keyed on text+width so per-frame paints don't force layout. */
+function syncChartInfoReserve(infoEl) {
+  try {
+    const elx = infoEl || elC('chartInfo');
+    if (!elx) return;
+    const key = (elx.textContent || '') + '|' + (elx.clientWidth || 0);
+    if (syncChartInfoReserve._key === key) return;
+    syncChartInfoReserve._key = key;
+    const extra = elx.textContent
+      ? Math.max(0, (elx.offsetHeight || 0) - 10) : 0;
+    const v = extra + 'px';
+    if (syncChartInfoReserve._v !== v) {
+      syncChartInfoReserve._v = v;
+      document.documentElement.style.setProperty('--infoH', v);
+    }
+  } catch (e) { /* reserve is layout polish, never break the paint */ }
+}
 function paintOverlays(ctx, H) {
   const cs = STATE.candles;
   if (!cs.length) return;
@@ -2953,6 +2999,7 @@ function paintOverlays(ctx, H) {
   const infoText = info.join('\n');
   const infoEl = elC('chartInfo');
   if (infoEl && infoEl.textContent !== infoText) infoEl.textContent = infoText;
+  syncChartInfoReserve(infoEl);
 }
 
 function drawChart() {
@@ -3108,7 +3155,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=23');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=24');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -3360,12 +3407,12 @@ function renderScanner() {
     ? '<div class="scanprogress" role="progressbar" aria-valuemin="0" aria-valuemax="' + SCAN.total +
       '" aria-valuenow="' + Math.min(SCAN.done, SCAN.total) + '" aria-label="' + t('scanProgress') + '">' +
       '<div class="scanprogress-head"><span>' + (SCAN.running ? t('scanning')
-        : (SCAN.done >= SCAN.total && !SCAN.rateLimited ? '✓ ' + t('scanDone') : t('scanProgress')))
+        : (SCAN.done >= SCAN.total ? '✓ ' + t('scanDone') : t('scanProgress')))
         + ' • ' + t('scanScope') + ' • ' + tfLabel(SCAN.tf) + '</span>' +
       '<span dir="ltr">' + Math.min(SCAN.done, SCAN.total) + '/' + SCAN.total + '</span>' +
       (errCount ? '<span class="down">⚠️ ' + errCount + ' ' + t('scanErrors') + '</span>' : '') +
       (skipCount ? '<span class="down">⏭ ' + skipCount + ' ' + t('scanSkippedCount') + '</span>' : '') + '</div>' +
-      '<div class="scanbar"><div class="scanfill' + (SCAN.rateLimited ? ' stopped' : '') + '" style="width:' + pct + '%"></div></div>' +
+      '<div class="scanbar"><div class="scanfill" style="width:' + pct + '%"></div></div>' +
       (SCAN.rateLimited ? '<p class="down scan429">⛔ ' + t('scan429') + '</p>' : '') + '</div>'
     : '';
   $('scanOut').innerHTML = progress +
@@ -3402,7 +3449,7 @@ $('scanBtn').onclick = async () => {
   /* v21: per-market deadline + overall deadline. One unreachable market
      used to stall the whole scan (stuck at 1/20): now it is skipped and
      reported, progress advances in `finally` whatever happens, and any
-     markets past the overall deadline / a 429 are listed as skipped. */
+     markets past the overall deadline are listed as skipped. */
   const scanDeadline = Date.now() + SCAN_LIMITS.overallMs;
   const skipRest = (fromIdx, reason) => {
     for (let j = fromIdx; j < ids.length; j++) {
@@ -3414,25 +3461,66 @@ $('scanBtn').onclick = async () => {
     }
     SCAN.done = SCAN.total;
   };
+  /* v24: paced + cached fetch, one 429 retry after backoff. Sequential
+     scan with a paceMs gap after each REAL fetch (cache hits neither
+     fetch nor reset the gap) stays under Binance's limit; a 429 waits
+     max(Retry-After, exponential backoff) and retries the SAME market
+     once instead of aborting the scan / permanently skipping the rest.
+     While a 429 window is open, Binance-only markets wait it out (or
+     are marked skipped past the deadline) — never fetched early. */
+  let lastFetchEndAt = 0, rateLimitHits = 0, rateLimitedUntil = 0;
+  const fetchScanCandles = async (id) => {
+    const cacheKey = id + ':' + tf;
+    const hit = SCAN.cache.get(cacheKey);
+    if (hit && Date.now() - hit.at < SCAN_LIMITS.cacheTtlMs)
+      return { cs: hit.cs, cached: true, label: hit.label };
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (Date.now() < rateLimitedUntil &&
+          MARKETS[id].sources.every(([kind]) => kind === 'binance')) {
+        const wait = rateLimitedUntil - Date.now();
+        if (Date.now() + wait + 700 > scanDeadline) {
+          const e = new Error('http 429'); e.status = 429; e.retryAfterMs = wait; throw e;
+        }
+        renderScanner(); // progress holds at done/total while waiting
+        await sleep(wait);
+      }
+      if (lastFetchEndAt) {
+        const wait = SCAN_LIMITS.paceMs - (Date.now() - lastFetchEndAt);
+        if (wait > 0) await sleep(wait);
+      }
+      try {
+        const got = await fetchMarketChain({ id, ...MARKETS[id] }, tf, null,
+          { deadlineMs: Math.min(SCAN_LIMITS.perMarketMs, Math.max(700, scanDeadline - Date.now())),
+            perAttemptMs: SCAN_LIMITS.attemptMs });
+        lastFetchEndAt = Date.now(); rateLimitHits = 0;
+        const label = marketLabel(id, got.kind, got.sym); // actual source, honest label
+        SCAN.cache.set(cacheKey, { at: Date.now(), cs: got.cs, label });
+        return { cs: got.cs, cached: false, label };
+      } catch (e) {
+        lastFetchEndAt = Date.now();
+        if (!/429/.test(String((e && e.message) || ''))) throw e;
+        SCAN.rateLimited = true;
+        const exp = Math.min(SCAN_LIMITS.backoffMaxMs,
+          SCAN_LIMITS.backoffBaseMs * Math.pow(2, rateLimitHits)) + Math.random() * 200;
+        const waitMs = Math.max(exp, (e && e.retryAfterMs) || 0);
+        rateLimitedUntil = Date.now() + waitMs;
+        if (attempt === 1) throw e; // retried once already: mark skipped, scan continues
+        rateLimitHits++;
+        if (Date.now() + waitMs + 700 > scanDeadline) throw e; // never retry early/past deadline
+        renderScanner(); // progress holds at done/total during backoff
+        await sleep(waitMs);
+      }
+    }
+  };
   try {
   for (let i = 0; i < ids.length; i++) {
     const id = ids[i];
     if (Date.now() > scanDeadline) { skipRest(i, t('scanDeadline')); break; }
     let label = marketLabel(id, MARKETS[id].sources[0][0], MARKETS[id].sources[0][1]);
     try {
-      const cacheKey = id + ':' + tf;
-      const hit = SCAN.cache.get(cacheKey);
-      let cs, cached = false;
-      if (hit && Date.now() - hit.at < 300000) { cs = hit.cs; cached = true; label = hit.label || label; }
-      else {
-        if (i > 0) await sleep(250); // pace requests, never burst
-        const got = await fetchMarketChain({ id, ...MARKETS[id] }, tf, null,
-          { deadlineMs: Math.min(SCAN_LIMITS.perMarketMs, Math.max(700, scanDeadline - Date.now())),
-            perAttemptMs: SCAN_LIMITS.attemptMs });
-        cs = got.cs;
-        label = marketLabel(id, got.kind, got.sym); // actual source, honest label
-        SCAN.cache.set(cacheKey, { at: Date.now(), cs, label });
-      }
+      const fetched = await fetchScanCandles(id);
+      const cs = fetched.cs, cached = fetched.cached;
+      if (fetched.label) label = fetched.label;
       const rsi = calcRSI(cs), macd = calcMACD(cs), piv = findPivots(cs);
       const divs = findDivergences(cs, rsi, piv, macd)
         .filter(d => divType === 'both' || d.kind === divType.toUpperCase());
@@ -3472,18 +3560,18 @@ $('scanBtn').onclick = async () => {
     } catch (e) {
       const msg = String((e && e.message) || e || '');
       if (/429/.test(msg)) {
+        /* v24: already retried once after backoff — this market is
+           skipped, but the scan CONTINUES with the remaining markets
+           (cached / other-source markets still complete). */
         SCAN.rateLimited = true;
         SCAN.rows.push({ id, label, error: true, skipped: true,
           errorMsg: '429', dir: 0, strength: -1, dateMs: 0 });
-        SCAN.done = i + 1; renderScanner();
-        skipRest(i + 1, '429');
-        break;
-      }
+      } else
       SCAN.rows.push({ id, label, error: true, skipped: /timeout/.test(msg),
         errorMsg: /timeout/.test(msg) ? t('scanTimeout') : msg,
         dir: 0, strength: -1, dateMs: 0 });
     } finally {
-      if (!SCAN.rateLimited) SCAN.done = Math.max(SCAN.done, i + 1);
+      SCAN.done = Math.max(SCAN.done, i + 1);
       renderScanner(); // progressive, honest partial results
     }
   }
@@ -6459,14 +6547,22 @@ function initSanadChip() {
    (null off-scale). Market always follows the ACTUAL candle source
    (STATE.kind — 'hl' accepted by the module — STATE.sourceSym, honest
    marketLabel); gold proxy labels are forced inside the module. */
+/* v24: dedupe — loadMarket calls this twice (primary source, then the
+   actual source after the chain answers) and language/UI paths re-call
+   it too. An identical kind+symbol+label must not even reach the
+   liquidity module: watchlist toggles / resize / layout churn never
+   disturb its socket. A real source change still goes through and the
+   module does its full rebuild (socket + REST snapshot) there.
+   (_liqMarketKey is declared with LIQ above — TDZ: mount runs first.) */
 function syncLiquidityMarket() {
   if (!window.LIQUIDITY || !LIQ.mounted) return;
   const kind = STATE.kind || '';
-  LIQUIDITY.setMarket({
-    kind: kind || 'none',
-    symbol: STATE.sourceSym || '',
-    label: STATE.marketId ? marketLabel(STATE.marketId, kind, STATE.sourceSym) : (STATE.symbol || ''),
-  });
+  const symbol = STATE.sourceSym || '';
+  const label = STATE.marketId ? marketLabel(STATE.marketId, kind, STATE.sourceSym) : (STATE.symbol || '');
+  const key = (kind || 'none') + '|' + symbol + '|' + label;
+  if (key === _liqMarketKey) return;
+  _liqMarketKey = key;
+  LIQUIDITY.setMarket({ kind: kind || 'none', symbol, label });
 }
 function syncLiquidityUI() {
   const btn = $('liqBtn'), ctl = $('liqCtl'), rng = $('liqIntensity');
@@ -6885,6 +6981,11 @@ function syncPresetButtons() {
 function applyPreset(name) {
   if (!PRESETS[name]) return;
   const turningOff = ACTIVE_PRESET === name;
+  /* v24: capture chart framing BEFORE toggling tools — preset side
+     effects (summary reserve, RSI pane) resize the plot and used to
+     expand the price axis, compressing the candles. Restore after. */
+  const restoreFraming = (window.GannChart && GannChart.preserveFraming)
+    ? GannChart.preserveFraming() : null;
   applyPreset._busy = true;
   try {
     if (ACTIVE_PRESET === name) {
@@ -6901,6 +7002,7 @@ function applyPreset(name) {
   syncPresetButtons();
   savePrefs();
   if (STATE.candles.length) drawChart();
+  if (restoreFraming) restoreFraming();
   if (typeof tvToast === 'function')
     tvToast(turningOff ? t('presetOff') : '✓ ' + t('presetOn') + ' — ' + t(PRESETS[name].tip));
 }
@@ -7181,7 +7283,7 @@ document.addEventListener('fullscreenchange', () => setTimeout(settleChartLayout
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,

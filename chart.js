@@ -67,6 +67,58 @@
     return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')';
   }
 
+  /* v24: left time-axis gutter. LWC 4.2 has no leftOffset, so the
+     leftmost tick label (centred on its tick) was clipped at the plot
+     edge, hard against the drawing rail. Reserve the left price
+     scale as a gutter (visible, minimumWidth 52) so the plot starts
+     inset and the tick label has room to render inside the canvas,
+     extending into the gutter strip of the time-axis row. LWC paints
+     mirrored price labels on that empty scale (verified in jsdom:
+     left labels duplicate the right axis), so a cover strip
+     (#tvGutterCover, plot height only — the time-axis row stays
+     exposed) blanks them; the screenshot composite blanks it too.
+     Wide charts only (>=720px plot container): on a phone the gutter
+     would squeeze the plot by ~64px. When the user puts the price
+     axis on the left, that axis itself is the gutter. Panes get the
+     same gutter so pane x-mapping stays aligned with the main plot. */
+  function leftGutter() {
+    if (cfg.scaleSide === 'left') return 0;
+    return (el && el.clientWidth && el.clientWidth < 720) ? 0 : 52;
+  }
+  let lastGutterApplied = null;
+  let gutterCoverEl = null, gutterCoverSig = '';
+  function syncGutterCover() {
+    try {
+      const wrap = document.getElementById('tvwrap');
+      if (!wrap) return;
+      if (!gutterCoverEl || !gutterCoverEl.isConnected) {
+        gutterCoverEl = document.createElement('div');
+        gutterCoverEl.id = 'tvGutterCover';
+        gutterCoverEl.setAttribute('aria-hidden', 'true');
+        wrap.appendChild(gutterCoverEl);
+        gutterCoverSig = '';
+      }
+      const show = cfg.scaleSide !== 'left' && leftGutter() > 0 && !!chart;
+      const lw = show ? scaleWidths().lw : 0;
+      const sig = show + '|' + lw + '|' + cfg.bg;
+      if (sig === gutterCoverSig) return;
+      gutterCoverSig = sig;
+      gutterCoverEl.style.display = show && lw > 1 ? 'block' : 'none';
+      gutterCoverEl.style.width = Math.max(0, lw - 1) + 'px';
+      gutterCoverEl.style.background = cfg.bg;
+    } catch (e) { /* cover is cosmetic; never break the paint */ }
+  }
+  function applyLeftGutter() {
+    const g = leftGutter();
+    if (g === lastGutterApplied) { syncGutterCover(); return; }
+    lastGutterApplied = g;
+    if (!chart) return;
+    const vis = cfg.scaleSide === 'left' || g > 0;
+    try { chart.priceScale('left').applyOptions({ visible: vis, minimumWidth: g }); } catch (e) {}
+    for (const pane of [rsiChart, macdChart])
+      if (pane) { try { pane.priceScale('left').applyOptions({ visible: vis, minimumWidth: g }); } catch (e) {} }
+    syncGutterCover();
+  }
   function theme() {
     // v19 lane B: light bg must get dark axis text/borders/crosshair
     // labels (hardcoded dark-theme colours were unreadable on white).
@@ -90,7 +142,7 @@
         horzLine: { color: '#758696', width: 1, style: 3, labelBackgroundColor: crossLabel },
       },
       rightPriceScale: { borderColor: axisBorder, scaleMargins: { top: 0.08, bottom: 0.08 }, visible: cfg.scaleSide === 'right', mode: cfg.scaleMode },
-      leftPriceScale: { borderColor: axisBorder, scaleMargins: { top: 0.08, bottom: 0.08 }, visible: cfg.scaleSide === 'left', mode: cfg.scaleMode },
+      leftPriceScale: { borderColor: axisBorder, scaleMargins: { top: 0.08, bottom: 0.08 }, visible: cfg.scaleSide === 'left' || leftGutter() > 0, minimumWidth: leftGutter(), mode: cfg.scaleMode },
       // rightOffset + the whitespace future series (below) give Gann
       // projections real timescale room beyond the last candle.
       timeScale: { borderColor: axisBorder, timeVisible: true, secondsVisible: false, rightOffset: 12, barSpacing: 8, minBarSpacing: 0.2 },
@@ -747,7 +799,7 @@
     return TV.createChart(c, Object.assign({}, th, {
       width: c.clientWidth || 800, height: height,
       rightPriceScale: { borderColor: th.rightPriceScale.borderColor, scaleMargins: { top: 0.12, bottom: 0.08 }, visible: cfg.scaleSide === 'right' },
-      leftPriceScale: { borderColor: th.leftPriceScale.borderColor, scaleMargins: { top: 0.12, bottom: 0.08 }, visible: cfg.scaleSide === 'left' },
+      leftPriceScale: { borderColor: th.leftPriceScale.borderColor, scaleMargins: { top: 0.12, bottom: 0.08 }, visible: cfg.scaleSide === 'left' || leftGutter() > 0, minimumWidth: leftGutter() },
       timeScale: { borderColor: th.timeScale.borderColor, visible: false, rightOffset: 12 },
       handleScroll: false, handleScale: false,
     }));
@@ -779,6 +831,13 @@
       refreshPanes._sig = paneSig;
       document.body.dataset.panes = String(paneCount);
       document.body.style.setProperty('--paneTotal', paneTotal + 'px');
+      /* v24: --chartH is declared on :root, and var() inside it resolves
+         against :root — a --paneTotal set only on <body> was invisible
+         to it, so the RSI/MACD pane height never actually came out of
+         the chart height (SMC preset pushed the TF bar down). Mirror
+         it on <html> where :root can see it. */
+      if (document.documentElement)
+        document.documentElement.style.setProperty('--paneTotal', paneTotal + 'px');
     }
     if (rsiBoxEl && rsiBoxEl.style.height !== paneHeight('rsi') + 'px') rsiBoxEl.style.height = paneHeight('rsi') + 'px';
     if (macdBoxEl && macdBoxEl.style.height !== paneHeight('macd') + 'px') macdBoxEl.style.height = paneHeight('macd') + 'px';
@@ -999,7 +1058,14 @@
     // width — the old cache then clipped drawings under the axis.
     // width() is a cheap field read; helpers() is per-frame, not per-item.
     const w = side => { try { return chart.priceScale(side).width() || 64; } catch (e) { return 64; } };
-    return { lw: cfg.scaleSide === 'left' ? w('left') : 0, rw: cfg.scaleSide === 'right' ? w('right') : 0 };
+    /* v24: lw is the real left axis OR the blank tick gutter — either
+       way the plot starts at lw, and every overlay/liquidity x uses it. */
+    let lw = 0;
+    if (cfg.scaleSide === 'left' || leftGutter() > 0) {
+      try { lw = chart.priceScale('left').width() || 0; } catch (e) {}
+      if (!lw) lw = cfg.scaleSide === 'left' ? 64 : leftGutter();
+    }
+    return { lw: lw, rw: cfg.scaleSide === 'right' ? w('right') : 0 };
   }
   /* Forward projection geometry for the app painter (fans etc.).
      A fan anchored at bar `anchorI` projects FORWARD to the visible right
@@ -1098,6 +1164,7 @@
     drawDrawings(H);
     octx.restore();
     lastSig = overlaySig();
+    syncGutterCover();
     positionCountdown(H);
     updateSelBar(H);
   }
@@ -1808,8 +1875,15 @@
          never fired and no heal ran. For 6s after a resize the gate is
          1.4x / 28% so the expanded axis is re-framed to recent bars. */
       const boosted = Date.now() < clampBoostUntil;
+      /* v24: boosted window (resize / preset apply) also catches an
+         axis blown out ABOVE recent bars (tool levels / pane+info
+         resize), not only the empty-below watchlist case. Non-boosted
+         gate unchanged. */
+      const emptyBelow = (rLo - r.priceRange.minValue) / oW;
+      const emptyAbove = (r.priceRange.maxValue - rHi) / oW;
       if (oW > rW * (boosted ? 1.4 : 2.6) &&
-          (rLo - r.priceRange.minValue) / oW > (boosted ? 0.28 : 0.32)) {
+          (emptyBelow > (boosted ? 0.28 : 0.32) ||
+           (boosted && emptyAbove > 0.28))) {
         const pad = rW * 0.10;
         return { priceRange: { minValue: rLo - pad, maxValue: rHi + pad }, margins: r.margins };
       }
@@ -2026,6 +2100,45 @@
     try { ensureLiveVisible({ reason: 'tick' }); } catch (e) {}
   }
 
+  /* v24 preset framing: applying a preset must not re-frame the
+     chart. Tool levels are overlay-only, but the preset's side
+     effects (summary line reserving height, RSI pane opening,
+     scrollbar/layout settle) resize the plot, and LWC's autoscale
+     re-evaluation then expanded the price axis and compressed the
+     candles. Capture the visible logical range BEFORE the preset
+     toggles tools; the returned restore re-applies it immediately
+     and on layout settle (rAF/120/420ms, same cadence as the heal),
+     and arms the boosted autoscale clamp for 6s so a blown-out axis
+     is re-framed to recent candles. A manual price-axis scale is
+     untouched (re-applying the time range does not flip autoScale),
+     and a user pan/zoom inside the settle window cancels the
+     settle restores instead of being yanked back. */
+  let frameRestoreTimers = [];
+  let frameUserMoved = false;
+  function preserveFraming() {
+    if (!chart || !candles.length) return null;
+    let range = null;
+    try { range = chart.timeScale().getVisibleLogicalRange(); } catch (e) {}
+    if (!range || !(range.to > range.from)) return null;
+    const captured = { from: range.from, to: range.to };
+    frameUserMoved = false;
+    clampBoostUntil = Date.now() + 6000; /* v24 preset axis re-frame window */
+    const restore = (settle) => {
+      if (settle && frameUserMoved) return;
+      clampBoostUntil = Date.now() + 6000;
+      try { chart.timeScale().setVisibleLogicalRange(
+        { from: captured.from, to: captured.to }); } catch (e) {}
+      requestOverlay();
+    };
+    return () => {
+      restore(false);
+      for (const t of frameRestoreTimers) clearTimeout(t);
+      frameRestoreTimers = [setTimeout(() => restore(true), 120),
+                            setTimeout(() => restore(true), 420)];
+      if (typeof requestAnimationFrame === 'function')
+        requestAnimationFrame(() => requestAnimationFrame(() => restore(true)));
+    };
+  }
   function candleOptions() {
     const hollow = chartType === 'hollow';
     return {
@@ -2047,7 +2160,8 @@
     chart.applyOptions({ layout: th.layout, grid: th.grid, crosshair: th.crosshair,
       rightPriceScale: th.rightPriceScale, leftPriceScale: th.leftPriceScale });
     chart.priceScale('right').applyOptions({ mode: cfg.scaleMode, visible: cfg.scaleSide === 'right' });
-    chart.priceScale('left').applyOptions({ mode: cfg.scaleMode, visible: cfg.scaleSide === 'left' });
+    chart.priceScale('left').applyOptions({ mode: cfg.scaleMode, visible: cfg.scaleSide === 'left' || leftGutter() > 0, minimumWidth: leftGutter() });
+    lastGutterApplied = leftGutter();
     const side = cfg.scaleSide;
     candleSeries.applyOptions(Object.assign(candleOptions(), { priceScaleId: side }));
     if (barSeries) barSeries.applyOptions({ upColor: cfg.upColor, downColor: cfg.downColor, priceScaleId: side, priceLineVisible: cfg.lastPriceLine });
@@ -2056,7 +2170,7 @@
     for (const pane of [rsiChart, macdChart]) if (pane) pane.applyOptions({
       layout: th.layout, grid: th.grid,
       rightPriceScale: { visible: side === 'right' },
-      leftPriceScale: { visible: side === 'left' },
+      leftPriceScale: { visible: side === 'left' || leftGutter() > 0, minimumWidth: leftGutter() },
     });
     for (const s of [rsiSeries, macdLine, macdSignal, macdHist])
       if (s) { try { s.applyOptions({ priceScaleId: side }); } catch (e) {} }
@@ -3093,8 +3207,15 @@
      events arrive before its touchstart), so pinch still works:
      if the first touchstart was swallowed, chart.js owns the pinch. */
   let compatSwallowed = false; // first touchstart/mousedown was eaten
+  /* v24 gutter pan: the blank left tick gutter is a live (covered)
+     LWC price scale, so a drag starting there reached LWC as an
+     invisible-axis scale drag instead of a chart pan — inPlotOrGutter
+     fixed the tap (deselect) but not the drag. chart.js owns a
+     horizontal pan for gutter-started drags and swallows the compat
+     mouse/touch events so LWC never axis-scales under the cover. */
+  let gutterPan = null; // {pointerId,startX,from,to}
   function swallowCompat(e) {
-    if ((drag || drawGesture) && activePointers.size <= 1 && !pinchActive) {
+    if ((drag || drawGesture || gutterPan) && activePointers.size <= 1 && !pinchActive) {
       compatSwallowed = true;
       e.stopPropagation();
       if (e.cancelable) e.preventDefault();
@@ -3165,6 +3286,26 @@
     if (!chart || !el) return false;
     const H = helpers();
     return p.x >= H.plotX && p.x <= H.plotX + H.plotW && p.y >= 0 && p.y <= H.plotH;
+  }
+  /* v24: the blank tick gutter (x<plotX, axis on the right) is chart
+     area visually, not a price axis — a tap there must deselect like
+     an empty-plot tap, not fall into the axis-drag path. Planting /
+     bar-click still require the real plot (inPlot). */
+  function inPlotOrGutter(p) {
+    if (inPlot(p)) return true;
+    if (!chart || !el || cfg.scaleSide === 'left' || leftGutter() <= 0) return false;
+    const H = helpers();
+    return p.x >= 0 && p.x < H.plotX && p.y >= 0 && p.y <= H.plotH;
+  }
+  function inGutter(p) { return inPlotOrGutter(p) && !inPlot(p); }
+  function armGutterPan(p, pointerId) {
+    if (!chart || !candles.length) return;
+    freezeKinetic(); // a fling still running must not fight the pan
+    let range = null;
+    try { range = chart.timeScale().getVisibleLogicalRange(); } catch (e) {}
+    if (!range || !(range.to > range.from)) return;
+    gutterPan = { pointerId: pointerId, startX: p.x, from: range.from, to: range.to };
+    try { el.setPointerCapture(pointerId); } catch (err) {}
   }
   /* Drawing gestures may also use the price-axis strip: an hline's segment
      there must be grabbable and a point may be planted at the latest
@@ -3243,6 +3384,7 @@
     }
     clearTimeout(longPressTimer);
     clearCtxLongPress();
+    gutterPan = null;
     downInfo = null;
   }
   function enterPinch() {
@@ -3338,7 +3480,7 @@
     }
     hideContextMenu();
     downInfo = { x: p.x, y: p.y, t: Date.now(), pointerId: e.pointerId, pointerType: e.pointerType || 'mouse', hit: null };
-    if (!inPlot(p) && !hitTest(p.x, p.y)) {
+    if (!inPlotOrGutter(p) && !hitTest(p.x, p.y)) {
       /* Empty price axis: LWC axis scaling. v21: remember the grab so
          a real axis drag arms the manual-scale cooldown — the
          self-heal watchdog must not fight the user's own scaling. */
@@ -3363,8 +3505,12 @@
       selectDrawing(hitAny.d.id);
       eraseToast('🔒 الرسم مقفول — افتح القفل من الشريط أو قائمة الأدوات');
       armCtxLongPress(); // not dragging it: hold still -> context menu
+      if (inGutter(p)) armGutterPan(p, e.pointerId); // pan, not axis-scale
       return;
     }
+    // Empty gutter: chart.js pans (see gutterPan) instead of letting
+    // the compat events reach LWC's covered left price scale.
+    if (inGutter(p)) armGutterPan(p, e.pointerId);
     // No direct hit: arm long-press select (touch/pen) with a bigger target.
     armCtxLongPress();
     if (downInfo.pointerType !== 'mouse') {
@@ -3455,6 +3601,24 @@
     if (downInfo && !drag && Math.hypot(p.x - downInfo.x, p.y - downInfo.y) > 9) {
       clearTimeout(longPressTimer); // finger is panning, not long-pressing
       clearCtxLongPress();
+    }
+    if (gutterPan && (gutterPan.pointerId == null || e.pointerId == null ||
+        e.pointerId === gutterPan.pointerId)) {
+      // Horizontal pan only: vertical movement in the gutter must not
+      // rescale the (invisible) price axis. 4px dead zone so a tap
+      // still deselects without shifting the chart.
+      const dx = p.x - gutterPan.startX;
+      const eff = Math.abs(dx) <= 4 ? 0 : dx - Math.sign(dx) * 4;
+      const width = gutterPan.to - gutterPan.from;
+      const plotW = helpers().plotW;
+      if (plotW > 0 && width > 0) {
+        const maxTo = candles.length - 1 + FUTURE_BARS + 12;
+        let from = gutterPan.from - eff / (plotW / width);
+        from = Math.max(-20, Math.min(from, maxTo - width));
+        try { chart.timeScale().setVisibleLogicalRange({ from: from, to: from + width }); } catch (err) {}
+      }
+      e.preventDefault();
+      return;
     }
     if (drawGesture && (drawGesture.pointerId == null || e.pointerId == null || e.pointerId === drawGesture.pointerId)) {
       const anchor = pointToAnchor(p.x, p.y);
@@ -3562,6 +3726,7 @@
   }
   function onPointerUp(e) {
     showCrosshairAt._buzzed = false;
+    gutterPan = null; // tap-deselect below still runs off downInfo
     const p = eventPoint(e);
     if (axisDragCand) {
       if (axisDragCand.moved) noteManualScaleDrag(); // cooldown from release
@@ -3639,7 +3804,7 @@
       updateAxisPlus(p.x, p.y);
     }
     // Tap on empty chart deselects (pan does not).
-    if (downInfo && !downInfo.hit && tool === 'cursor' && inPlot(p)) {
+    if (downInfo && !downInfo.hit && tool === 'cursor' && inPlotOrGutter(p)) {
       if (Math.hypot(p.x - downInfo.x, p.y - downInfo.y) < 7 && Date.now() - downInfo.t < 450) {
         lastTapInfo = null;
         if (selectedId) { selectedId = null; requestOverlay(); notifySelection(); }
@@ -4207,6 +4372,7 @@
         end <= prevRange.to + 2);
       const prevWidth = prevRange ? prevRange.to - prevRange.from : 0;
       lastSize = key;
+      applyLeftGutter(); /* v24: 40/52px tick gutter across the 640px bucket */
       clampBoostUntil = Date.now() + 6000; /* v23 axis re-frame window */
       chart.resize(w, h);
       /* v23: preserve price framing across resize. LWC keeps bar
@@ -4252,8 +4418,8 @@
     window.addEventListener('resize', doResize);
     window.addEventListener('scroll', () => { rectCache = null; }, { passive: true, capture: true });
     document.addEventListener('fullscreenchange', () => { rectCache = null; selBarSig = ''; setTimeout(doResize, 60); });
-    el.addEventListener('pointerdown', () => armSyncLoop(4000), { passive: true });
-    el.addEventListener('wheel', () => armSyncLoop(1500), { passive: true });
+    el.addEventListener('pointerdown', () => { frameUserMoved = true; armSyncLoop(4000); }, { passive: true });
+    el.addEventListener('wheel', () => { frameUserMoved = true; armSyncLoop(1500); }, { passive: true });
     setInterval(positionCountdown, 500);
     startSyncLoop();
   }
@@ -4594,6 +4760,16 @@
       const cx = cv.getContext('2d');
       cx.fillStyle = cfg.bg; cx.fillRect(0, 0, W, H);
       cx.drawImage(main, 0, 0);
+      /* v24: blank the tick-gutter strip in the composite too (the
+         DOM cover strip is not part of takeScreenshot): mirrored
+         left-axis labels must not appear in the PNG. Time-axis row
+         (bottom ~26 CSS px) stays exposed, like the live cover. */
+      if (cfg.scaleSide !== 'left' && leftGutter() > 0 && el && el.clientWidth) {
+        const k = W / el.clientWidth;
+        cx.fillStyle = cfg.bg;
+        cx.fillRect(0, 0, Math.max(0, (scaleWidths().lw - 1) * k),
+                    Math.max(0, main.height - 26 * k));
+      }
       if (overlay && overlay.width) cx.drawImage(overlay, 0, 0, W, main.height);
       let y = main.height;
       panes.forEach((pn, i) => { cx.drawImage(pn, 0, y, W, paneH[i]); y += paneH[i]; });
@@ -4610,6 +4786,9 @@
       return result;
     },
     visibleRange: () => chart ? chart.timeScale().getVisibleLogicalRange() : null,
+    /* v24: capture framing before a preset/tool-group toggle; call the
+       returned restore after it. Null when there is nothing framed. */
+    preserveFraming: preserveFraming,
     setVisibleRange: (from, to) => {
       if (!chart || !isFinite(from) || !isFinite(to) || to <= from) return;
       const maxTo = candles.length - 1 + FUTURE_BARS + 12;
@@ -4630,6 +4809,8 @@
       sanitizeCandles: sanitizeCandles, sanitizeTick: sanitizeTick,
       sanitizeDrawings: sanitizeDrawings, EXTENDABLE_TYPES: EXTENDABLE_TYPES,
       liveAutoscale: liveAutoscale, clampedAutoscale: clampedAutoscale,
+      preserveFraming: preserveFraming, leftGutter: leftGutter,
+      getClampBoostUntil: () => clampBoostUntil,
       noAutoscale: noAutoscale, ensureLiveVisible: ensureLiveVisible,
       refit: refit, scheduleHeal: scheduleHeal,
       getHealInfo: () => lastHealInfo,
