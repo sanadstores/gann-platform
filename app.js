@@ -1522,7 +1522,9 @@ function paintOverlays(ctx, H) {
   const on = id => { const e = elC(id); return !!(e && e.checked); };
   const val = (id, dflt) => { const e = elC(id); return e ? e.value : dflt; };
   const ar = LANG === 'ar';
-  /* Khaled's rule: NO text drawn on the chart — candles/lines/arrows only. */
+  /* Khaled's rule: NO text drawn on the chart — candles/lines/arrows only.
+     Sole exception (2026-12-11): مؤشر سند indicator labels/pills, which
+     Khaled explicitly asked to see drawn on the chart when enabled. */
   const label = () => {};
   const pivots = STATE.pivots;
   const lastPivot = pivots.length ? pivots[pivots.length - 1] : null;
@@ -2166,35 +2168,273 @@ function paintOverlays(ctx, H) {
         ((paintOverlays._natalLines || []).slice(0, 8).join('\n') || t('none')));
     }
   } });
-  /* --- مؤشر سند الاحترافي: entry/stop/target lines + arrow, no text --- */
+  /* --- مؤشر سند الاحترافي: drawn ON the chart like a real TV indicator
+     (Khaled 2026-12-11: «المؤشر بتاعك المفروض يترسم على الشارت لما أفتحه»).
+     Enabled = always visible ink, in EVERY state:
+       • EMA20/50 trend ribbon (bias shading) across the visible bars
+       • gold confluence band at the watched level (edge lines + label);
+         when the core has no level yet (Wait/confluence/trend) the
+         nearest GPL watch level(s) are banded instead, so Wait is never
+         an empty chart
+       • Wait: dashed trigger line + ⏳ marker + pill naming what it waits
+         for; Setup: entry (gold) / stop (red dashed) / target (green
+         dashed) lines, risk/reward zones, labelled pills, arrow at the
+         trigger candle
+       • historical tradeable-setup arrows in the visible history, from
+         the same sanadAt core evaluated bar-by-bar (confirmI/knownI
+         filters inside the core = no lookahead/repaint), capped
+       • ⭐ badge pill so it is unmistakably ON even panned away from the
+         level. Toggling off: this whole branch is gated on SANAD.on,
+         so off = zero Sanad ink (verified in dev/harness16_sanad.js).
+     Labels: Khaled accepted indicator labels on-chart for this tool;
+     every other tool keeps the no-text rule. Panel/numbers unchanged. */
   runTool(ar ? 'مؤشر سند' : 'Sanad Pro', () => {
     let setup = null;
     try { if (SANAD.on) setup = sanadCurrentSetup(); } catch (e) {}
     if (!setup) return;
-    if (setup.level != null && isFinite(setup.level))
-      hline(setup.level, 'rgba(255,209,102,.45)', [2, 4], 1);
-    if (setup.entry != null && setup.stop != null && setup.target != null) {
-      const x0 = X(cs.length - 1), x1 = X(Math.min(endVis - 1, cs.length - 1 + 40));
+    ctx.globalAlpha = 1; // the requested indicator is never dimmed away
+    const pre = SANAD.pre || null;
+    const sens = SANAD.sens || 'balanced';
+    const sensP = (typeof SANAD_SENS !== 'undefined' && SANAD_SENS[sens]) || { tolATR: 0.4 };
+    const atrV = pre && pre.atr ? pre.atr[cs.length - 1] : null;
+    const tol = atrV && atrV > 0 ? sensP.tolATR * atrV : Math.abs(last.c) * 0.0015;
+    const clampY = y => Math.max(9, Math.min(plotH - 9, y));
+    const xLast = Math.max(plotX + 14, Math.min(plotW - 14, X(cs.length - 1)));
+    const pill = (x, y, text, bg, fg, alignLeft) => {
+      ctx.font = '700 11px system-ui, sans-serif';
+      const tw = ctx.measureText ? ctx.measureText(text).width : text.length * 7;
+      const pw = Math.min(plotW - plotX - 4, tw + 12), ph = 17;
+      const px = alignLeft ? Math.max(plotX + 2, Math.min(x, plotW - pw - 2))
+                           : Math.max(plotX + 2, Math.min(x - pw, plotW - pw - 2));
+      const py = Math.max(2, Math.min(y - ph / 2, plotH - ph - 2));
+      ctx.fillStyle = bg; ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(px, py, pw, ph, 4); else ctx.rect(px, py, pw, ph);
+      ctx.fill();
+      ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, px + pw / 2, py + ph / 2 + 0.5);
+      return { x: px, y: py, w: pw, h: ph };
+    };
+    const arrow = (x, y, dir, size, fill, stroke, dash) => {
+      ctx.beginPath();
+      ctx.moveTo(x, y - dir * size);
+      ctx.lineTo(x - size * 0.75, y + dir * size * 0.75);
+      ctx.lineTo(x + size * 0.75, y + dir * size * 0.75);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) {
+        ctx.strokeStyle = stroke; ctx.lineWidth = 1.4;
+        if (dash) ctx.setLineDash(dash);
+        ctx.stroke(); ctx.setLineDash([]);
+      }
+    };
+    /* --- trend/context ribbon: EMA20 vs EMA50 bias shading --- */
+    if (pre && pre.ema20 && pre.ema50) {
+      let segStart = -1, segSign = 0;
+      const flush = (a, b, sign) => {
+        if (a < 0 || b - a < 1 || !sign) return;
+        ctx.beginPath();
+        for (let i = a; i <= b; i++) {
+          const y = Math.max(-30, Math.min(plotH + 30, Y(pre.ema20[i])));
+          if (i === a) ctx.moveTo(X(i), y); else ctx.lineTo(X(i), y);
+        }
+        for (let i = b; i >= a; i--)
+          ctx.lineTo(X(i), Math.max(-30, Math.min(plotH + 30, Y(pre.ema50[i]))));
+        ctx.closePath();
+        ctx.fillStyle = sign > 0 ? 'rgba(38,166,154,.10)' : 'rgba(239,83,80,.10)';
+        ctx.fill();
+      };
+      for (let i = start; i < end; i++) {
+        const e20 = pre.ema20[i], e50 = pre.ema50[i];
+        const sign = (e20 == null || e50 == null) ? 0 : e20 > e50 ? 1 : e20 < e50 ? -1 : 0;
+        if (sign !== segSign) { flush(segStart, i - 1, segSign); segStart = i; segSign = sign; }
+      }
+      flush(segStart, end - 1, segSign);
+      for (const [arr, col, w] of [[pre.ema20, 'rgba(255,209,102,.55)', 1.3],
+                                   [pre.ema50, 'rgba(232,234,242,.40)', 1.1]]) {
+        ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath();
+        let started = false;
+        for (let i = start; i < end; i++) {
+          if (arr[i] == null || !isFinite(Y(arr[i]))) { started = false; continue; }
+          const y = Math.max(-30, Math.min(plotH + 30, Y(arr[i])));
+          if (!started) { ctx.moveTo(X(i), y); started = true; } else ctx.lineTo(X(i), y);
+        }
+        if (started) ctx.stroke();
+      }
+    }
+    /* --- historical setup arrows (same core, bar-by-bar, cached) --- */
+    if (pre) {
+      const histKey = STATE.marketId + ':' + STATE.tf + ':' + cs.length + ':' +
+        last.t + ':' + sens + ':' + start + ':' + end;
+      if (SANAD.histKey !== histKey) {
+        SANAD.histKey = histKey; SANAD.hist = [];
+        let lastMarkI = -99;
+        for (let i = Math.max(60, start); i <= cs.length - 2; i++) {
+          let s = null;
+          try { s = sanadAt(cs, i, pre, sens); } catch (e) { s = null; }
+          if (s && s.tradeable && i - lastMarkI >= 8) {
+            SANAD.hist.push({ i, dir: s.dir, entry: s.entry });
+            lastMarkI = i;
+          }
+        }
+        SANAD.hist = SANAD.hist.slice(-24); // cap: most recent 24 in view
+      }
+      for (const m of (SANAD.hist || [])) {
+        if (m.i < start || m.i >= end) continue;
+        const x = X(m.i);
+        if (!isFinite(x) || x < plotX || x > plotW) continue;
+        const y = clampY(m.dir > 0 ? Y(cs[m.i].l) + 15 : Y(cs[m.i].h) - 15);
+        arrow(x, y, m.dir, 7, '#ffd166', m.dir > 0 ? '#26a69a' : '#ef5350');
+        if (m.entry != null && isFinite(Y(m.entry))) {
+          ctx.fillStyle = m.dir > 0 ? '#26a69a' : '#ef5350';
+          ctx.beginPath(); ctx.arc(x, clampY(Y(m.entry)), 2.2, 0, 7); ctx.fill();
+        }
+      }
+    }
+    /* --- watched confluence level band(s), gold, labelled --- */
+    let gpl = null;
+    try { gpl = sanadGplLevels(last.c, last.t); } catch (e) { gpl = null; }
+    const bands = [];
+    if (setup.level != null && isFinite(setup.level)) {
+      const src = (setup.sources || []).join('+');
+      bands.push({ p: setup.level, primary: true,
+        label: '⭐ ' + fmtPrice(setup.level) + (src ? ' • ' + src.slice(0, 30) : '') });
+    } else if (gpl && (gpl.below || gpl.above)) {
+      const watch = ar ? 'مراقبة' : 'Watch';
+      if (setup.dir > 0 && gpl.below)
+        bands.push({ p: gpl.below.p, primary: true, label: '⭐ ' + watch + ' GPL ' + fmtPrice(gpl.below.p) });
+      else if (setup.dir < 0 && gpl.above)
+        bands.push({ p: gpl.above.p, primary: true, label: '⭐ ' + watch + ' GPL ' + fmtPrice(gpl.above.p) });
+      else { // no trend yet: band both watch levels, price between them
+        if (gpl.below) bands.push({ p: gpl.below.p, primary: false, label: '⭐ ' + watch + ' GPL ' + fmtPrice(gpl.below.p) });
+        if (gpl.above) bands.push({ p: gpl.above.p, primary: false, label: '⭐ ' + watch + ' GPL ' + fmtPrice(gpl.above.p) });
+      }
+    }
+    if (!bands.length) // last resort: never an empty chart when ON
+      bands.push({ p: last.c, primary: true, label: '⭐ ' + (ar ? 'مراقبة' : 'Watch') + ' ' + fmtPrice(last.c) });
+    const band = (b) => {
+      const yC = Y(b.p);
+      if (!isFinite(yC)) return null;
+      let yTop = Y(b.p + tol), yBot = Y(b.p - tol);
+      if (yTop > yBot) { const tmp = yTop; yTop = yBot; yBot = tmp; }
+      if (yBot - yTop < 7) { const mid = (yTop + yBot) / 2; yTop = mid - 3.5; yBot = mid + 3.5; }
+      const offPlot = yBot < 0 || yTop > plotH;
+      const cyTop = offPlot ? (yC < 0 ? 0 : plotH - 9) : Math.max(0, yTop);
+      const cyBot = offPlot ? (yC < 0 ? 9 : plotH) : Math.min(plotH, yBot);
+      ctx.fillStyle = b.primary ? 'rgba(255,209,102,.14)' : 'rgba(255,209,102,.08)';
+      ctx.fillRect(plotX, cyTop, plotW - plotX, Math.max(3, cyBot - cyTop));
+      ctx.strokeStyle = b.primary ? 'rgba(255,209,102,.65)' : 'rgba(255,209,102,.40)';
+      ctx.lineWidth = 1;
+      if (!b.primary) ctx.setLineDash([5, 4]);
+      for (const yy of [cyTop, cyBot]) {
+        ctx.beginPath(); ctx.moveTo(plotX, yy); ctx.lineTo(plotW, yy); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      if (!offPlot) { // solid centre line of the confluence level
+        ctx.strokeStyle = '#ffd166'; ctx.lineWidth = b.primary ? 1.7 : 1.2;
+        ctx.beginPath(); ctx.moveTo(plotX, yC); ctx.lineTo(plotW, yC); ctx.stroke();
+      } else edgeTickY(b.p, '#ffd166');
+      return clampY(yC);
+    };
+    let levelY = null;
+    for (const b of bands) { const yy = band(b); if (b.primary) levelY = yy; }
+    if (levelY == null && bands.length) levelY = clampY(Y(bands[0].p));
+    const hasLines = setup.entry != null && setup.stop != null && setup.target != null;
+    for (const b of bands)
+      pill(plotW - 4, clampY(Y(b.p)) - (hasLines && b.primary ? 21 : 0),
+           b.label, 'rgba(122,90,10,.92)', '#ffe9b0');
+    /* secondary confluence source line (GPL on the trade side) */
+    if (setup.level != null && gpl) {
+      const side = setup.dir > 0 ? gpl.below : setup.dir < 0 ? gpl.above : null;
+      if (side && Math.abs(side.p - setup.level) > tol * 1.2) {
+        if (hline(side.p, 'rgba(255,209,102,.45)', [3, 5], 1))
+          pill(plotW - 4, clampY(Y(side.p)), 'GPL ' + fmtPrice(side.p),
+               'rgba(19,23,34,.85)', '#ffd166');
+      }
+    }
+    /* --- setup lines + risk/reward zones, or Wait trigger --- */
+    const waitShort = {
+      ar: { history: 'تاريخ', atr: 'تقلب', trend: 'اتجاه EMA', confluence: 'مستوى التقاء',
+        touch: 'لمس المستوى', trigger: 'محفّز دخول', momentum: 'زخم', riskWide: 'وقف أضيق',
+        riskTight: 'مخاطرة أوسع', blocked: 'طريق الهدف', score: 'درجة الالتقاء', dist: 'قرب المستوى' },
+      en: { history: 'history', atr: 'volatility', trend: 'EMA trend', confluence: 'confluence level',
+        touch: 'level touch', trigger: 'entry trigger', momentum: 'momentum',
+        riskWide: 'tighter stop', riskTight: 'wider risk', blocked: 'clear 2R path',
+        score: 'confluence score', dist: 'nearer the level' },
+    }[ar ? 'ar' : 'en'];
+    const waitReason = (setup.wait || []).map(w => waitShort[w]).filter(Boolean)[0] || '';
+    if (hasLines) {
+      const x0 = Math.max(plotX, xLast - bw);
+      const yE = Y(setup.entry), yS = Y(setup.stop), yT = Y(setup.target);
+      const zone = (y1, y2, col) => {
+        const a = Math.max(0, Math.min(y1, y2)), bb = Math.min(plotH, Math.max(y1, y2));
+        if (isFinite(a) && isFinite(bb) && bb > a) {
+          ctx.fillStyle = col; ctx.fillRect(x0, a, plotW - x0, bb - a);
+        }
+      };
+      zone(yE, yT, 'rgba(38,166,154,.10)'); // reward zone
+      zone(yE, yS, 'rgba(239,83,80,.10)');  // risk zone
       const seg = (price, color, dash, width) => {
         const y = Y(price);
         if (!isFinite(y)) return;
         if (y < 0 || y > plotH) { edgeTickY(price, color); return; }
         ctx.strokeStyle = color; ctx.lineWidth = width;
         if (dash) ctx.setLineDash(dash);
-        ctx.beginPath(); ctx.moveTo(Math.max(plotX, x0 - bw), y); ctx.lineTo(x1, y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(plotW, y); ctx.stroke();
         ctx.setLineDash([]);
       };
-      seg(setup.entry, setup.tradeable ? '#ffd166' : 'rgba(255,209,102,.55)', null, 1.8);
-      seg(setup.stop, '#ef5350', [6, 4], 1.4);
-      seg(setup.target, '#26a69a', [6, 4], 1.4);
-      if (setup.tradeable) {
-        const ey = Y(setup.entry), dirY = setup.dir > 0 ? 1 : -1;
-        ctx.fillStyle = '#ffd166';
-        ctx.beginPath();
-        ctx.moveTo(x0, ey + dirY * 14); ctx.lineTo(x0 - 6, ey + dirY * 24); ctx.lineTo(x0 + 6, ey + dirY * 24);
-        ctx.closePath(); ctx.fill();
-      }
+      seg(setup.entry, '#ffd166', null, 2);
+      seg(setup.stop, '#ef5350', [7, 4], 1.6);
+      seg(setup.target, '#26a69a', [7, 4], 1.6);
+      const dir = setup.dir > 0 ? 1 : -1;
+      let pT = clampY(yT), pS = clampY(yS);
+      if (Math.abs(pT - clampY(yE)) < 19) pT = clampY(clampY(yE) - dir * 19);
+      if (Math.abs(pS - clampY(yE)) < 19) pS = clampY(clampY(yE) + dir * 19);
+      pill(plotW - 4, clampY(yE),
+           (ar ? 'دخول ' : 'Entry ') + fmtPrice(setup.entry), 'rgba(122,90,10,.95)', '#fff3cf');
+      pill(plotW - 4, pS,
+           (ar ? 'وقف ' : 'Stop ') + fmtPrice(setup.stop), 'rgba(120,25,25,.92)', '#ffd9d6');
+      pill(plotW - 4, pT,
+           (ar ? 'هدف 2R ' : 'Target 2R ') + fmtPrice(setup.target), 'rgba(10,80,70,.92)', '#c9f5ec');
+      /* arrow at the trigger candle: solid = tradeable, hollow = forming */
+      const ay = clampY(dir > 0 ? Y(last.l) + 17 : Y(last.h) - 17);
+      if (setup.tradeable) arrow(xLast, ay, dir, 10, '#ffd166', 'rgba(19,23,34,.9)');
+      else arrow(xLast, ay, dir, 9, 'rgba(255,209,102,.25)', '#ffd166', [3, 3]);
     }
+    if (!setup.tradeable) {
+      /* Wait state: dashed trigger line + ⏳ marker + what it waits for */
+      const trigP = hasLines ? setup.entry
+        : setup.level != null && setup.dir
+          ? setup.level + setup.dir * tol * 0.5 // core touch threshold
+          : bands[0].p;
+      const yTrig = clampY(Y(trigP));
+      if (!hasLines) {
+        ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.4;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.moveTo(xLast, yTrig); ctx.lineTo(plotW, yTrig); ctx.stroke();
+        ctx.setLineDash([]);
+        /* faint vertical at the live candle: "watching from here" */
+        ctx.strokeStyle = 'rgba(255,209,102,.28)'; ctx.lineWidth = 1;
+        ctx.setLineDash([2, 5]);
+        ctx.beginPath(); ctx.moveTo(xLast, 0); ctx.lineTo(xLast, plotH); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.fillStyle = 'rgba(19,23,34,.92)';
+      ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(xLast, yTrig, 11, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('⏳', xLast, yTrig + 0.5);
+      pill(plotW - 4, clampY(yTrig + 22),
+           '⏳ ' + (ar ? 'انتظار' : 'Wait') + (waitReason ? ': ' + waitReason : '') +
+           ' • ' + setup.score.toFixed(1),
+           'rgba(19,23,34,.92)', '#ffd166');
+    }
+    /* ⭐ badge: unmistakably ON (bottom-left, clear of the fs button) */
+    pill(plotX + 64, plotH - 16,
+         '⭐ ' + (ar ? 'مؤشر سند' : 'Sanad Pro') + ' ' +
+         (setup.tradeable ? (setup.dir > 0 ? '▲' : '▼') : '⏳') +
+         ' ' + setup.score.toFixed(1),
+         'rgba(122,90,10,.95)', '#fff3cf', true);
     info.push('⭐ ' + t('sanadName') + ': ' + (setup.tradeable
       ? (setup.dir > 0 ? t('buySig') : t('sellSig')) + ' @ ' + fmtPrice(setup.entry) +
         ' • SL ' + fmtPrice(setup.stop) + ' • TP ' + fmtPrice(setup.target) + ' (2R)'

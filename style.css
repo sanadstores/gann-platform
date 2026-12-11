@@ -1,3 +1,4 @@
+/* v16 full TV drawing toolset + Sanad indicator on-chart */
 /* ============================================================
    Free Gann Platform v15 — TradingView layout language, phone-first.
    One coherent identity (no stacked redesign layers):
@@ -695,3 +696,33 @@ body.chart-immersive .drawprompt,.chartwrap:fullscreen .drawprompt{
 .tbl td,.autocell b,.watchrow .wprice,.watchrow .wchg{font-variant-numeric:tabular-nums}
 .grp{color:var(--gold);opacity:.85}
 .helpbody h4{color:var(--gold2)}
+
+/* v16 full drawing toolset */
+.drawrail .railmore{display:flex}
+@media(min-width:641px){.railflyout{left:110px;width:min(340px,calc(100vw - 130px))}}
+.drawsettings{position:absolute;top:54px;inset-inline-start:10px;z-index:45;width:min(300px,calc(100% - 20px));
+  max-height:min(72dvh,520px);overflow-y:auto;background:var(--panel);color:var(--text);
+  border:1px solid var(--line2);border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.6);
+  padding:12px;font-size:13px;display:flex;flex-direction:column;gap:10px}
+.drawsettings .ds-head{display:flex;justify-content:space-between;align-items:center}
+.drawsettings .ds-head button{min-width:44px;min-height:44px;background:var(--panel2);color:var(--text);
+  border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.drawsettings label{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px}
+.drawsettings input[type=color]{width:52px;height:36px;border:none;background:none}
+.drawsettings input[type=range]{flex:1}
+.drawsettings input[type=number],.drawsettings input[type=text],.drawsettings select{
+  background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;
+  padding:8px;min-height:44px;font-size:16px;max-width:150px}
+.drawsettings .ds-check{justify-content:flex-start}
+.drawsettings .ds-check input{width:22px;height:22px}
+.ds-levels{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.ds-levels label{justify-content:flex-start;min-height:44px}
+.ds-levels input{width:20px;height:20px}
+/* v16 polish: grouped tool flyout, eye-easy */
+.railflyout{width:min(330px,calc(100vw - 66px));border-radius:14px}
+.railfly-head{position:sticky;top:-10px;background:var(--panel);padding:6px 2px;z-index:1;
+  color:var(--gold2,#f0c86e);letter-spacing:.2px}
+.railfly-grid button{min-height:56px;border-radius:10px}
+.railfly-grid button::after{font-size:9.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.railfly-grid button:active{transform:scale(.96)}
+.drawrail button:active{transform:scale(.95)}

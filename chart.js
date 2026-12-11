@@ -170,27 +170,57 @@
   let tfMs = 86400000;
 
   /* ---------- drawings state ---------- */
+  /* v16: full TradingView drawing toolset lives in drawtools.js
+     (window.GannDrawTools registry + geometry + paint + hit distance).
+     Legacy map kept as fallback if that file ever fails to load. */
+  const DT = (typeof window !== 'undefined' && window.GannDrawTools) || null;
+  const TOOL_DEFS = {};
+  if (DT && Array.isArray(DT.TOOLS)) for (const t of DT.TOOLS) TOOL_DEFS[t.id] = t;
   const TOOL_POINTS = { trend: 2, ray: 2, extline: 2, hline: 1, hray: 1, vline: 1, channel: 3, rect: 2, fib: 2, fibext: 3, measure: 2 };
   const TOOL_NAMES = { trend: 'خط اتجاه', ray: 'شعاع', extline: 'خط ممتد', hline: 'خط أفقي',
     hray: 'شعاع أفقي', vline: 'خط عمودي', channel: 'قناة متوازية', rect: 'مستطيل',
     fib: 'فيبوناتشي', fibext: 'امتداد فيبوناتشي', measure: 'قياس', eraser: 'ممحاة' };
+  for (const id in TOOL_DEFS) {
+    TOOL_NAMES[id] = TOOL_DEFS[id].ar || TOOL_DEFS[id].en || id;
+    if (typeof TOOL_DEFS[id].points === 'number') TOOL_POINTS[id] = TOOL_DEFS[id].points;
+  }
+  function toolDef(id) { return TOOL_DEFS[id] || null; }
+  function toolPoints(id) { const d = toolDef(id); return d ? d.points : (TOOL_POINTS[id] || 2); }
+  function isFreeTool(id) { return toolPoints(id) === 'free'; }
+  function isMultiTool(id) { return toolPoints(id) === 'multi'; }
+  /* pts[] is the canonical anchor list (patterns/Elliott/freehand need
+     >3); p1..p9 mirror it for legacy code + saved drawings. */
+  function drawingPts(d) {
+    if (Array.isArray(d.pts) && d.pts.length) return d.pts;
+    const out = [];
+    for (let i = 1; i <= 9; i++) if (d['p' + i]) out.push(d['p' + i]);
+    return out;
+  }
+  function syncPts(d) {
+    d.pts = drawingPts(d).map(q => ({ time: Math.round(q.time), price: q.price }));
+    for (let i = 1; i <= 9; i++) {
+      if (d.pts[i - 1]) d['p' + i] = d.pts[i - 1]; else delete d['p' + i];
+    }
+    return d;
+  }
   let tool = 'cursor';
   /* A corrupt/hand-edited drawing must never throw per overlay frame:
      keep only drawings with a known type and finite anchors. */
   function validAnchor(p) { return !!p && isFinite(p.time) && isFinite(p.price); }
   function sanitizeDrawings(list) {
     if (!Array.isArray(list)) return [];
-    return list.filter(d => d && typeof d === 'object' && (d.type in TOOL_POINTS) && validAnchor(d.p1) &&
-      (TOOL_POINTS[d.type] < 2 || validAnchor(d.p2)) &&
-      (TOOL_POINTS[d.type] < 3 || validAnchor(d.p3)))
-      .map(d => {
-        // Heal pre-fix saves: body drags stored fractional-ms anchor times
-        // (and the old renderer collapsed those to x=0). The stored data
-        // position was always the user's intended one — round to whole ms
-        // and let the interpolating renderer (logicalX) place it exactly.
-        for (const k of ['p1', 'p2', 'p3']) if (d[k]) d[k] = { time: Math.round(d[k].time), price: d[k].price };
-        return d;
-      });
+    return list.filter(d => {
+      if (!d || typeof d !== 'object' || !(d.type in TOOL_POINTS || toolDef(d.type))) return false;
+      const pts = drawingPts(d);
+      const need = toolPoints(d.type);
+      const min = (need === 'free' || need === 'multi') ? 2 : need;
+      return pts.length >= min && pts.every(validAnchor);
+    }).map(d => {
+      if (!d.settings || typeof d.settings !== 'object') d.settings = {};
+      if (d.color && !d.settings.color) d.settings.color = d.color;
+      if (d.width && !d.settings.width) d.settings.width = d.width;
+      return syncPts(d);
+    });
   }
   let drawings = [];
   try { drawings = sanitizeDrawings(JSON.parse(localStorage.getItem('gannDrawings') || '[]')); } catch (e) { drawings = []; }
@@ -877,7 +907,30 @@
     const edgeX = toRight ? H.plotX + H.plotW : H.plotX;
     return { x: edgeX, y: a.y + dy * ((edgeX - a.x) / dx) };
   }
+  function drawEnv(H) {
+    return { X: t => H.xTime(t), Y: pr => H.y(pr), plotX: H.plotX, plotW: H.plotW, plotH: H.plotH,
+      candles: candles, barStepMs: barStepMs(), fmtP: fmtP,
+      indexAtTime: H.indexAtTime, timeAtIndex: H.timeAtIndex };
+  }
   function drawOne(ctx, H, d, preview, boost) {
+    if (DT && DT.geometry && DT.paint) {
+      try {
+        const dd = Object.assign({}, d, { pts: drawingPts(d),
+          settings: Object.assign({}, DT.defaults ? DT.defaults(d.type) : {}, d.settings || {}) });
+        if (d.color && !(d.settings && d.settings.color)) dd.settings.color = d.color;
+        if (d.width && !(d.settings && d.settings.width)) dd.settings.width = d.width;
+        let prims = DT.geometry(dd, drawEnv(H)) || [];
+        if (boost) prims = prims.map(q => Object.assign({}, q,
+          { width: (q.width || 1.6) + 1.6, color: q.k === 'text' ? q.color : '#ffffff' }));
+        DT.paint(ctx, prims);
+        // Anchor dots for the classic tools (engine labels its own points).
+        if (!preview && ['trend','ray','extline','channel','rect','fib','fibext'].includes(d.type))
+          for (const q of drawingPts(d)) { const xy = ptXY(H, q);
+            ctx.fillStyle = '#131722'; ctx.strokeStyle = dd.settings.color || '#2962ff'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.arc(xy.x, xy.y, 4, 0, 7); ctx.fill(); ctx.stroke(); }
+        return;
+      } catch (e) { /* fall through to legacy painter */ }
+    }
     const color = d.color || DRAW_COLORS[d.type] || '#4da3ff';
     const a = ptXY(H, d.p1);
     const seg = (p, q, col, dash, w) => {
@@ -960,9 +1013,8 @@
       }
       drawOne(ctx, H, d, false, isSel);
       if (isSel) { // big touch handles on every anchor
-        for (const k of ['p1', 'p2', 'p3']) {
-          if (!d[k]) continue;
-          const hp = ptXY(H, d[k]);
+        for (const q0 of drawingPts(d)) {
+          const hp = ptXY(H, q0);
           ctx.beginPath(); ctx.arc(hp.x, hp.y, 11, 0, 7);
           ctx.fillStyle = 'rgba(41,98,255,.35)'; ctx.fill();
           ctx.beginPath(); ctx.arc(hp.x, hp.y, 7, 0, 7);
@@ -975,10 +1027,12 @@
     }
     if (pending.length && tool !== 'cursor' && tool !== 'eraser') {
       const hov = (hoverPt && hoverPt.time != null) ? { time: hoverPt.time, price: hoverPt.price } : null;
-      const ghost = { type: tool, p1: pending[0],
-        p2: pending[1] || hov || pending[0],
-        p3: pending[1] ? (hov || pending[1]) : null };
-      if (TOOL_POINTS[tool] === 1) ghost.p2 = null;
+      const ghostPts = pending.slice();
+      if (hov && toolPoints(tool) !== 1) ghostPts.push(hov);
+      const ghost = { type: tool, p1: ghostPts[0], p2: ghostPts[1] || null,
+        p3: ghostPts[2] || null, pts: ghostPts,
+        settings: DT && DT.defaults ? DT.defaults(tool) : {} };
+      if (toolPoints(tool) === 1) { ghost.p2 = null; ghost.pts = [pending[0]]; }
       ctx.save(); ctx.globalAlpha = 0.85;
       drawOne(ctx, H, ghost, true);
       // Pending anchors stay visible on touch (no hover) so the user sees
@@ -1035,14 +1089,16 @@
       const selBoost = d.id === selectedId ? HIT_SELECTED - HIT_BODY : 0;
       const a = ptXY(H, d.p1), b = d.p2 ? ptXY(H, d.p2) : null, c3 = d.p3 ? ptXY(H, d.p3) : null;
       const zBias = (drawings.length - i) * 0.01; // later drawings sit on top
-      for (const [part, p] of [['p1', a], ['p2', b], ['p3', c3]]) {
+      const allPts = drawingPts(d);
+      for (let ai = 0; ai < allPts.length; ai++) {
+        const part = 'p' + (ai + 1), p = ptXY(H, allPts[ai]);
         if (!p) continue;
         const dd = Math.hypot(px - p.x, py - p.y);
         const tol = (HIT_ANCHOR + selBoost) * ts;
         // Distance-true score; only a finger already ON the handle (<=14px)
         // gets a small bonus. The old flat x0.6 discount made a grab 20px
         // from the body / 25px from the endpoint stretch the endpoint.
-        const score = (dd <= 14 ? dd * 0.7 : dd) + zBias;
+        const score = (dd <= 30 ? dd * 0.65 : dd) + zBias;
         if (dd <= tol && score < bestScore) { best = { d: d, part: part, dist: dd, locked: isLocked(d) }; bestScore = score; }
       }
       let dd = 999, lineTol = false, interior = false;
@@ -1091,6 +1147,15 @@
             }
           }
         }
+      }
+      if (DT && DT.geometry && DT.hitDistance) {
+        try {
+          const dd2 = Object.assign({}, d, { pts: allPts,
+            settings: Object.assign({}, DT.defaults ? DT.defaults(d.type) : {}, d.settings || {}) });
+          const ed = DT.hitDistance(DT.geometry(dd2, drawEnv(H)) || [], px, py);
+          if (isFinite(ed) && ed < dd) dd = ed;
+          if (ed === 20) interior = true;
+        } catch (e) {}
       }
       const bodyTol = ((lineTol ? HIT_LINE : HIT_BODY) + selBoost) * ts;
       const bodyScore = (interior && dd > bodyTol ? HIT_INTERIOR_SCORE : dd) + zBias;
@@ -1521,7 +1586,7 @@
      finishing a drawing (or erasing) returns to the cursor, and tapping
      the active tool again toggles it off. The prompt is UI chrome pinned
      above the plot — never text painted on the chart itself. */
-  const POINT_WORDS = ['الأولى', 'الثانية', 'الثالثة'];
+  const POINT_WORDS = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة'];
   function ensurePrompt() {
     if (promptEl) return promptEl;
     const wrap = document.getElementById('tvwrap') || (el && el.parentElement) || el;
@@ -1542,6 +1607,14 @@
     promptCancelEl = document.createElement('button');
     promptCancelEl.type = 'button';
     promptCancelEl.textContent = '✕ إلغاء';
+    const finishBtn = document.createElement('button');
+    finishBtn.type = 'button'; finishBtn.id = 'tvDrawFinish';
+    finishBtn.textContent = '✓ إنهاء';
+    finishBtn.style.cssText = 'pointer-events:auto;min-height:44px;min-width:64px;border-radius:8px;' +
+      'border:1px solid #2962ff;background:#2962ff;color:#fff;font-size:13px;cursor:pointer;padding:0 12px;display:none';
+    finishBtn.addEventListener('pointerdown', e => e.stopPropagation());
+    finishBtn.addEventListener('click', e => { e.stopPropagation(); finishPending(); });
+    promptEl._finishBtn = finishBtn;
     promptCancelEl.setAttribute('aria-label', 'إلغاء الرسم / Cancel drawing');
     promptCancelEl.style.cssText = 'pointer-events:auto;min-height:44px;min-width:64px;border-radius:8px;' +
       'border:1px solid #434651;background:#2a2e39;color:#d1d4dc;font-size:13px;cursor:pointer;padding:0 12px';
@@ -1549,6 +1622,7 @@
     promptCancelEl.addEventListener('click', e => { e.stopPropagation(); cancelDrawing(); });
     promptEl.appendChild(promptTextEl);
     promptEl.appendChild(promptCancelEl);
+    promptEl.appendChild(promptEl._finishBtn);
     wrap.appendChild(promptEl);
     return promptEl;
   }
@@ -1559,18 +1633,23 @@
     let text = '';
     if (tool === 'eraser') text = 'ممحاة — انقر أو مرّر على رسم لحذفه';
     else if (tool !== 'cursor') {
-      const n = Math.min(pending.length, (TOOL_POINTS[tool] || 2) - 1);
+      const n = Math.min(pending.length, 5);
       // Name the tool, not just the point: on a phone the active rail
       // button may be in the flyout, the prompt is the visible evidence.
-      text = (TOOL_NAMES[tool] || tool) + ' — انقر النقطة ' + (POINT_WORDS[n] || POINT_WORDS[0]);
+      text = isFreeTool(tool) ? (TOOL_NAMES[tool] || tool) + ' — اسحب للرسم'
+        : isMultiTool(tool) ? (TOOL_NAMES[tool] || tool) + ' — انقر النقاط، ونقرتين للإنهاء'
+        : (TOOL_NAMES[tool] || tool) + ' — انقر النقطة ' + (POINT_WORDS[n] || POINT_WORDS[0]);
     }
     const immersive = document.body && document.body.classList.contains('chart-immersive');
     const top = immersive ? 'calc(66px + env(safe-area-inset-top,0px))' : '8px';
     if (box.style.top !== top) box.style.top = top;
-    if (text === promptSig) return;
-    promptSig = text;
+    const sig = text + '|' + pending.length;
+    if (sig === promptSig) return;
+    promptSig = sig;
     if (!text) { box.style.display = 'none'; return; }
     promptTextEl.textContent = text;
+    if (box._finishBtn) box._finishBtn.style.display =
+      (isMultiTool(tool) && pending.length >= 2) ? '' : 'none';
     box.style.display = 'flex';
   }
   function showToast(msg) {
@@ -1681,9 +1760,13 @@
     const doneTool = tool;
     pushUndo();
     const d = { id: 'd' + Date.now().toString(36) + Math.floor(Math.random() * 1e4),
-      type: doneTool, p1: points[0], sym: symbolKey };
-    if (points[1]) d.p2 = points[1];
-    if (points[2]) d.p3 = points[2];
+      type: doneTool, pts: points.slice(), sym: symbolKey,
+      settings: DT && DT.defaults ? DT.defaults(doneTool) : {} };
+    syncPts(d);
+    if (['text', 'note', 'signpost', 'flag'].includes(doneTool) && typeof window.prompt === 'function') {
+      const txt = window.prompt('النص / Text', d.settings.text || '');
+      if (txt != null && txt !== '') d.settings.text = txt;
+    }
     drawings.push(d);
     selectedId = d.id;
     pending = [];
@@ -1698,10 +1781,24 @@
     if (opts.onDrawingDone) { try { opts.onDrawingDone(doneTool); } catch (e) {} }
     return d;
   }
+  function finishPending() {
+    if (isMultiTool(tool) && pending.length >= 2) { completeDrawing(pending.slice()); return true; }
+    return false;
+  }
   function addPendingPoint(anchor) {
     if (!anchor || tool === 'cursor' || tool === 'eraser') return false;
+    // Polyline: double-tap near last point finishes.
+    if (isMultiTool(tool) && pending.length >= 2) {
+      const last = pending[pending.length - 1], H = helpers();
+      const lp = ptXY(H, last), ap = ptXY(H, anchor);
+      const now = Date.now();
+      if (Math.hypot(ap.x - lp.x, ap.y - lp.y) < 28 && now - (addPendingPoint._t || 0) < 450) {
+        completeDrawing(pending.slice()); return true;
+      }
+      addPendingPoint._t = now;
+    }
     pending.push(anchor);
-    if (pending.length >= (TOOL_POINTS[tool] || 2)) {
+    if (typeof toolPoints(tool) === 'number' && pending.length >= toolPoints(tool)) {
       completeDrawing(pending.slice());
     } else {
       updatePrompt();
@@ -1847,7 +1944,7 @@
     }
     drag = { id: d.id, part: hit.part, start: p, pointerId: pointerId, grabOff: grabOff,
       pointerType: downInfo ? downInfo.pointerType : 'touch',
-      orig: JSON.parse(JSON.stringify({ p1: d.p1, p2: d.p2, p3: d.p3 })),
+      orig: JSON.parse(JSON.stringify({ pts: drawingPts(d) })),
       msPerPx: (a1 && a2) ? (a2.time - a1.time) / 40 : barStepMs() / 8,
       pricePerPx: (a1 && a2) ? (a2.price - a1.price) / 40 : 0,
       grabPrice: a1 ? a1.price : null, // log-scale body drag is multiplicative
@@ -1866,9 +1963,7 @@
     if (drag) {
       const d = drawings.find(x => x.id === drag.id);
       if (d && drag.moved) {
-        for (const k of ['p1', 'p2', 'p3']) {
-          if (drag.orig[k]) d[k] = drag.orig[k]; else delete d[k];
-        }
+        d.pts = JSON.parse(JSON.stringify(drag.orig.pts || [])); syncPts(d);
       }
       if (drag.undoPushed && undoStack.length) undoStack.pop();
       drag = null;
@@ -2075,15 +2170,23 @@
       if (!drawGesture.moved && Math.hypot(p.x - drawGesture.start.x, p.y - drawGesture.start.y) > drawThresh) {
         drawGesture.moved = true;
         // Drag-to-draw preview: planted start point + live ghost to finger.
-        if (tool !== 'eraser' && (TOOL_POINTS[tool] || 2) >= 2 &&
-            drawGesture.pendingBefore.length < (TOOL_POINTS[tool] || 2) &&
+        if (tool !== 'eraser' && typeof toolPoints(tool) === 'number' && toolPoints(tool) >= 2 &&
+            drawGesture.pendingBefore.length < toolPoints(tool) &&
             pending.length === drawGesture.pendingBefore.length) {
           pending = drawGesture.pendingBefore.concat([drawGesture.anchor]);
           updatePrompt();
         }
       }
-      if (drawGesture.moved && (TOOL_POINTS[tool] || 2) === 1 && anchor) {
+      if (drawGesture.moved && toolPoints(tool) === 1 && anchor) {
         pending = [anchor]; // 1-point tool previews at the finger
+      }
+      if (isFreeTool(tool) && anchor) {
+        if (!drawGesture.freePts) drawGesture.freePts = [drawGesture.anchor];
+        const lastF = drawGesture.freePts[drawGesture.freePts.length - 1];
+        const Hf = helpers(), lf = ptXY(Hf, lastF);
+        if (Math.hypot(p.x - lf.x, p.y - lf.y) >= 6 && drawGesture.freePts.length < 600)
+          drawGesture.freePts.push(anchor);
+        pending = drawGesture.freePts.slice();
       }
       e.preventDefault();
       requestOverlay();
@@ -2111,9 +2214,13 @@
       const anchor = pointToAnchor(p.x - drag.grabOff.x, p.y - drag.grabOff.y);
       if (!anchor) return;
       // hline/hray move in price only; vline in time only — feels natural.
-      if (d.type === 'hline' || d.type === 'hray') d[drag.part] = { time: drag.orig[drag.part].time, price: anchor.price };
-      else if (d.type === 'vline') d[drag.part] = { time: anchor.time, price: drag.orig[drag.part].price };
+      const oi = parseInt(drag.part.slice(1), 10) - 1;
+      const origPt = (drag.orig.pts || [])[oi] || anchor;
+      if (d.type === 'hline' || d.type === 'hray') d[drag.part] = { time: origPt.time, price: anchor.price };
+      else if (d.type === 'vline') d[drag.part] = { time: anchor.time, price: origPt.price };
       else d[drag.part] = anchor;
+      d.pts = (drag.orig.pts || []).map((q, qi) => qi === oi ? d[drag.part] : q);
+      syncPts(d);
     } else {
       const dTime = dx * drag.msPerPx, dPrice = dy * drag.pricePerPx;
       // Log scale: a constant price shift drifts away from the finger
@@ -2124,12 +2231,11 @@
         if (nowPrice > 0) factor = nowPrice / drag.grabPrice;
       }
       const shift = v => factor != null ? v * factor : v + dPrice;
-      for (const k of ['p1', 'p2', 'p3']) {
-        if (!drag.orig[k]) continue;
-        if (d.type === 'hline') d[k] = { time: drag.orig[k].time, price: shift(drag.orig[k].price) };
-        else if (d.type === 'vline') d[k] = { time: Math.round(drag.orig[k].time + dTime), price: drag.orig[k].price };
-        else d[k] = { time: Math.round(drag.orig[k].time + dTime), price: shift(drag.orig[k].price) };
-      }
+      d.pts = (drag.orig.pts || []).map(q =>
+        d.type === 'hline' ? { time: q.time, price: shift(q.price) }
+        : d.type === 'vline' ? { time: Math.round(q.time + dTime), price: q.price }
+        : { time: Math.round(q.time + dTime), price: shift(q.price) });
+      syncPts(d);
     }
     requestOverlay();
   }
@@ -2152,17 +2258,20 @@
         const r = eraseAt(p.x, p.y, g.erasedAny, g.erasedAny);
         if (r === 'erased' || g.erasedAny) eraseToast('🧽 تم حذف الرسم — الممحاة ما زالت فعالة');
         // Eraser stays active (see eraseAt); prompt stays up.
-      } else if ((TOOL_POINTS[tool] || 2) === 1) {
+      } else if (isFreeTool(tool)) {
+        const fp = (g.freePts && g.freePts.length >= 2) ? g.freePts : [g.anchor, anchorUp];
+        pending = []; completeDrawing(fp);
+      } else if (toolPoints(tool) === 1) {
         pending = [];
         addPendingPoint(anchorUp);
-      } else if (g.moved && Math.hypot(p.x - g.start.x, p.y - g.start.y) >=
+      } else if (!isMultiTool(tool) && g.moved && Math.hypot(p.x - g.start.x, p.y - g.start.y) >=
                  (g.pointerType === 'mouse' ? 12 : 24)) {
         // Press-drag-release: start point + release point in one gesture.
         // A shorter drag is finger-roll on a tap: plant ONE point (below),
         // never a completed near-zero drawing.
         // (Channel/Fib-ext: first drag plants p1-p2, prompt asks for p3;
         // a drag on the last point plants just that point at release.)
-        const remaining = (TOOL_POINTS[tool] || 2) - g.pendingBefore.length;
+        const remaining = (typeof toolPoints(tool) === 'number' ? toolPoints(tool) : 2) - g.pendingBefore.length;
         pending = g.pendingBefore.slice();
         if (remaining >= 2) {
           addPendingPoint(g.anchor);
@@ -2216,6 +2325,7 @@
     selBar = document.createElement('div');
     selBar.id = 'selBar'; selBar.className = 'selbar'; selBar.hidden = true;
     selBar.innerHTML =
+      '<button type="button" data-act="settings" title="إعدادات / Settings" aria-label="إعدادات / Settings">⚙️</button>' +
       '<button type="button" data-act="dup" title="نسخ / Duplicate" aria-label="نسخ / Duplicate">⧉</button>' +
       '<button type="button" data-act="lock" title="قفل / Lock" aria-label="قفل / Lock">🔓</button>' +
       '<button type="button" data-act="del" title="حذف / Delete" aria-label="حذف / Delete">🗑️</button>' +
@@ -2225,7 +2335,8 @@
       const btn = e.target.closest ? e.target.closest('button[data-act]') : null;
       if (!btn) return;
       const act = btn.getAttribute('data-act');
-      if (act === 'dup') duplicateSelected();
+      if (act === 'settings') openDrawingSettings();
+      else if (act === 'dup') duplicateSelected();
       else if (act === 'del') { deleteSelectedInternal(); }
       else if (act === 'lock') {
         if (drawState.lockAll) showToast('🔒 كل الرسومات مقفولة — افتح قفل الكل من قائمة الأدوات');
@@ -2257,14 +2368,13 @@
     H = H || helpers();
     const pts = [];
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    for (const k of ['p1', 'p2', 'p3']) {
-      if (!d[k]) continue;
-      const q = ptXY(H, d[k]); pts.push(q);
+    for (const q0 of drawingPts(d)) {
+      const q = ptXY(H, q0); pts.push(q);
       if (q.x < minX) minX = q.x; if (q.x > maxX) maxX = q.x;
       if (q.y < minY) minY = q.y; if (q.y > maxY) maxY = q.y;
     }
     if (!pts.length) return;
-    const bw = 190, bh = 52;
+    const bw = 238, bh = 52;
     // Candidate spots (above / below / bottom-of-chart); pick the first
     // that covers neither an anchor handle nor the drawing's centre, so
     // the next tap on the drawing hits the drawing, not the bar. On a
@@ -2317,6 +2427,60 @@
     if (d) { d.locked = !d.locked; saveDrawings(); }
     return d ? !!d.locked : false;
   }
+  /* Per-drawing settings dialog (TV-style): colour/width/style/fill,
+     extend, channel midline/quarters, fib levels+labels+reverse, text,
+     position account/risk. Applies live, persisted in d.settings. */
+  let setDlg = null;
+  function openDrawingSettings() {
+    const d = drawings.find(x => x.id === selectedId);
+    if (!d) return;
+    const wrap = document.getElementById('tvwrap'); if (!wrap) return;
+    if (setDlg) setDlg.remove();
+    d.settings = Object.assign({}, DT && DT.defaults ? DT.defaults(d.type) : {}, d.settings || {});
+    const st = d.settings;
+    setDlg = document.createElement('div');
+    setDlg.className = 'drawsettings'; setDlg.dir = 'rtl';
+    const isFib = d.type.startsWith('fib') || d.type === 'speedfan' || d.type === 'speedarcs';
+    const isChan = ['channel','regression','flattop','disjoint','fibchannel'].includes(d.type);
+    const isPos = d.type === 'longpos' || d.type === 'shortpos';
+    const isText = ['text','note','signpost','flag'].includes(d.type);
+    const fibLevels = [0,0.236,0.382,0.5,0.618,0.786,1,1.272,1.414,1.618,2,2.618];
+    setDlg.innerHTML =
+      '<div class="ds-head"><b>' + (TOOL_NAMES[d.type] || d.type) + '</b>' +
+      '<button type="button" data-ds="close" aria-label="إغلاق">✕</button></div>' +
+      '<label>اللون <input type="color" data-ds="color" value="' + (st.color || '#2962ff') + '"></label>' +
+      '<label>السمك <input type="range" min="0.5" max="5" step="0.5" data-ds="width" value="' + (st.width || 1.6) + '"></label>' +
+      '<label>النمط <select data-ds="style">' +
+        ['solid','dash','dot'].map(v => '<option value="' + v + '"' + (st.style === v ? ' selected' : '') + '>' +
+          ({solid:'متصل',dash:'متقطع',dot:'منقط'})[v] + '</option>').join('') + '</select></label>' +
+      '<label>التعبئة <input type="range" min="0" max="0.6" step="0.02" data-ds="fill" value="' + (st.fill != null ? st.fill : 0.08) + '"></label>' +
+      '<label class="ds-check"><input type="checkbox" data-ds="extendLeft"' + (st.extendLeft ? ' checked' : '') + '> تمديد لليسار</label>' +
+      '<label class="ds-check"><input type="checkbox" data-ds="extendRight"' + (st.extendRight ? ' checked' : '') + '> تمديد لليمين</label>' +
+      '<label class="ds-check"><input type="checkbox" data-ds="showLabels"' + (st.showLabels !== false ? ' checked' : '') + '> إظهار المستويات والأسعار</label>' +
+      (isChan ? '<label class="ds-check"><input type="checkbox" data-ds="midline"' + (st.midline !== false ? ' checked' : '') + '> خط المنتصف</label>' +
+        '<label class="ds-check"><input type="checkbox" data-ds="quarters"' + (st.quarters !== false ? ' checked' : '') + '> خطوط الأرباع</label>' : '') +
+      (isFib ? '<label class="ds-check"><input type="checkbox" data-ds="reverse"' + (st.reverse ? ' checked' : '') + '> عكس الاتجاه</label>' +
+        '<div class="ds-levels">' + fibLevels.map(f =>
+          '<label><input type="checkbox" data-ds-level="' + f + '"' +
+          ((!st.levels || st.levels[String(f)] !== false) ? ' checked' : '') + '> ' + f + '</label>').join('') + '</div>' : '') +
+      (isPos ? '<label>رأس المال <input type="number" data-ds="account" value="' + (st.account || 10000) + '"></label>' +
+        '<label>المخاطرة % <input type="number" step="0.1" data-ds="riskPct" value="' + (st.riskPct || 1) + '"></label>' : '') +
+      (isText ? '<label>النص <input type="text" data-ds="text" value="' + String(st.text || '').replace(/"/g, '&quot;') + '"></label>' : '');
+    setDlg.addEventListener('pointerdown', e => e.stopPropagation());
+    setDlg.addEventListener('input', e => {
+      const el2 = e.target, k = el2.getAttribute('data-ds'), lv = el2.getAttribute('data-ds-level');
+      if (lv != null) { st.levels = st.levels || {}; st.levels[lv] = el2.checked; }
+      else if (k === 'color' || k === 'style' || k === 'text') st[k] = el2.value;
+      else if (k && el2.type === 'checkbox') st[k] = el2.checked;
+      else if (k) st[k] = parseFloat(el2.value);
+      if (k === 'color') d.color = st.color;
+      if (k === 'width') d.width = st.width;
+      saveDrawings(); requestOverlay();
+      if (opts.onDrawingsChange) opts.onDrawingsChange();
+    });
+    setDlg.querySelector('[data-ds="close"]').addEventListener('click', () => { setDlg.remove(); setDlg = null; });
+    wrap.appendChild(setDlg);
+  }
   function duplicateSelected() {
     const d = drawings.find(x => x.id === selectedId);
     if (!d) return null;
@@ -2325,9 +2489,8 @@
     copy.id = 'd' + Date.now().toString(36) + Math.floor(Math.random() * 1e4);
     copy.locked = false;
     // Offset the copy visibly: +6 bars in time, +1.2% in price.
-    for (const k of ['p1', 'p2', 'p3']) {
-      if (copy[k]) copy[k] = { time: copy[k].time + 6 * barStepMs(), price: copy[k].price * 1.012 };
-    }
+    copy.pts = drawingPts(copy).map(q => ({ time: q.time + 6 * barStepMs(), price: q.price * 1.012 }));
+    syncPts(copy);
     drawings.push(copy);
     selectedId = copy.id;
     saveDrawings(); requestOverlay(); notifySelection();
@@ -2404,7 +2567,39 @@
     }
     syncRailChrome();
   }
+  const GROUP_NAMES = { lines:'الخطوط · Lines', channels:'القنوات · Channels',
+    pitchforks:'الشوك · Pitchforks', gann:'جان · Gann', fibonacci:'فيبوناتشي · Fibonacci',
+    patterns:'النماذج · Patterns', elliott:'إليوت · Elliott', cycles:'الدورات · Cycles',
+    positions:'المراكز والتوقع · Positions & Forecast', shapes:'الأشكال · Shapes',
+    text:'النصوص · Text & Notes' };
+  function buildRailGroups() {
+    const host = document.getElementById('railGroups');
+    if (!host || !DT || !Array.isArray(DT.TOOLS) || host.dataset.built) return;
+    host.dataset.built = '1';
+    const existing = new Set([...document.querySelectorAll('button[data-tool]')].map(b => b.dataset.tool));
+    for (const g of Object.keys(GROUP_NAMES)) {
+      const tools = DT.TOOLS.filter(t => t.group === g && !existing.has(t.id));
+      if (!tools.length) continue;
+      const head = document.createElement('div');
+      head.className = 'railfly-head'; head.textContent = GROUP_NAMES[g];
+      const grid = document.createElement('div');
+      grid.className = 'railfly-grid';
+      for (const t of tools) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.dataset.tool = t.id;
+        b.dataset.label = t.ar || t.en || t.id;
+        b.title = (t.ar || '') + ' / ' + (t.en || t.id);
+        b.setAttribute('aria-label', b.title);
+        b.setAttribute('aria-pressed', 'false');
+        b.textContent = t.icon || '✏️';
+        b.addEventListener('click', () => setDrawingTool(t.id));
+        grid.appendChild(b);
+      }
+      host.appendChild(head); host.appendChild(grid);
+    }
+  }
   function initRailChrome() {
+    buildRailGroups();
     railMoreBtn = document.getElementById('railMoreBtn');
     railFlyout = document.getElementById('railFlyout');
     if (!railMoreBtn || !railFlyout) return;
@@ -2624,7 +2819,7 @@
     // cancelPending drops planted points, stays in the tool (Esc);
     // cancelDrawing also leaves the tool (the prompt's ✕ إلغاء button).
     cancelPending: () => { pending = []; drawGesture = null; clearMeasure(); updatePrompt(); requestOverlay(); },
-    cancelDrawing: cancelDrawing,
+    cancelDrawing: cancelDrawing, finishPending: finishPending,
     setSymbolKey: k => {
       k = k || '';
       if (k === symbolKey) {
@@ -2680,6 +2875,8 @@
       if (typeof patch.color === 'string' && patch.color) d.color = patch.color;
       if (patch.width != null && isFinite(patch.width))
         d.width = Math.max(0.5, Math.min(5, +patch.width));
+      if (patch.settings && typeof patch.settings === 'object')
+        d.settings = Object.assign({}, d.settings || {}, patch.settings);
       saveDrawings(); requestOverlay();
       if (opts.onDrawingsChange) opts.onDrawingsChange();
       return d;
@@ -2702,10 +2899,12 @@
       requestOverlay(); updateSelBar();
     },
     addDrawing: d => {
-      if (!d || !(d.type in TOOL_POINTS) || !validAnchor(d.p1) ||
-          (TOOL_POINTS[d.type] >= 2 && !validAnchor(d.p2)) ||
-          (TOOL_POINTS[d.type] >= 3 && !validAnchor(d.p3))) return null;
+      if (!d || !(d.type in TOOL_POINTS || toolDef(d.type))) return null;
+      const pts0 = drawingPts(d), need0 = toolPoints(d.type);
+      if (pts0.length < ((need0 === 'free' || need0 === 'multi') ? 2 : need0) || !pts0.every(validAnchor)) return null;
       pushUndo(); d.id = d.id || 'd' + Date.now().toString(36); d.sym = symbolKey;
+      d.settings = Object.assign({}, DT && DT.defaults ? DT.defaults(d.type) : {}, d.settings || {});
+      syncPts(d);
       drawings.push(d); saveDrawings(); requestOverlay(); return d;
     },
     panBars: n => {
@@ -2772,7 +2971,8 @@
       try { chart.timeScale().setVisibleLogicalRange({ from: f, to: f + width }); } catch (e) {}
     },
     _test: { emaArr, smaArr, rsiArr, vwapArr, heikinAshi, haBar, macdArr, fmtCountdown, hitTest, magnetSnap,
-      FIB_LEVELS, FIB_EXT, TOOL_POINTS,
+      FIB_LEVELS, FIB_EXT, TOOL_POINTS, TOOL_DEFS, toolPoints, drawingPts, drawEnv,
+      openDrawingSettings: openDrawingSettings,
       getCandles: () => candles, getChart: () => chart,
       drawOverlay: drawOverlay, helpers: helpers, overlaySig: overlaySig,
       getDrawings: () => drawings.slice(), getSymbolKey: () => symbolKey,
@@ -2788,6 +2988,6 @@
       isPinchActive: () => pinchActive, isLocked: isLocked,
       futureWhitespace: futureWhitespace, barStepMs: barStepMs,
       getMeasureText: () => measureText,
-      getPrompt: () => promptEl, getPromptText: () => promptSig },
+      getPrompt: () => promptEl, getPromptText: () => promptSig.split('|')[0] },
   };
 })();
