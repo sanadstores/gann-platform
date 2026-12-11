@@ -3212,7 +3212,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=32');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=33');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -3313,7 +3313,7 @@ function renderCalendar() {
   if (!CAL.events.length) return;
   $('calOut').innerHTML = evs.length
     ? '<table><tr><th>' + t('date') + '</th><th>' + t('event') + '</th></tr>' +
-      evs.map((e, k) => `<tr class="clickrow" tabindex="0" data-cal-idx="${CAL.events.indexOf(e)}" title="${t('calJumpHint')}"><td>${fmtLocalDate(e.date.getTime())}</td> /* v32: local date, not UTC */<td>${eventLabel(e)}</td></tr>`).join('') + '</table>'
+      evs.map((e, k) => `<tr class="clickrow" tabindex="0" data-cal-idx="${CAL.events.indexOf(e)}" title="${t('calJumpHint')}"><td>${fmtLocalDate(e.date.getTime())}</td><td>${eventLabel(e)}</td></tr>`).join('') + '</table>'
     : '<p class="muted">' + t('calNoEvents') + '</p>';
   $('calOut').querySelectorAll('tr[data-cal-idx]').forEach(row => {
     const go = () => { const e = CAL.events[+row.dataset.calIdx]; if (e) jumpChartToDate(e.date.getTime()); };
@@ -7431,7 +7431,7 @@ document.addEventListener('fullscreenchange', () => setTimeout(settleChartLayout
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp30 = window.GannApp31 = window.GannApp32 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp30 = window.GannApp31 = window.GannApp32 = window.GannApp33 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,

@@ -138,6 +138,7 @@
   }
   let gutterCoverEl = null, gutterCoverSig = '';
   let axisCornerEl = null, axisCornerSig = '';
+  let gutterCornerEl = null;
   /* v29/v30: LWC's price/time axis corner cell kept the LIGHT
      theme's white after switching back to dark (corner widget not
      repainted by layout applyOptions); v29's plate (z2, exact
@@ -171,6 +172,24 @@
       axisCornerEl.style.left = cfg.scaleSide === 'left' ? '-2px' : 'auto';
       axisCornerEl.style.right = cfg.scaleSide === 'left' ? 'auto' : '-2px';
       axisCornerEl.style.background = cfg.bg;
+      /* v33: same unrepainted corner cell under the LEFT gutter
+         scale left a white rectangle at the bottom-left of the
+         time-axis row in Dark. Plate over the gutter strip of the
+         axis row, stopping 26px short of the plot edge so the
+         first tick label (centred on the plot edge, half-width
+         ~20px) stays fully visible. */
+      if (!gutterCornerEl || !gutterCornerEl.isConnected) {
+        gutterCornerEl = document.createElement('div');
+        gutterCornerEl.id = 'tvGutterCorner';
+        gutterCornerEl.setAttribute('aria-hidden', 'true');
+        gutterCornerEl.style.cssText = 'position:absolute;left:-2px;bottom:-2px;' +
+          'height:30px;z-index:6;pointer-events:none';
+        wrap.appendChild(gutterCornerEl);
+      }
+      const gw = cfg.scaleSide !== 'left' && leftGutter() > 0 ? swd.lw : 0;
+      gutterCornerEl.style.display = gw > 28 ? 'block' : 'none';
+      gutterCornerEl.style.width = Math.max(0, gw - 24) + 'px';
+      gutterCornerEl.style.background = cfg.bg;
     } catch (e) { /* corner plate is cosmetic; never break paint */ }
   }
   function syncGutterCover() {

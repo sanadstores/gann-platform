@@ -1547,3 +1547,25 @@ html[data-theme="light"] #tvwrap .liq-readout::-webkit-scrollbar-track{
   background:rgba(42,46,57,.18)}
 html[data-theme="light"] .sanadchip{background:rgba(255,255,255,.88);
   color:#2a3040;border:1px solid #c3ccd9}
+
+/* ============================================================
+   v33: v32 audit defects.
+   (2) Liquidity panel clipped on its left edge + horizontal
+       scrollbar: v29 compacted readout padding to 6px 8px but
+       the sticky head kept v26's -8px -10px margins and
+       calc(100% + 20px) width, so the head (and ::after fade)
+       overflowed the content box; with overflow-y:auto the
+       x-axis became scrollable and the panel sat scrolled,
+       cutting its left side. Head/fade geometry now matches
+       the 6px 8px padding exactly, overflow-x is hard-hidden,
+       and body rows wrap/shrink instead of forcing width.
+   (3) #tvGutterCorner plate (chart.js) themed inline; this
+       rule is the pre-JS fallback.
+   ============================================================ */
+#tvwrap .liq-readout{overflow-x:hidden!important;box-sizing:border-box}
+#tvwrap .liq-readout .liq-head{top:-6px;margin:-6px -8px 4px;
+  width:calc(100% + 16px);padding:6px 8px!important}
+#tvwrap .liq-readout::after{margin:0 -8px -6px}
+#tvwrap .liq-readout .liq-body>div{overflow-wrap:anywhere;min-width:0}
+#tvwrap .liq-readout .liq-body span{min-width:0}
+#tvGutterCorner{background:var(--bg)}
