@@ -3039,7 +3039,9 @@ function astroEvents(fromDate, toDate, orb) {
         if (prevSep[keyA] !== undefined && prevSep[keyA] > cur && cur <= orb && prevSep[keyA] <= orb + 1.2) {
           // local minimum within orb → record once when it starts increasing again handled by min tracking below
         }
-        if (prevSep[keyA] !== undefined && cur > prevSep[keyA] && prevSep[keyA] <= orb && !events.some(e => e.kind === 'aspect' && e.key === keyA && Math.abs(e.date - d) < 3 * 86400000)) {
+        if (prevSep[keyA] !== undefined && cur > prevSep[keyA] && prevSep[keyA] <= orb && !events.some(e => { const slow = { Jupiter:1, Saturn:1, Uranus:1, Neptune:1, Pluto:1 };
+          const win = (slow[BODIES[a]] && slow[BODIES[b]]) ? 45 : (slow[BODIES[a]] || slow[BODIES[b]]) ? 21 : 3;
+          return e.kind === 'aspect' && e.key === keyA && Math.abs(e.date - d) < win * 86400000; })) {
           events.push({ date: new Date(d.getTime() - 86400000), kind: 'aspect', key: keyA, a: BODIES[a], b: BODIES[b], aspect: asp.name, sep: prevSep[keyA] });
         }
         prevSep[keyA] = cur;
@@ -3106,7 +3108,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=21');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=22');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -3301,6 +3303,19 @@ async function computeCalendar(force) {
     }
     evs.sort((a, b) => a.date - b.date);
   }
+  /* v22 final dedupe: same aspect pair+angle within slow window once
+     (worker+local merge could reintroduce repeats, e.g. Uranus-Pluto) */
+  { const slow = { Jupiter:1, Saturn:1, Uranus:1, Neptune:1, Pluto:1 };
+    const kept = [];
+    for (const e of evs) {
+      if (e.kind === 'aspect') {
+        const win = (slow[e.a] && slow[e.b]) ? 45 : (slow[e.a] || slow[e.b]) ? 21 : 3;
+        if (kept.some(k => k.kind === 'aspect' && k.a === e.a && k.b === e.b &&
+            k.aspect === e.aspect && Math.abs(k.date - e.date) < win * 86400000)) continue;
+      }
+      kept.push(e);
+    }
+    evs = kept; }
   CAL.events = evs; CAL.at = Date.now(); CAL.orb = orb; CAL.computing = false;
   renderCalendar();
 }
@@ -7165,7 +7180,7 @@ document.addEventListener('fullscreenchange', () => setTimeout(settleChartLayout
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,

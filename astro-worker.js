@@ -102,7 +102,10 @@ function astroWorkerCalendar(msg) {
         var asp = A.ASPECTS[s], key = bodies[a] + '-' + bodies[b] + ':' + asp.angle;
         var cur = Math.abs(sep - asp.angle);
         if (prevSep[key] !== undefined && cur > prevSep[key] && prevSep[key] <= orb &&
-            !events.some(function (e) { return e.kind === 'aspect' && e.key === key && Math.abs(Date.parse(e.date) - d) < 3 * 86400000; })) {
+            !events.some(function (e) { /* v22 slow-planet dedupe window */
+              var slow = { Jupiter:1, Saturn:1, Uranus:1, Neptune:1, Pluto:1 };
+              var win = (slow[bodies[a]] && slow[bodies[b]]) ? 45 : (slow[bodies[a]] || slow[bodies[b]]) ? 21 : 3;
+              return e.kind === 'aspect' && e.key === key && Math.abs(Date.parse(e.date) - d) < win * 86400000; })) {
           events.push({ date: new Date(d.getTime() - 86400000).toISOString(), kind: 'aspect',
                         key: key, a: bodies[a], b: bodies[b], aspect: asp.name, angle: asp.angle, orb: prevSep[key] });
         }

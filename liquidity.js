@@ -389,7 +389,7 @@
       }
       labelItems.push({ y: y, txt: txt, tw: tw, col: col });
     });
-    layoutWallLabels(labelItems, PB, 15).forEach(function (it) {
+    layoutWallLabels(labelItems, PB, 18).forEach(function (it) {
       ctx.fillStyle = 'rgba(19,23,34,0.82)';
       ctx.fillRect(it.lx - 3, it.ly - 10, it.tw + 6, 14);
       ctx.fillStyle = it.col;
@@ -401,13 +401,22 @@
      forward+backward pass (never pushed past the plot bottom), clamp x
      inside the plot (left of the price axis). Pure — harness-tested. */
   function layoutWallLabels(items, PB, minGap) {
-    minGap = minGap || 15;
-    var sorted = items.slice().sort(function (a, b) { return a.y - b.y; });
+    minGap = minGap || 18;
+    /* v22: merge labels whose walls sit within one row (BTC walls stack
+       at near-identical prices) — keep first per cluster, max 6 labels,
+       stagger x so neighbours never print over each other. */
+    var byY = items.slice().sort(function (a, b) { return a.y - b.y; });
+    var merged = [];
+    byY.forEach(function (it) {
+      if (merged.length && Math.abs(it.y - merged[merged.length - 1].y) < minGap) return;
+      merged.push(it);
+    });
+    var sorted = merged.slice(0, 6);
     var top = PB.y + 12, bottom = PB.y + PB.h - 4;
     sorted.forEach(function (it, i) {
       it.ly = Math.max(top, Math.min(bottom, it.y - 8));
       if (i > 0 && it.ly < sorted[i - 1].ly + minGap) it.ly = sorted[i - 1].ly + minGap;
-      it.lx = Math.max(PB.x + 2, Math.min(PB.x + PB.w - it.tw - 8, PB.x + PB.w - it.tw - 8));
+      it.lx = Math.max(PB.x + 2, PB.x + PB.w - it.tw - 8 - (i % 2) * 26); /* stagger */
       if (it.tw > PB.w - 12) it.lx = PB.x + 2;
     });
     for (var i = sorted.length - 1; i >= 0; i--) {
@@ -559,7 +568,7 @@
     S.reconnectAttempts++;
     setStatus('reconnecting');
     var base = S.reconnectDelay;
-    S.reconnectDelay = Math.min(30000, S.reconnectDelay * 2);
+    S.reconnectDelay = Math.min(8000, S.reconnectDelay * 2); /* v22 recover <15s */
     var delay = Math.round(base * (0.7 + Math.random() * 0.6)); /* jitter */
     S.reconnectTimer = setTimeout(function () {
       S.reconnectTimer = null;
@@ -574,8 +583,14 @@
     if (S.watchdogTimer) clearInterval(S.watchdogTimer);
     S.watchdogTimer = setInterval(function () {
       if (gen !== S.wsGen || !S.enabled || S.destroyed || !S.ws) return;
-      var limit = S.market.kind === 'binance' ? 90000 : 35000;
-      if (S.lastMsgAt && Date.now() - S.lastMsgAt > limit) {
+      /* v22: aggTrade can keep lastMsgAt fresh while DEPTH is dead —
+         watchdog on last DATA (book) time. Binance depth is 100ms;
+         12s without a book update = dead. Force socket rebuild +
+         snapshot resync via reconnect; total recovery <15s. */
+      var limit = S.market.kind === 'binance' ? 12000 : 20000;
+      var lastAlive = Math.max(S.lastDataAt || 0, S._connectAt || 0);
+      if (lastAlive && Date.now() - lastAlive > limit) {
+        S.reconnectDelay = 1000; /* immediate first retry */
         var ws = S.ws;
         setStatus('stale');
         try { ws.close(); } catch (e) {}
@@ -596,7 +611,7 @@
     var gen = S.wsGen;
     var ws;
     try { ws = new WebSocket(url); } catch (e) { scheduleReconnect(); return null; }
-    S.ws = ws;
+    S.ws = ws; S._connectAt = Date.now();
     ws.onopen = function () {
       if (gen !== S.wsGen) return;
       S.lastMsgAt = Date.now();
@@ -729,7 +744,7 @@
         S.syncing = false;
         binanceSyncFailed(sym);
       }
-    }, 10000);
+    }, 6000);
     var url = 'https://data-api.binance.vision/api/v3/depth?symbol=' +
               encodeURIComponent(sym) + '&limit=5000';
     var fetchFn = (typeof window !== 'undefined' && window.fetch) ||
@@ -738,9 +753,9 @@
     var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var fetchTimer = setTimeout(function () {
       if (ctl) { try { ctl.abort(); } catch (e) {} }
-    }, 8000);
+    }, 4000);
     var timedOut = new Promise(function (_, reject) {
-      setTimeout(function () { reject(new Error('depth timeout')); }, 9000);
+      setTimeout(function () { reject(new Error('depth timeout')); }, 5000);
     });
     Promise.race([fetchFn(url, ctl ? { signal: ctl.signal } : undefined).then(function (r) {
       if (!r.ok) throw new Error('depth ' + r.status);
@@ -768,9 +783,11 @@
       return;
     }
     setStatus('syncing');
-    /* First resync immediate (gap recovery); the syncing flag + sync
-       watchdog bound any storm, and failure #2 drops to depth20. */
-    binanceSnapshot(sym);
+    /* v22: snapshot-only resync looped forever when diffs never cover
+       (audit: stale 80-90s+, never recovers). Rebuild the socket so
+       buffer+snapshot restart clean; failure #2 drops to depth20. */
+    S.reconnectDelay = 1000;
+    connectBinance();
   }
 
   /* ---- Hyperliquid ---- */

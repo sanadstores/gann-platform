@@ -1138,9 +1138,11 @@
      the next frame (after LWC's own repaint/layout settles). */
   function forceOverlay() {
     bumpOverlayRev();
+    lastSig = ''; /* v22: signature must never skip placement paint */
     try { drawOverlay(); } catch (e) {}
+    try { drawOverlay(); } catch (e) {} /* verify-repaint same task */
     requestOverlay();
-    armSyncLoop(600);
+    armSyncLoop(2500);
   }
   let syncUntil = 0, syncLoopOn = false;
   function armSyncLoop(ms) {
@@ -1775,6 +1777,23 @@
     if (vr && (end < vr.from - 1 || end > vr.to + 1)) return r;
     const c = livePrice();
     if (c == null || !isFinite(c)) return r;
+    /* v22 axis framing: persisted/wide axis (40k-52k, 35% empty below)
+       must not survive; frame recent bars + live with sane margins. */
+    if (vr && (vr.to - vr.from) > 90) {
+      let rLo = Infinity, rHi = -Infinity;
+      for (let i = Math.max(0, end - 89); i <= end; i++) {
+        if (candles[i].l < rLo) rLo = candles[i].l;
+        if (candles[i].h > rHi) rHi = candles[i].h;
+      }
+      rLo = Math.min(rLo, c); rHi = Math.max(rHi, c);
+      const rW = Math.max(rHi - rLo, Math.abs(c) * 0.001, 1e-9);
+      const oW = r.priceRange.maxValue - r.priceRange.minValue;
+      /* only when truly insane: wide axis AND >28% empty below recent */
+      if (oW > rW * 2.6 && (rLo - r.priceRange.minValue) / oW > 0.32) {
+        const pad = rW * 0.10;
+        return { priceRange: { minValue: rLo - pad, maxValue: rHi + pad }, margins: r.margins };
+      }
+    }
     const lo0 = r.priceRange.minValue, hi0 = r.priceRange.maxValue;
     if (c >= lo0 && c <= hi0) return r;
     /* Expand to include live, but cap the expansion at one visible-
@@ -1908,8 +1927,24 @@
       catch (e) { return null; }
     };
     info.y = yOf();
-    const offPlot = info.y == null || !isFinite(info.y) ||
+    let offPlot = info.y == null || !isFinite(info.y) ||
       info.y < margin || info.y > H.plotH - margin;
+    /* v22 insane persisted viewport: live in top band, huge empty below */
+    if (!offPlot && info.y != null && info.y < H.plotH * 0.24 &&
+        (opts.force || Date.now() - (ensureLiveVisible._insaneAt || 0) > 20000)) {
+      try {
+        const axisMin = candleSeries.coordinateToPrice(H.plotH);
+        const axisMax = candleSeries.coordinateToPrice(0);
+        let rLo = Infinity;
+        for (let i = Math.max(0, end - 89); i <= end; i++)
+          if (candles[i].l < rLo) rLo = candles[i].l;
+        if (isFinite(axisMin) && isFinite(axisMax) && axisMax > axisMin &&
+            (rLo - axisMin) / (axisMax - axisMin) > 0.30) {
+          offPlot = true; info.insaneViewport = true;
+          ensureLiveVisible._insaneAt = Date.now();
+        }
+      } catch (e) {}
+    }
     /* No "squeezed near edge" heal: live in the outer band is normal
        at trend highs/lows, and recalculating there churns the axis
        under a panning user (harness14 overlayPanShiftsXNotY). The
@@ -2126,8 +2161,8 @@
       }
       /* Wick clip only when the body itself is sane vs ref. */
       if (bodyDev <= Math.max(6 * typ, 0.04)) {
-        const trigger = Math.max(5 * typ, 0.015);
-        const clip = Math.max(3 * typ, 0.006);
+        const fxLike = typ < 0.0025; const trigger = fxLike ? Math.max(4 * typ, 0.0035) : Math.max(5 * typ, 0.015);
+        const clip = fxLike ? Math.max(2.5 * typ, 0.0015) : Math.max(3 * typ, 0.006);
         if (c.h > bodyHi * Math.exp(trigger)) c.h = bodyHi * Math.exp(clip);
         if (c.l < bodyLo * Math.exp(-trigger)) c.l = bodyLo * Math.exp(-clip);
       }
@@ -2160,8 +2195,8 @@
       return out;
     }
     if (bodyDev <= Math.max(6 * typ, 0.04)) {
-      const trigger = Math.max(5 * typ, 0.015);
-      const clip = Math.max(3 * typ, 0.006);
+      const fxLike = typ < 0.0025; const trigger = fxLike ? Math.max(4 * typ, 0.0035) : Math.max(5 * typ, 0.015);
+      const clip = fxLike ? Math.max(2.5 * typ, 0.0015) : Math.max(3 * typ, 0.006);
       if (out.h > bodyHi * Math.exp(trigger)) out.h = bodyHi * Math.exp(clip);
       if (out.l < bodyLo * Math.exp(-trigger)) out.l = bodyLo * Math.exp(-clip);
     }
@@ -2179,7 +2214,7 @@
       const H = helpers();
       return Math.max(60, Math.min(80, Math.round((w - 90) / 3.6))); // >=3px/bar phone
     }
-    return 180;
+    return 120; /* v22 recent framing */
   }
   function setCandles(cs, o) {
     if (!chart || !candleSeries || !volSeries) return;
@@ -4315,7 +4350,11 @@
       if (!chart) return;
       manualScaleUntil = 0; // explicit user intent
       if (!candles.length) { chart.timeScale().fitContent(); return; }
-      chart.timeScale().setVisibleLogicalRange({ from: 0, to: candles.length - 1 + futureOffset() });
+      /* v22 Fit heals framing: recent window + clamped axis, not all
+         history squashed into an unhealable wide axis. */
+      const width = defaultViewWidth(), to = candles.length - 1 + futureOffset();
+      chart.timeScale().setVisibleLogicalRange({ from: Math.max(-20, to - width), to: to });
+      forcePriceRecalc();
       scheduleHeal({ force: true, reason: 'fit' });
     },
     goToRealtime: () => {

@@ -1060,3 +1060,56 @@ body.chart-immersive .tfbar,.chartwrap:fullscreen .tfbar{position:static}
 }
 /* drawing prompt: wrap + reserve axis strip instead of nowrap clip */
 .drawprompt{white-space:normal!important;max-width:calc(100% - 92px)!important}
+
+/* ============================================================
+   v22: chart fits viewport height in ALL panel states.
+   Root cause: #tvwrap height:560px + flex:1 inside .chartcol,
+   and .chartrow align-items:stretch — an open watchlist (20
+   rows) stretched the row, flex grew the chart pane taller
+   than the viewport, live price below the fold. Fix: chart
+   height is viewport-bounded, flex:none; watchlist/rail are
+   height-capped with internal scroll; row never exceeds it.
+   ============================================================ */
+:root{--chartH:clamp(280px,calc(100dvh - 318px - var(--paneTotal,0px)),620px)}
+#tvwrap{height:var(--chartH)!important;flex:none!important;min-height:0}
+.chartrow{align-items:flex-start;max-height:calc(var(--chartH) + var(--paneTotal,0px))}
+.chartcol{min-height:0}
+.watchpanel{max-height:calc(var(--chartH) + var(--paneTotal,0px));align-self:flex-start}
+.watchlist{overflow-y:auto;min-height:0}
+.drawrail{max-height:calc(var(--chartH) + var(--paneTotal,0px))}
+@media(max-width:640px){
+  :root{--chartH:min(54dvh,calc(100dvh - 360px - var(--paneTotal,0px)))}
+  #tvwrap{min-height:240px}
+  body[data-panes="1"] #tvwrap,body[data-panes="2"] #tvwrap{min-height:160px}
+  .watchpanel{max-height:none}
+}
+body.chart-immersive #tvwrap,.chartwrap:fullscreen #tvwrap{height:auto!important;flex:1 1 0!important}
+body.chart-immersive .chartrow,.chartwrap:fullscreen .chartrow{max-height:none;align-items:stretch}
+body.chart-immersive .watchpanel,.chartwrap:fullscreen .watchpanel{max-height:none}
+/* v22 overlaps: source pill below top axis label, never clipping it;
+   liquidity readout docked bottom-left compact, note wraps fully;
+   side panels reserve axis strip on wide screens + headers wrap;
+   preset checkmark inline (no overlap with button text). */
+.chartsource{top:34px;inset-inline-end:96px;max-width:calc(100% - 210px);
+  overflow:hidden;text-overflow:ellipsis}
+#tvwrap .liq-readout{top:auto!important;bottom:88px;left:10px;
+  width:min(272px,calc(100% - 104px));max-width:min(272px,calc(100% - 104px))!important;
+  max-height:min(46%,320px)!important;overflow-y:auto;overflow-x:hidden;
+  overflow-wrap:anywhere;box-sizing:border-box}
+#tvwrap .liq-readout .liq-body{overflow-wrap:anywhere}
+@media(max-width:640px){
+  .chartsource{top:30px;inset-inline-end:88px;max-width:calc(100% - 190px)}
+  #tvwrap .liq-readout{bottom:84px;left:8px;width:min(248px,calc(100% - 96px));
+    max-width:min(248px,calc(100% - 96px))!important;max-height:44%!important}
+}
+@media(min-width:1100px){
+  /* scanner/calendar drawer docks beside chart, axis strip reserved */
+  .sidepanel{inset-inline-end:84px;width:min(420px,calc(100vw - 96px))}
+}
+.sidehead{flex-wrap:wrap}
+.sidehead b{white-space:normal;overflow-wrap:anywhere;min-width:0}
+.sidepage h3,.sidepage .card>label{white-space:normal;overflow-wrap:anywhere}
+.presetbtn{position:relative}
+.presetbtn.active::before{content:"✓";display:inline-block;margin-inline-end:5px;
+  font-size:12px;line-height:1;vertical-align:baseline}
+.tools .chk input{margin:0}
