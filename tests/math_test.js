@@ -6,11 +6,11 @@
    therefore track the real shipped code: edit a formula in app.js and
    these tests see the edit. If extraction fails (function renamed /
    restructured), the test fails loudly rather than testing a stale copy.
-   Two formulas live inline in the overlay painter, not in a named
-   function — the fan slope and the price-time degree. Those two are
-   copied with a citing comment and labelled FORMULA-COPY below; the
-   FAN_RATIOS constant they use IS extracted from app.js so a ratio
-   change is still caught.
+   v38 (review doc §3.1): fan slope, price-time degree/band, square
+   geometry and sub-stepped planetary travel are pure named functions
+   in app.js (fanPriceAt, priceTimeDegree, gannSquareGeometry,
+   rangeSquarePlan, planetDeltaSubstepped) — extracted and tested
+   here; the old FORMULA-COPY tests are deleted.
    Every expected value is HAND-COMPUTED; the arithmetic is shown in the
    comment above each group. No expected value was produced by running
    the code under test.
@@ -68,7 +68,9 @@ ctx.geoLonC = planet => {
 const FN_NAMES = ['autoPriceUnit', 'displayPriceUnit', 'fanPriceUnit',
   'gplPriceAt', 'gplFamilies', 'gplBase', 'gplLinePrice', 'gplCycleOffsets',
   'so9Levels', 'so9NumberLevels', 'squareUnit', 'fibLevels',
-  'squareRepeatPlan', 'classicPivots', 'findCrossings', 'findMovements'];
+  'squareRepeatPlan', 'classicPivots', 'findCrossings', 'findMovements',
+  'fanPriceAt', 'priceTimeDegree', 'gannSquareGeometry', 'rangeSquarePlan',
+  'planetDeltaSubstepped'];
 for (const name of FN_NAMES)
   vm.runInContext(extractFunction(appSrc, name), ctx);
 /* FAN_RATIOS is a const inside the painter; extract its literal. */
@@ -292,34 +294,84 @@ const byF = (levels, f, kind) => levels.find(l => l.f === f && l.kind === kind);
   eq('fanUnit invalid', ctx.fanPriceUnit(-5), 1);
 }
 
-/* --- Gann fan slopes. FORMULA-COPY (painter, app.js fan section):
-       price(bars) = anchor + dir * unit * ratio * bars
-   Ratios extracted from app.js above. Hand values, anchor 100,
-   unit 2, 10 bars: ratio 1 -> 100+20=120 (the 1x1 balance line);
-   ratio 2 -> 140; ratio 0.5 -> 110; ratio 8 -> 260; ratio 1/8 -> 102.5.
-   Down-fan (dir -1) ratio 1 -> 80. */
+/* --- Gann fan slopes via REAL fanPriceAt (extracted from app.js).
+   Hand values, anchor 100, unit 2, 10 bars: ratio 1 -> 120 (1x1);
+   2 -> 140; 0.5 -> 110; 8 -> 260; 1/8 -> 102.5; down 1x1 -> 80. */
 {
   eqArr('FAN_RATIOS', FAN_RATIOS, [0.125, 0.25, 1 / 3, 0.5, 1, 2, 3, 4, 8]);
-  const fanPrice = (anchor, dir, unit, ratio, bars) =>
-    anchor + dir * unit * ratio * bars; // FORMULA-COPY, see header
-  eq('fan 1x1', fanPrice(100, 1, 2, 1, 10), 120);
-  eq('fan 2x1', fanPrice(100, 1, 2, 2, 10), 140);
-  eq('fan 1x2', fanPrice(100, 1, 2, 0.5, 10), 110);
-  eq('fan 8x1', fanPrice(100, 1, 2, 8, 10), 260);
-  eq('fan 1x8', fanPrice(100, 1, 2, 0.125, 10), 102.5);
-  eq('fan down 1x1', fanPrice(100, -1, 2, 1, 10), 80);
+  eq('fan 1x1', ctx.fanPriceAt(100, 1, 2, 1, 10), 120);
+  eq('fan 2x1', ctx.fanPriceAt(100, 1, 2, 2, 10), 140);
+  eq('fan 1x2', ctx.fanPriceAt(100, 1, 2, 0.5, 10), 110);
+  eq('fan 8x1', ctx.fanPriceAt(100, 1, 2, 8, 10), 260);
+  eq('fan 1x8', ctx.fanPriceAt(100, 1, 2, 0.125, 10), 102.5);
+  eq('fan down 1x1', ctx.fanPriceAt(100, -1, 2, 1, 10), 80);
 }
 
-/* --- Price-time square degree. FORMULA-COPY (painter, app.js
-       price-time section): deg = rev(price / ppd); band = price +/-
-       360*ppd. rev is the real astro.js function.
-   price 730, ppd 2: 730/2=365, rev -> 5deg. Band 730 +/- 720 = 1450/10.
-   price 100, ppd 1: deg 100. */
+/* --- Price-time degree/band via REAL priceTimeDegree.
+   price 730, ppd 2: 730/2=365 -> deg 5; band 730 +/- 720 = 1450/10. */
 {
-  eq('price-time deg 730/2', ctx.rev(730 / 2), 5);
-  eq('price-time deg 100/1', ctx.rev(100 / 1), 100);
-  eq('price-time band up', 730 + 360 * 2, 1450);
-  eq('price-time band down', 730 - 360 * 2, 10);
+  const pt = ctx.priceTimeDegree(730, 2);
+  eq('price-time deg 730/2', pt.deg, 5);
+  eq('price-time band up', pt.bandUp, 1450);
+  eq('price-time band down', pt.bandDown, 10);
+  eq('price-time deg 100/1', ctx.priceTimeDegree(100, 1).deg, 100);
+}
+
+/* --- Planetary Fan sub-stepping (review doc §3.2): the Moon travels
+   ~13.176deg/day, so 30 days = ~395deg. A single unwrap over the
+   whole span would alias to ~35deg. Real ephemeris longitudes. */
+{
+  const t0 = Date.UTC(2026, 0, 1);
+  const lonFn = (pl, ms) => ctx.geoLongitude(pl, new Date(ms));
+  const d30 = ctx.planetDeltaSubstepped('Moon', t0, t0 + 30 * 86400000, 'geo', lonFn);
+  eq('moon 30d delta ~395+-5 (' + d30.toFixed(1) + ')',
+     Math.abs(d30 - 395) <= 5, true);
+  const dSun = ctx.planetDeltaSubstepped('Sun', t0, t0 + 30 * 86400000, 'geo', lonFn);
+  eq('sun 30d delta ~29.6+-1 (' + dSun.toFixed(2) + ')',
+     Math.abs(dSun - 29.6) <= 1, true);
+  eq('delta zero span', ctx.planetDeltaSubstepped('Moon', t0, t0, 'geo', lonFn), 0);
+}
+
+/* --- Earth longitude = Sun + 180 exactly (multi-astro, v38). */
+{
+  for (const ms of [Date.UTC(2026, 0, 1), Date.UTC(2026, 6, 15, 12), Date.UTC(2030, 11, 31)]) {
+    const e = ctx.geoLongitude('Earth', new Date(ms));
+    const sun = ctx.geoLongitude('Sun', new Date(ms));
+    let diff = Math.abs(((e - sun) % 360 + 360) % 360 - 180);
+    eq('earth=sun+180 @' + ms, diff < 1e-9, true);
+    eq('helio earth=sun+180 @' + ms,
+       Math.abs(ctx.helioLongitude('Earth', new Date(ms)) - e) < 1e-9, true);
+  }
+}
+
+/* --- Gann Square geometry: Square 144 x unit 10 from a low pivot at
+   bar 0, price 3000 -> band 3000..4440, centre 3720 at +72 bars,
+   grid-4 levels every 360: 3000/3360/3720/4080/4440.
+   Range Square: BTC-style range 60600 (40000..100600), wave ends at
+   bar 200 -> factor 100, 606 bars, projected 200..806, centre price
+   70300 at bar 503. Projection starts at wave END, not its start. */
+{
+  const g = ctx.gannSquareGeometry(0, 3000, 144, 4440, '4');
+  eq('square width', g.widthBars, 144);
+  eq('square height', g.height, 1440);
+  eq('square centre price', g.centre.price, 3720);
+  eq('square centre x', g.centre.x, 72);
+  eqArr('square levels', g.levels.map(l => l.price), [3000, 3360, 3720, 4080, 4440]);
+  eqArr('square level bars', g.levels.map(l => l.bars), [0, 36, 72, 108, 144]);
+  eq('square star segments', g.star.length, 10);
+  const gf = ctx.gannSquareGeometry(0, 0, 100, 100, 'fib');
+  eq('square fib centre', gf.centre.price, 50);
+  eq('square fib levels', gf.levels.length, 7);
+  const rp = ctx.rangeSquarePlan(50, 40000, 200, 100600);
+  eq('range factor', rp.factor, 100);
+  eq('range bars', rp.bars, 606);
+  eq('range starts at wave end', rp.x0, 200);
+  eq('range ends', rp.x1, 806);
+  eq('range centre price', rp.centrePrice, 70300);
+  eq('range centre x', rp.centreX, 503);
+  const rp2 = ctx.rangeSquarePlan(200, 100600, 50, 40000); // down wave, same plan
+  eq('range down-wave x0', rp2.x0, 200);
+  eq('range down-wave band lo', rp2.pLo, 40000);
 }
 
 /* --- Classic pivots: pp=(h+l+c)/3; r1=2pp-l, s1=2pp-h, r2=pp+range,
