@@ -794,8 +794,9 @@ tr.clickrow:hover td,tr.clickrow:focus td{background:var(--blue-tint)}
 .favstar:hover{background:var(--panel3)}
 /* permanent watchlist on desktop, drawer on phone */
 @media(min-width:1100px){
-  .watchpanel{display:block!important}
-  #watchClose{display:none}
+  /* v20: was display:block!important — it overrode [hidden] and made
+     the desktop watchlist toggle dead in a real browser. */
+  .watchpanel:not([hidden]){display:flex}
 }
 body.chart-immersive .sidepanel,.chartwrap:fullscreen .sidepanel{display:none!important}
 body.chart-immersive .presetbar,.chartwrap:fullscreen .presetbar{display:none!important}
@@ -872,12 +873,12 @@ body.chart-immersive .mobiletabbar,.chartwrap:fullscreen .mobiletabbar{display:n
 .liqctl[hidden]{display:none}
 .liqctl input[type="range"]{width:110px;min-height:44px;accent-color:var(--gold2);cursor:pointer}
 .liq-canvas{z-index:2!important} /* heatmap over candles, under drawings/legend */
-#tvwrap .liq-readout{top:auto!important;bottom:96px;left:10px;right:auto;
+#tvwrap .liq-readout{top:64px!important;bottom:auto;left:10px;right:auto;
   inset-inline-start:auto!important;z-index:6!important;
   max-width:min(340px,calc(100% - 96px))!important;
   /* Bounded inside the chart: a tall readout on a short phone chart
      used to run off the top edge. Scrolls internally instead. */
-  max-height:calc(100% - 110px);overflow-y:auto;overscroll-behavior:contain}
+  max-height:calc(100% - 76px);overflow-y:auto;overscroll-behavior:contain}
 .sanadchip{position:absolute;left:66px;bottom:38px;z-index:7;display:flex;
   align-items:center;gap:2px;min-height:44px;padding:0 4px 0 10px;
   background:rgba(122,90,10,.94);color:#fff3cf;border:1px solid rgba(255,209,102,.55);
@@ -893,7 +894,7 @@ body.chart-immersive .mobiletabbar,.chartwrap:fullscreen .mobiletabbar{display:n
 .sanadchip button:hover{background:rgba(255,255,255,.14)}
 .sanadchip button.off{opacity:.45}
 @media(max-width:640px){
-  #tvwrap .liq-readout{bottom:92px;left:8px;max-width:calc(100% - 92px)!important;
+  #tvwrap .liq-readout{top:60px!important;bottom:auto;left:8px;max-width:calc(100% - 92px)!important;
     font-size:11.5px!important}
   .sanadchip{left:62px;bottom:34px;max-width:calc(100% - 70px)}
   .liqctl input[type="range"]{width:88px}
@@ -997,3 +998,21 @@ html[data-theme="light"] .tooloverflow button .btnlabel{color:#5b6474}
   .chartinfo{max-height:64px}
 }
 body.chart-immersive .tfbar,.chartwrap:fullscreen .tfbar{position:static}
+
+/* ============================================================
+   v20: toolbar fits/wraps visibly (never clipped off-edge),
+   watchlist names readable, theme button state honest.
+   ============================================================ */
+.tvtoolbar{flex-wrap:wrap;overflow:visible}
+.toolgroup{flex-wrap:wrap;overflow:visible;row-gap:2px}
+.autobtn{flex-shrink:1;min-width:0;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.toolgroup select{max-width:132px;min-width:0}
+@media(max-width:1700px){
+  .toolgroup .btnlabel{display:none}
+  .toolgroup #indBtn .btnlabel{display:inline}
+}
+.watchpanel{width:262px}
+.watchrow .wsym{white-space:normal;overflow:visible;text-overflow:clip;
+  line-height:1.25;overflow-wrap:anywhere}
+.watchrow .wchg{min-width:52px}
+#themeBtn[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--gold2)}

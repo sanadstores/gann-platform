@@ -86,6 +86,8 @@
                             'No free order book for this market — showing nothing rather than inventing liquidity');
       case 'connecting': return L('بيتصل بدفتر الأوامر… ', 'Connecting to order book… ') + src;
       case 'syncing': return L('بيزامن دفتر الأوامر… ', 'Syncing order book… ') + src;
+      case 'replay': return L('إعادة تشغيل — السيولة الحية متوقفة ومش معروضة كأنها بتاعة الشمعة دي',
+                            'Replay — live liquidity paused, not shown as this bar\'s book');
       case 'live': return L('مباشر — أوامر معلقة حقيقية منذ فتح الصفحة: ', 'Live — real pending orders since page open: ') + src;
       case 'partial': return L('مباشر (أعلى 20 مستوى) — أوامر معلقة حقيقية منذ فتح الصفحة: ',
                                'Live (top 20 levels) — real pending orders since page open: ') + src;
@@ -299,7 +301,7 @@
     sizeCanvas();
     var ctx = S.ctx, W = S._w || 800, H = S._h || 400;
     ctx.clearRect(0, 0, W, H);
-    if (!S.enabled || S.market.kind === 'none' || !S.columns.length) return;
+    if (!S.enabled || S.replay || S.market.kind === 'none' || !S.columns.length) return;
     /* Everything clips to the PLOT: heatmap/labels must never paint
        over the price axis (the old full-canvas smear at the edge). */
     var PB = plotBounds(W, H);
@@ -439,6 +441,12 @@
     var r = getReadout(), ar = lang() === 'ar';
     S.readoutEl.style.display = S.enabled ? '' : 'none';
     if (!S.enabled) return;
+    if (S.replay) {
+      S.readoutEl.innerHTML = '<div style="font-weight:700">' +
+        (ar ? 'السيولة — الأوامر المعلقة' : 'Liquidity — pending orders') + '</div>' +
+        '<div style="color:#d4a017">' + escapeHtml(statusFor('replay')) + '</div>';
+      return;
+    }
     var wallsHtml = r.walls.length ? r.walls.map(function (w) {
       return '<div style="display:flex;justify-content:space-between;gap:8px;direction:ltr">' +
         '<span style="color:' + (w.side === 'bid' ? '#26de81' : '#ff4757') + '">' +
@@ -807,6 +815,17 @@
       updateReadout();
     },
     isEnabled: function () { return S.enabled; },
+    /* v20: during bar replay the book is LIVE future data — never
+       label it Live / paint it over a historical bar. */
+    setReplay: function (on) {
+      S.replay = !!on;
+      if (S.replay) {
+        if (S.ctx && S.canvas) { sizeCanvas(); S.ctx.clearRect(0, 0, S._w || 0, S._h || 0); }
+        setStatus('replay');
+      } else if (S.enabled) setStatus(S.synced ? (S.fallbackPartial ? 'partial' : 'live') : 'syncing');
+      else setStatus('off');
+      updateReadout();
+    },
     setIntensity: function (v) {
       S.intensity = Math.max(0, Math.min(1, Number(v) || 0));
       requestRender();

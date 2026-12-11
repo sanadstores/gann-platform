@@ -458,7 +458,10 @@
       /* ---------- channels ---------- */
       case 'channel': case 'fibchannel': {
         var off = sub(c, a);
-        var extL = !!S.extendLeft, extR = !!S.extendRight;
+        /* v20: bounded by default — inherited extend flags from older
+           saves must not paint to both edges; explicit choice only. */
+        var extL = !!S.extendLeft && !!S.extendExplicit;
+        var extR = !!S.extendRight && !!S.extendExplicit;
         function chanLine(f, col, w, dsh) {
           var p = add(a, mul(off, f)), q = add(b, mul(off, f));
           var lr = lineThrough(p, q, extL, extR);
@@ -497,8 +500,8 @@
       case 'flattop': {
         var flatY = c.y;
         var fA = { x: a.x, y: flatY }, fB = { x: b.x, y: flatY };
-        var e1 = lineThrough(a, b, !!S.extendLeft, !!S.extendRight);
-        var e2 = lineThrough(fA, fB, !!S.extendLeft, !!S.extendRight);
+        var e1 = lineThrough(a, b, !!S.extendLeft && !!S.extendExplicit, !!S.extendRight && !!S.extendExplicit);
+        var e2 = lineThrough(fA, fB, !!S.extendLeft && !!S.extendExplicit, !!S.extendRight && !!S.extendExplicit);
         poly([e1[0], e1[1], e2[1], e2[0]], true, color, 0, null, rgba(color, fillA));
         seg(e1[0], e1[1]); seg(e2[0], e2[1]);
         if (S.midline !== false) {
@@ -514,8 +517,8 @@
         var d1 = a, d2 = b, d3, d4;
         if (e) { d3 = c; d4 = e; }
         else { var o2 = sub(c, a); d3 = add(a, o2); d4 = add(b, o2); }
-        var l1 = lineThrough(d1, d2, !!S.extendLeft, !!S.extendRight);
-        var l2 = lineThrough(d3, d4, !!S.extendLeft, !!S.extendRight);
+        var l1 = lineThrough(d1, d2, !!S.extendLeft && !!S.extendExplicit, !!S.extendRight && !!S.extendExplicit);
+        var l2 = lineThrough(d3, d4, !!S.extendLeft && !!S.extendExplicit, !!S.extendRight && !!S.extendExplicit);
         poly([l1[0], l1[1], l2[1], l2[0]], true, color, 0, null, rgba(color, fillA));
         seg(l1[0], l1[1]); seg(l2[0], l2[1]);
         if (S.midline !== false) seg(mid(l1[0], l2[0]), mid(l1[1], l2[1]), color, Math.max(1, width - 0.4), [7, 5]);

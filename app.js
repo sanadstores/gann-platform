@@ -490,6 +490,13 @@ function planetLon(planet, ms, system) {
   }
   return v;
 }
+function planetColor(p) {
+  const light = { Sun:'#9a6a00', Moon:'#5b6474', Mercury:'#7b3fd4', Venus:'#0e7d4f',
+    Mars:'#c62828', Jupiter:'#9a6a00', Saturn:'#7d611a', Uranus:'#1565c0',
+    Neptune:'#5e35b1', Pluto:'#546e7a', Node:'#9a6a00' };
+  return (typeof THEME !== 'undefined' && THEME === 'light' && light[p]) ||
+    PLANET_COLORS[p] || '#f0c86e';
+}
 const PLANET_COLORS = { Sun:'#f0c86e', Moon:'#e8eaf2', Mercury:'#b07fe5', Venus:'#2fbf71', Mars:'#e5534b', Jupiter:'#f0c86e', Saturn:'#c9a24b', Uranus:'#4da3ff', Neptune:'#7c5cff', Pluto:'#9aa3b2', Node:'#ffd166' };
 /* ================= Live data pipeline =================
    REAL exchange data only. There is deliberately NO synthetic/demo data
@@ -627,7 +634,7 @@ function updateLastPrice() {
    framing only when they would strand the live bar off-screen. */
 function defaultViewportWidth() {
   const w = ($('tvwrap') && $('tvwrap').clientWidth) || window.innerWidth || 900;
-  if (w <= 480) return Math.max(60, Math.min(80, Math.round(w / 3.2)));
+  if (w <= 480) return Math.max(60, Math.min(80, Math.round((w - 90) / 3.6))); // >=3px/bar on 360px (plot ~230)
   if (w <= 900) return 130;
   return 180;
 }
@@ -636,10 +643,10 @@ function refitViewport(endIndex) {
   if (!n || !window.GannChart || !GannChart.setVisibleRange) return null;
   const end = endIndex == null ? n - 1 : Math.max(0, Math.min(n - 1, endIndex));
   const w = ($('tvwrap') && $('tvwrap').clientWidth) || window.innerWidth || 900;
-  const maxW = w <= 480 ? 110 : 300;
+  const maxW = w <= 480 ? 90 : 300;
   const cur = GannChart.visibleRange ? GannChart.visibleRange() : null;
   const curW = cur && isFinite(cur.from) && isFinite(cur.to) ? cur.to - cur.from : 0;
-  const width = (curW >= 30 && curW <= maxW) ? Math.round(curW) : defaultViewportWidth();
+  const width = (curW >= (w <= 480 ? 55 : 30) && curW <= maxW) ? Math.round(curW) : defaultViewportWidth();
   const to = end + (w <= 480 ? 8 : 20);
   const from = to - width;
   GannChart.setVisibleRange(from, to);
@@ -654,7 +661,7 @@ function ensureLiveVisible() {
   const maxW = w <= 480 ? 110 : 300;
   if (!r || !isFinite(r.from) || !isFinite(r.to) ||
       end < r.from + 2 || end > r.to - 2 ||
-      (r.to - r.from) < 30 || (r.to - r.from) > maxW) return refitViewport(end);
+      (r.to - r.from) < (w <= 480 ? 55 : 30) || (r.to - r.from) > maxW) return refitViewport(end);
   return null;
 }
 function applyCandles(candles) {
@@ -673,7 +680,7 @@ function applyCandles(candles) {
   drawChart(); updateLastPrice(); tickClock();
   if (AUTO.on) runAutoAnalysis(); // recompute on market/timeframe change
   if (typeof refreshProPanels === 'function') refreshProPanels();
-  ensureLiveVisible(); // switch must never strand the live price off-screen
+  refitViewport(); // v20: EVERY switch/load lands on live bar (ensure* only checked time range)
 }
 async function fetchBinance(symbol, tf, endTime) {
   if (tf === '30s') return fetchBinance30s(symbol, endTime);
@@ -1832,7 +1839,7 @@ function paintOverlays(ctx, H) {
     if (dashed || noAspects) ctx.setLineDash([6, 4]);
     let gplOnPlot = false, gplNearestP = null;
     for (const planet of planets) {
-      const col = PLANET_COLORS[planet] || '#f0c86e';
+      const col = planetColor(planet);
       const lons = new Float64Array(Math.max(0, endVis - start));
       for (let i = start; i < endVis; i++) lons[i - start] = planetLon(planet, timeAt(i), system);
       for (const fam of fams) {
@@ -2034,7 +2041,7 @@ function paintOverlays(ctx, H) {
       const system = val('fanSystem', 'geo');
       const unit = val('fanScale', 'auto') === 'auto' ? fanPriceUnit(A.fan.price)
         : pricePerDegree(val('fanScale', 'auto'));
-      const col = (PLANET_COLORS[pl] || '#f0c86e');
+      const col = planetColor(pl);
       const anchorI = idxAtTime(cs, A.fan.t);
       const dir = A.fan.type === 'L' ? 1 : -1;
       const lon0 = planetLon(pl, A.fan.t, system);
@@ -2400,7 +2407,7 @@ function paintOverlays(ctx, H) {
           const k = Math.round((last.c / ppd - nl.lon) / 360);
           const p = (nl.lon + 360 * k) * ppd;
           if (natalNearestP == null || Math.abs(p - last.c) < Math.abs(natalNearestP - last.c)) natalNearestP = p;
-          if (p > mn && p < mx && hline(p, (PLANET_COLORS[nl.body] || '#f0c86e') + '99', [7, 5])) drawn++;
+          if (p > mn && p < mx && hline(p, planetColor(nl.body) + '99', [7, 5])) drawn++;
         }
         if (!drawn && natalNearestP != null) edgeTickY(natalNearestP, '#f0c86e'); // zoomed away from levels
       }
@@ -2840,7 +2847,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=19');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=20');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -4193,8 +4200,14 @@ function computeAutoAnalysis() {
   if (AUTO.frameKey !== applyKey + ':' + cs[pivot.i].t) {
     AUTO.frameKey = applyKey + ':' + cs[pivot.i].t;
     const lastI = cs.length - 1;
-    const from = Math.max(0, pivot.i - 12);
-    const to = Math.max(lastI + 10, Math.min(pivot.i + N + 12, lastI + 40));
+    /* v20: framing must never strand/compress the live bar — width
+       capped sane, right edge at live+future, live always inside.
+       (Old pivot framing could span 800 bars: axis from old prices,
+       live price below the axis, right half empty.) */
+    const vw = ($('tvwrap') && $('tvwrap').clientWidth) || window.innerWidth || 900;
+    const maxW = vw <= 480 ? 110 : 300;
+    const to = lastI + (vw <= 480 ? 8 : 20);
+    const from = Math.max(to - maxW, Math.min(pivot.i - 12, to - 60));
     GannChart.setVisibleRange(from, to);
   }
   const last = cs[cs.length - 1];
@@ -6623,6 +6636,7 @@ function enterReplay() {
   if ($('replayBar')) $('replayBar').hidden = false;
   if ($('replayBtn')) { $('replayBtn').classList.add('active'); $('replayBtn').setAttribute('aria-pressed', 'true'); }
   setLiveBadge(); tickClock(); // no LIVE label anywhere during replay
+  if (window.LIQUIDITY && LIQUIDITY.setReplay) LIQUIDITY.setReplay(true);
   applyReplayIndex();
   if (typeof renderProPanels === 'function') renderProPanels(); // replay-marked
   if ($('watchPanel') && !$('watchPanel').hidden) renderWatchlist(); // paused note
@@ -6632,6 +6646,7 @@ function exitReplay(silent) {
   if (!REPLAY.on) return;
   stopReplayTimer();
   REPLAY.on = false;
+  if (window.LIQUIDITY && LIQUIDITY.setReplay) LIQUIDITY.setReplay(false);
   if (window.GannChart && typeof GannChart.setReplayMode === 'function') GannChart.setReplayMode(false);
   if ($('replayBar')) $('replayBar').hidden = true;
   if ($('replayBtn')) { $('replayBtn').classList.remove('active'); $('replayBtn').setAttribute('aria-pressed', 'false'); }
@@ -6658,7 +6673,7 @@ function exitReplay(silent) {
     const vw = ($('tvwrap') && $('tvwrap').clientWidth) || window.innerWidth || 900;
     const maxW = vw <= 480 ? 110 : 300;
     const width = savedView.to - savedView.from;
-    if (width < 30 || width > maxW || savedView.to < 0 || savedView.from > all.length)
+    if (width < 30 || width > maxW || savedView.to < all.length - 1 || savedView.from > all.length - 1)
       refitViewport();
   } else refitViewport(); // replay exit lands back on the live bar, sane zoom
   setLiveBadge(); tickClock();
@@ -6793,6 +6808,7 @@ function syncThemeBtn() {
   b.innerHTML = (THEME === 'light' ? '🌙 ' : '☀️ ') + '<span>' +
     (THEME === 'light' ? t('themeDark') : t('themeLight')) + '</span>';
   b.setAttribute('aria-pressed', String(THEME === 'light'));
+  b.classList.toggle('active', THEME === 'light');
 }
 function applyTheme(th, touchChart) {
   THEME = th === 'light' ? 'light' : 'dark';
@@ -6842,7 +6858,7 @@ window.addEventListener('resize', () => {
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = window.GannApp19 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,

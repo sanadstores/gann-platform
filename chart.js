@@ -278,6 +278,16 @@
       return pts.length >= min && pts.every(validAnchor);
     }).map(d => {
       if (!d.settings || typeof d.settings !== 'object') d.settings = {};
+      /* v20: channels saved by older versions carry inherited
+         extendLeft/Right=true and painted to both plot edges (live
+         audit FAIL). Bounded to the placed segment by default; only
+         an explicit settings-dialog choice (extendExplicit, set in
+         openDrawingSettings) may extend. */
+      if (['channel','fibchannel','flattop','disjoint'].includes(d.type) &&
+          !d.settings.extendExplicit) {
+        d.settings.extendLeft = false; d.settings.extendRight = false;
+      d.settings.extendExplicit = false;
+      }
       if (d.color && !d.settings.color) d.settings.color = d.color;
       if (d.width && !d.settings.width) d.settings.width = d.width;
       return syncPts(d);
@@ -1659,6 +1669,31 @@
   }
 
   /* ---------- settings application ---------- */
+  /* v20: guarantee the live (or replay-head) price is inside the price
+     scale whenever its bar is in the visible logical range. Root cause
+     of the stranded axis: autoscale was computed from whatever series/
+     range state existed at switch time (stale indicator values, manual
+     axis drag, AUTO framing over old pivots) and nothing ever checked
+     the PRICE axis — ensureLiveVisible only checked the time range.
+     Expanding the provider range to include the last close (only while
+     that bar is visible, so history panning is untouched) makes a
+     below-axis live price impossible. */
+  function liveAutoscale(original) {
+    const r = original ? original() : null;
+    if (!r || !r.priceRange || !candles.length || !chart) return r;
+    let vr = null;
+    try { vr = chart.timeScale().getVisibleLogicalRange(); } catch (e) {}
+    const end = candles.length - 1;
+    if (vr && (end < vr.from || end > vr.to)) return r; // panned into history
+    const c = candles[end].c;
+    if (!isFinite(c)) return r;
+    const lo = Math.min(r.priceRange.minValue, c);
+    const hi = Math.max(r.priceRange.maxValue, c);
+    if (lo === r.priceRange.minValue && hi === r.priceRange.maxValue) return r;
+    const pad = (hi - lo) * 0.02 || Math.abs(c) * 0.001 || 1;
+    return { priceRange: { minValue: lo - pad, maxValue: hi + pad },
+             margins: r.margins };
+  }
   function candleOptions() {
     const hollow = chartType === 'hollow';
     return {
@@ -1669,7 +1704,7 @@
       wickUpColor: cfg.upColor, wickDownColor: cfg.downColor,
       wickVisible: cfg.wickVisible,
       priceLineColor: '#758696', priceLineVisible: cfg.lastPriceLine,
-      lastValueVisible: true,
+      lastValueVisible: true, autoscaleInfoProvider: liveAutoscale,
     };
   }
   function applySettings() {
@@ -1747,7 +1782,7 @@
     const w = el ? el.clientWidth : 900;
     if (w <= 480) {
       const H = helpers();
-      return Math.max(60, Math.min(80, Math.round(H.plotW / 3.2)));
+      return Math.max(60, Math.min(80, Math.round((w - 90) / 3.6))); // >=3px/bar phone
     }
     return 180;
   }
@@ -1788,27 +1823,24 @@
       let width = defaultViewWidth();
       // Same-market reload/TF switch (selection or pending survived, or a
       // sane user zoom exists): keep the width the user chose.
-      if (o.reset && prevWidth >= 20 && prevWidth <= 600 && (sel || pending.length)) {
-        width = Math.round(prevWidth);
+      if (o.reset && prevWidth >= (phone ? 55 : 30) && prevWidth <= (phone ? 90 : 300)) { // phone: resize-shrunk width is not a user zoom
+        width = Math.round(prevWidth); // sane user zoom survives switch
       }
       let to = n - 1 + future;
       const maxWidth = Math.max(40, Math.floor(helpers().plotW / 0.22));
       width = Math.min(width, maxWidth);
-      if (sel && o.reset) {
-        // Centre on the selected drawing, widening only if its span needs it.
-        const idx = ['p1', 'p2', 'p3'].filter(k => sel[k])
-          .map(k => helpers().indexAtTime(sel[k].time));
-        if (idx.length) {
-          const loI = Math.min(...idx), hiI = Math.max(...idx);
-          width = Math.max(width, Math.min(maxWidth, Math.ceil((hiI - loI) * 1.7) + 16));
-          const centre = (loI + hiI) / 2;
-          to = centre + width / 2;
-          // Never centre so far back that the drawing hugs the right edge
-          // with no context, and never past the future whitespace.
-          to = Math.min(to, n - 1 + FUTURE_BARS);
-        }
-      }
+      /* v20: NO selected-drawing centring on reset — it stranded the
+         live bar/price off-screen on market switch (audit core FAIL).
+         A reset always lands on the live bar at a sane width. */
       chart.timeScale().setVisibleLogicalRange({ from: Math.max(-20, to - width), to: to });
+    }
+    if (o.reset) {
+      // Re-assert AFTER data+range are in: applying autoScale before
+      // setData left the old market's axis in place in a real browser.
+      for (const side of ['right', 'left']) {
+        try { chart.priceScale(side).applyOptions({ autoScale: true,
+          scaleMargins: { top: 0.08, bottom: 0.08 } }); } catch (e) {}
+      }
     }
     updateLegend(candles[candles.length - 1]);
     refreshIndicators(true);
@@ -2014,7 +2046,7 @@
     if (!chart || !CHART_TYPES.includes(type)) return chartType;
     chartType = type;
     if (type === 'bars' && !barSeries) {
-      barSeries = chart.addBarSeries({ upColor: cfg.upColor, downColor: cfg.downColor, priceLineColor: '#758696', priceLineVisible: cfg.lastPriceLine, lastValueVisible: true, priceScaleId: cfg.scaleSide });
+      barSeries = chart.addBarSeries({ upColor: cfg.upColor, downColor: cfg.downColor, priceLineColor: '#758696', priceLineVisible: cfg.lastPriceLine, lastValueVisible: true, priceScaleId: cfg.scaleSide, autoscaleInfoProvider: liveAutoscale });
       applyPriceFormat();
     }
     if (['line', 'area'].includes(type)) {
@@ -2023,8 +2055,8 @@
       if (lineSeries && wantArea !== !!isArea) { chart.removeSeries(lineSeries); lineSeries = null; }
       if (!lineSeries) {
         lineSeries = wantArea
-          ? chart.addAreaSeries({ lineColor: '#2962ff', topColor: 'rgba(41,98,255,.35)', bottomColor: 'rgba(41,98,255,.02)', lineWidth: 2, priceLineVisible: cfg.lastPriceLine, lastValueVisible: true, priceScaleId: cfg.scaleSide })
-          : chart.addLineSeries({ color: '#2962ff', lineWidth: 2, priceLineVisible: cfg.lastPriceLine, lastValueVisible: true, priceScaleId: cfg.scaleSide });
+          ? chart.addAreaSeries({ lineColor: '#2962ff', topColor: 'rgba(41,98,255,.35)', bottomColor: 'rgba(41,98,255,.02)', lineWidth: 2, priceLineVisible: cfg.lastPriceLine, lastValueVisible: true, priceScaleId: cfg.scaleSide, autoscaleInfoProvider: liveAutoscale })
+          : chart.addLineSeries({ color: '#2962ff', lineWidth: 2, priceLineVisible: cfg.lastPriceLine, lastValueVisible: true, priceScaleId: cfg.scaleSide, autoscaleInfoProvider: liveAutoscale });
         applyPriceFormat();
       }
     }
@@ -3297,7 +3329,8 @@
       const el2 = e.target, k = el2.getAttribute('data-ds'), lv = el2.getAttribute('data-ds-level');
       if (lv != null) { st.levels = st.levels || {}; st.levels[lv] = el2.checked; }
       else if (k === 'color' || k === 'style' || k === 'text') st[k] = el2.value;
-      else if (k && el2.type === 'checkbox') st[k] = el2.checked;
+      else if (k && el2.type === 'checkbox') { st[k] = el2.checked;
+        if (k === 'extendLeft' || k === 'extendRight') st.extendExplicit = true; }
       else if (k) st[k] = parseFloat(el2.value);
       if (k === 'color') d.color = st.color;
       if (k === 'width') d.width = st.width;

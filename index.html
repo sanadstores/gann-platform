@@ -20,7 +20,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 <a class="skiplink" href="#tvwrap" data-shell-i18n="skipChart">تخطَّ إلى الشارت</a>
@@ -28,7 +28,7 @@
   <div class="brand">
     <img src="icon-192.png" alt="" class="logo">
     <div>
-      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v19</span></h1>
+      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v20</span></h1>
       <p class="tag" data-i18n="appTag">أدوات جان الفلكية والزمنية — تعليمي فقط</p>
     </div>
   </div>
@@ -321,7 +321,7 @@
           <button data-panel="alerts" title="التنبيهات · Alerts" aria-label="التنبيهات · Alerts">🔔<span class="btnlabel" data-i18n="panelAlerts">تنبيهات</span></button>
           <button id="fsBtn" class="fsbtn" title="ملء الشاشة · Fullscreen" aria-label="ملء الشاشة · Fullscreen">⛶<span class="btnlabel" data-shell-i18n="lblFullscreen">ملء الشاشة</span></button>
           <button id="gearBtn" title="إعدادات الشارت · Chart settings" aria-label="إعدادات الشارت · Chart settings">⚙️<span class="btnlabel" data-shell-i18n="lblSettings">إعدادات</span></button>
-          <button id="logBtn" data-i18n-title="logScale" aria-pressed="false" aria-label="مقياس لوغاريتمي · Log scale">Log<span class="btnlabel" data-shell-i18n="lblLog">لوغاريتمي</span></button>
+          <button id="logBtn" data-i18n-title="logScale" aria-pressed="false" aria-label="مقياس لوغاريتمي · Log scale"><span class="btnlabel" data-shell-i18n="lblLog">لوغاريتمي</span></button>
           <button id="fitBtn" data-i18n-title="fitAll" title="احتواء كل الشموع · Fit all" aria-label="احتواء كل الشموع · Fit all">⇤⇥<span class="btnlabel" data-shell-i18n="lblFit">احتواء</span></button>
           <button id="rtBtn" data-i18n-title="goRealtime" aria-label="العودة للسعر الحي · Go to realtime">⏭️<span class="btnlabel" data-shell-i18n="lblRealtime">السعر الحي</span></button>
           <button id="shotBtn" data-i18n-title="screenshot" aria-label="لقطة شاشة PNG · Screenshot">📷<span class="btnlabel" data-shell-i18n="lblShot">لقطة</span></button>
@@ -548,18 +548,18 @@
   <p class="sigfoot" data-i18n="sigDisclaimer">⚠️ علامات الشراء/البيع على الشارت إشارات تعليمية ناتجة عن التقاء الأدوات (SMC + دايفرجنس RSI + المستويات الكوكبية) لدراسة الأساليب تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.</p>
 </footer>
 
-<script src="lightweight-charts.js?v=19"></script>
-<script src="astro.js?v=19"></script>
-<script src="drawtools.js?v=19"></script>
-<script src="chart.js?v=19"></script>
-<script src="liquidity.js?v=19"></script>
-<script src="app.js?v=19"></script>
+<script src="lightweight-charts.js?v=20"></script>
+<script src="astro.js?v=20"></script>
+<script src="drawtools.js?v=20"></script>
+<script src="chart.js?v=20"></script>
+<script src="liquidity.js?v=20"></script>
+<script src="app.js?v=20"></script>
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').then(reg => { try { reg.update(); } catch (e) {} }).catch(()=>{});
   // When a NEW service worker takes control (new version deployed), reload
   // once so the phone never keeps running the old design/code.
-  const APP_VERSION = '19'; // keep in sync with ?v= assets + sw.js VERSION
+  const APP_VERSION = '20'; // keep in sync with ?v= assets + sw.js VERSION
   let swReloaded = false;
   try { swReloaded = sessionStorage.getItem('gannSwReload') === APP_VERSION; } catch (e) {}
   navigator.serviceWorker.addEventListener('controllerchange', () => {
