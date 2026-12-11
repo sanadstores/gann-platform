@@ -20,7 +20,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
 <a class="skiplink" href="#tvwrap" data-shell-i18n="skipChart">تخطَّ إلى الشارت</a>
@@ -28,7 +28,7 @@
   <div class="brand">
     <img src="icon-192.png" alt="" class="logo">
     <div>
-      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v22</span></h1>
+      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v23</span></h1>
       <p class="tag" data-i18n="appTag">أدوات جان الفلكية والزمنية — تعليمي فقط</p>
     </div>
   </div>
@@ -548,18 +548,18 @@
   <p class="sigfoot" data-i18n="sigDisclaimer">⚠️ علامات الشراء/البيع على الشارت إشارات تعليمية ناتجة عن التقاء الأدوات (SMC + دايفرجنس RSI + المستويات الكوكبية) لدراسة الأساليب تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.</p>
 </footer>
 
-<script src="lightweight-charts.js?v=22"></script>
-<script src="astro.js?v=22"></script>
-<script src="drawtools.js?v=22"></script>
-<script src="chart.js?v=22"></script>
-<script src="liquidity.js?v=22"></script>
-<script src="app.js?v=22"></script>
+<script src="lightweight-charts.js?v=23"></script>
+<script src="astro.js?v=23"></script>
+<script src="drawtools.js?v=23"></script>
+<script src="chart.js?v=23"></script>
+<script src="liquidity.js?v=23"></script>
+<script src="app.js?v=23"></script>
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').then(reg => { try { reg.update(); } catch (e) {} }).catch(()=>{});
   // When a NEW service worker takes control (new version deployed), reload
   // once so the phone never keeps running the old design/code.
-  const APP_VERSION = '22'; // keep in sync with ?v= assets + sw.js VERSION
+  const APP_VERSION = '23'; // keep in sync with ?v= assets + sw.js VERSION
   let swReloaded = false;
   try { swReloaded = sessionStorage.getItem('gannSwReload') === APP_VERSION; } catch (e) {}
   navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -659,7 +659,12 @@ function shellApply() {
     swap(el, el.dataset.shellPlaceholder, () => el.placeholder, v => { el.placeholder = v; }));
 }
 shellApply();
-document.getElementById('langBtn').addEventListener('click', shellApply);
+document.getElementById('langBtn').addEventListener('click', () => { shellApply(); setTimeout(shellApply, 0); });
+/* v23: shell labels (More/المزيد etc.) follow ANY lang change, not
+   just the button — registration order made shellApply read the old
+   lang and lag one toggle behind. */
+new MutationObserver(shellApply).observe(document.documentElement,
+  { attributes: true, attributeFilter: ['lang'] });
 
 /* Help dialog: open/close/Esc/backdrop, focus in and back out. */
 (function () {

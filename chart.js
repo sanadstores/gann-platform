@@ -1090,6 +1090,11 @@
         }
       }
     }
+    /* v23: painter state must never leak into drawings — reset alpha/
+       dash/composite so a selected line cannot paint invisibly while
+       its handles (fills) still show. */
+    octx.globalAlpha = 1; octx.setLineDash([]);
+    octx.globalCompositeOperation = 'source-over';
     drawDrawings(H);
     octx.restore();
     lastSig = overlaySig();
@@ -1142,6 +1147,11 @@
     try { drawOverlay(); } catch (e) {}
     try { drawOverlay(); } catch (e) {} /* verify-repaint same task */
     requestOverlay();
+    /* v23: post-placement repaints after layout/LWC settle — a resize
+       or canvas backing-store reset in the same gesture must not leave
+       the new line invisible until the next user action. */
+    setTimeout(() => { try { drawOverlay(); } catch (e) {} }, 60);
+    setTimeout(() => { try { drawOverlay(); } catch (e) {} }, 200);
     armSyncLoop(2500);
   }
   let syncUntil = 0, syncLoopOn = false;
@@ -1310,7 +1320,10 @@
         const halo = Object.assign({}, d, { color: '#ffffff' });
         drawOne(ctx, H, halo, false, true); ctx.restore();
       }
-      drawOne(ctx, H, d, false, isSel);
+      /* v23: main paint is NEVER the white boost — boost is halo-only.
+         Selected trendline/channel painted white-on-white-halo read as
+         invisible (dots/handles only) until deselect. */
+      drawOne(ctx, H, d, false, false);
       if (isSel) { // big touch handles on every anchor
         for (const q0 of drawingPts(d)) {
           const hp = ptXY(H, q0);
@@ -1756,6 +1769,7 @@
      (2) indicator/overlay series clamped/excluded, (3) a self-heal
      watchdog that measures the live price's Y coordinate after
      load/switch/resize/toggle/ticks and forces a real recalc. */
+  let clampBoostUntil = 0; // v23: post-resize axis clamp uses tighter thresholds
   let livePriceOverride = null; // ticker price if app supplies one
   let livePriceAt = 0;
   function livePrice() {
@@ -1788,8 +1802,14 @@
       rLo = Math.min(rLo, c); rHi = Math.max(rHi, c);
       const rW = Math.max(rHi - rLo, Math.abs(c) * 0.001, 1e-9);
       const oW = r.priceRange.maxValue - r.priceRange.minValue;
-      /* only when truly insane: wide axis AND >28% empty below recent */
-      if (oW > rW * 2.6 && (rLo - r.priceRange.minValue) / oW > 0.32) {
+      /* only when truly insane: wide axis AND >28% empty below recent.
+         v23 post-resize boost: watchlist close widened axis 44.4-51.6k
+         to 40-52k (ratio only 1.67x, empty-below ~37%) — the 2.6x gate
+         never fired and no heal ran. For 6s after a resize the gate is
+         1.4x / 28% so the expanded axis is re-framed to recent bars. */
+      const boosted = Date.now() < clampBoostUntil;
+      if (oW > rW * (boosted ? 1.4 : 2.6) &&
+          (rLo - r.priceRange.minValue) / oW > (boosted ? 0.28 : 0.32)) {
         const pad = rW * 0.10;
         return { priceRange: { minValue: rLo - pad, maxValue: rHi + pad }, margins: r.margins };
       }
@@ -1930,8 +1950,12 @@
     let offPlot = info.y == null || !isFinite(info.y) ||
       info.y < margin || info.y > H.plotH - margin;
     /* v22 insane persisted viewport: live in top band, huge empty below */
-    if (!offPlot && info.y != null && info.y < H.plotH * 0.24 &&
-        (opts.force || Date.now() - (ensureLiveVisible._insaneAt || 0) > 20000)) {
+    if (!offPlot && info.y != null &&
+        (info.y < H.plotH * 0.24 ||
+         /* v23: after a resize, candles squashed into the top ~55%
+            (live y ~33% of plot, >30% empty below recent lows) is
+            insane too — the old top-24% gate missed it entirely. */
+         (opts.resize && info.y < H.plotH * 0.45))) {
       try {
         const axisMin = candleSeries.coordinateToPrice(H.plotH);
         const axisMax = candleSeries.coordinateToPrice(0);
@@ -1939,7 +1963,9 @@
         for (let i = Math.max(0, end - 89); i <= end; i++)
           if (candles[i].l < rLo) rLo = candles[i].l;
         if (isFinite(axisMin) && isFinite(axisMax) && axisMax > axisMin &&
-            (rLo - axisMin) / (axisMax - axisMin) > 0.30) {
+            (rLo - axisMin) / (axisMax - axisMin) > 0.30 &&
+            (opts.force || opts.resize ||
+             Date.now() - (ensureLiveVisible._insaneAt || 0) > 20000)) {
           offPlot = true; info.insaneViewport = true;
           ensureLiveVisible._insaneAt = Date.now();
         }
@@ -4181,7 +4207,18 @@
         end <= prevRange.to + 2);
       const prevWidth = prevRange ? prevRange.to - prevRange.from : 0;
       lastSize = key;
+      clampBoostUntil = Date.now() + 6000; /* v23 axis re-frame window */
       chart.resize(w, h);
+      /* v23: preserve price framing across resize. LWC keeps bar
+         spacing, so closing the watchlist (plot ~262px wider) revealed
+         older bars and autoscale blew the axis out (44.4-51.6k ->
+         40-52k, candles in top 55%, never healed). Restoring the
+         pre-resize logical range keeps the same bars framed; bar
+         spacing absorbs the width change instead. */
+      if (candles.length && liveWasVisible && prevRange && prevWidth >= 10) {
+        try { chart.timeScale().setVisibleLogicalRange(
+          { from: prevRange.from, to: prevRange.to }); } catch (e) {}
+      }
       scaleWidthCache = null; countdownSig = ''; selBarSig = '';
       resizePanes(); requestOverlay();
       if (candles.length && liveWasVisible) {
@@ -4208,7 +4245,7 @@
       }
       /* Price-axis heal after settle (respecting manual-drag
          cooldown + history pan inside ensureLiveVisible). */
-      if (candles.length) scheduleHeal({ reason: 'resize' });
+      if (candles.length) scheduleHeal({ reason: 'resize', resize: true });
     };
     resizeHandler = doResize;
     if (window.ResizeObserver) new ResizeObserver(doResize).observe(el);
@@ -4238,6 +4275,14 @@
       const h = el ? el.clientHeight : 0;
       return (h && (y < -60 || y > h + 60)) ? null : y;
     },
+    /* v23: Y of the live-price axis label (+ countdown under it) so
+       overlay layers (liquidity wall labels) can de-overlap from it. */
+    liveLabelY: () => {
+      if (!chart || !candleSeries) return null;
+      const p = livePrice(); if (p == null) return null;
+      const y = candleSeries.priceToCoordinate(p);
+      return (y == null || !isFinite(y)) ? null : y;
+    },
     timeToX: ms => {
       if (!chart || !candles.length || !isFinite(ms)) return null;
       const x = xTimeCoord(ms);
@@ -4261,7 +4306,7 @@
     refit: refit,
     ensureLiveVisible: ensureLiveVisible,
     resize: () => { if (resizeHandler) resizeHandler(true);
-      scheduleHeal({ reason: 'api-resize' }); },
+      scheduleHeal({ reason: 'api-resize', resize: true }); },
     setLivePrice: p => {
       livePriceOverride = (p != null && isFinite(p) && p > 0) ? +p : null;
       livePriceAt = Date.now();

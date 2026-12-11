@@ -244,6 +244,10 @@
   function sample() {
     if (!S.enabled || (typeof document !== 'undefined' && document.hidden)) return;
     if (!S.mid || !S.synced) return;
+    /* v23: never sample a dead book into fresh-looking columns */
+    if (S.lastDataAt && Date.now() - S.lastDataAt > STALE_MS) {
+      updateReadout(); requestRender(); return;
+    }
     var b = currentBinned();
     if (!b) return;
     var data = new Float32Array(b.rows);
@@ -300,12 +304,22 @@
                w: Math.min(b.w, W), h: Math.min(b.h || H, H) };
     return { x: 0, y: 0, w: W, h: H };
   }
+  var STALE_MS = 15000; /* v23: chart/panel expire together */
+  function isStale() {
+    return !!(S.enabled && S.lastDataAt &&
+      (Date.now() - S.lastDataAt > STALE_MS ||
+       S.statusCode === 'stale' || S.statusCode === 'reconnecting'));
+  }
   function render() {
     if (!S.ctx || !S.canvas) return;
     sizeCanvas();
     var ctx = S.ctx, W = S._w || 800, H = S._h || 400;
     ctx.clearRect(0, 0, W, H);
     if (!S.enabled || S.replay || S.market.kind === 'none' || !S.columns.length) return;
+    /* v23: stale book = no heatmap/walls/dots on chart (panel shows
+       the stale warning + last-update time; never present old walls
+       as current). Canvas already cleared above. */
+    if (isStale()) return;
     /* Everything clips to the PLOT: heatmap/labels must never paint
        over the price axis (the old full-canvas smear at the edge). */
     var PB = plotBounds(W, H);
@@ -389,7 +403,9 @@
       }
       labelItems.push({ y: y, txt: txt, tw: tw, col: col });
     });
-    layoutWallLabels(labelItems, PB, 18).forEach(function (it) {
+    var liveY = null;
+    try { liveY = S.opts.liveY ? S.opts.liveY() : null; } catch (e) { liveY = null; }
+    layoutWallLabels(labelItems, PB, 18, liveY).forEach(function (it) {
       ctx.fillStyle = 'rgba(19,23,34,0.82)';
       ctx.fillRect(it.lx - 3, it.ly - 10, it.tw + 6, 14);
       ctx.fillStyle = it.col;
@@ -400,7 +416,7 @@
   /* v21 wall-label layout: sort by y, enforce min spacing with a
      forward+backward pass (never pushed past the plot bottom), clamp x
      inside the plot (left of the price axis). Pure — harness-tested. */
-  function layoutWallLabels(items, PB, minGap) {
+  function layoutWallLabels(items, PB, minGap, liveY) {
     minGap = minGap || 18;
     /* v22: merge labels whose walls sit within one row (BTC walls stack
        at near-identical prices) — keep first per cluster, max 6 labels,
@@ -416,13 +432,39 @@
     sorted.forEach(function (it, i) {
       it.ly = Math.max(top, Math.min(bottom, it.y - 8));
       if (i > 0 && it.ly < sorted[i - 1].ly + minGap) it.ly = sorted[i - 1].ly + minGap;
-      it.lx = Math.max(PB.x + 2, PB.x + PB.w - it.tw - 8 - (i % 2) * 26); /* stagger */
+      /* v23: inset 64px from plot right edge — labels must clear the
+         live-price axis label + countdown strip, not hug it; stagger
+         neighbours further left. */
+      it.lx = Math.max(PB.x + 2, PB.x + PB.w - it.tw - 64 - (i % 2) * 34);
       if (it.tw > PB.w - 12) it.lx = PB.x + 2;
     });
     for (var i = sorted.length - 1; i >= 0; i--) {
       if (sorted[i].ly > bottom) sorted[i].ly = bottom;
       if (i < sorted.length - 1 && sorted[i].ly > sorted[i + 1].ly - minGap)
         sorted[i].ly = Math.max(top, sorted[i + 1].ly - minGap);
+    }
+    /* v23: reserve the live-label band (label ~18px + countdown ~18px
+       under it): no wall label may sit in [liveY-16, liveY+34] —
+       push to the nearer side, then re-enforce spacing. */
+    if (liveY != null && isFinite(liveY)) {
+      var bandTop = liveY - 16, bandBot = liveY + 34;
+      sorted.forEach(function (it) {
+        if (it.ly > bandTop && it.ly < bandBot)
+          it.ly = (it.ly - bandTop < bandBot - it.ly)
+            ? Math.max(top, bandTop - 2) : Math.min(bottom, bandBot + 12);
+      });
+      sorted.sort(function (a, b) { return a.ly - b.ly; });
+      for (var j = 1; j < sorted.length; j++)
+        if (sorted[j].ly < sorted[j - 1].ly + minGap) {
+          sorted[j].ly = sorted[j - 1].ly + minGap;
+          if (sorted[j].ly > bandTop && sorted[j].ly < bandBot)
+            sorted[j].ly = Math.min(bottom, bandBot + 12);
+        }
+      for (var k = sorted.length - 1; k >= 0; k--) {
+        if (sorted[k].ly > bottom) sorted[k].ly = bottom;
+        if (k < sorted.length - 1 && sorted[k].ly > sorted[k + 1].ly - minGap)
+          sorted[k].ly = Math.max(top, sorted[k + 1].ly - minGap);
+      }
     }
     return sorted;
   }
@@ -469,7 +511,7 @@
       absorption: absorption(),
       columns: S.columns.length,
       lastUpdateAt: S.lastDataAt || null,
-      stale: !!(S.enabled && S.lastDataAt && Date.now() - S.lastDataAt > 20000 &&
+      stale: !!(S.enabled && S.lastDataAt && Date.now() - S.lastDataAt > STALE_MS &&
                 S.statusCode !== 'replay'),
       reconnectAttempts: S.reconnectAttempts
     };
@@ -485,7 +527,9 @@
         '<div style="color:#d4a017">' + escapeHtml(statusFor('replay')) + '</div>';
       return;
     }
-    var wallsHtml = r.walls.length ? r.walls.map(function (w) {
+    var wallsHtml = (r.stale || S.statusCode === 'stale' || S.statusCode === 'reconnecting')
+      ? '<div style="color:#8b949e">' + (ar ? 'الجدران مخفية لحد ما البيانات ترجع حية' : 'Walls hidden until data is live again') + '</div>'
+      : r.walls.length ? r.walls.map(function (w) {
       return '<div style="display:flex;justify-content:space-between;gap:8px;direction:ltr">' +
         '<span style="color:' + (w.side === 'bid' ? '#26de81' : '#ff4757') + '">' +
         (w.side === 'bid' ? (ar ? 'جدار شراء' : 'Bid wall') : (ar ? 'جدار بيع' : 'Ask wall')) + '</span>' +
@@ -593,6 +637,7 @@
         S.reconnectDelay = 1000; /* immediate first retry */
         var ws = S.ws;
         setStatus('stale');
+        requestRender(); updateReadout(); /* v23 expire chart+panel together */
         try { ws.close(); } catch (e) {}
         if (S.ws === ws) { /* close event may never fire on a dead socket */
           S.ws = null;

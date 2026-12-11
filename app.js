@@ -3108,7 +3108,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=22');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=23');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -6505,6 +6505,7 @@ function mountLiquidity() {
     priceToY: p => (window.GannChart && GannChart.priceToY) ? GannChart.priceToY(p) : null,
     timeToX: ms => (window.GannChart && GannChart.timeToX) ? GannChart.timeToX(ms) : null,
     plotBounds: () => (window.GannChart && GannChart.plotBounds) ? GannChart.plotBounds() : null,
+    liveY: () => (window.GannChart && GannChart.liveLabelY) ? GannChart.liveLabelY() : null,
     getLang: () => LANG,
     onStatus: st => { LIQ.status = (st && (st.text || st.status)) || String(st || ''); syncLiquidityUI(); },
   });
@@ -7180,7 +7181,7 @@ document.addEventListener('fullscreenchange', () => setTimeout(settleChartLayout
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,

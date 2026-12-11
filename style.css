@@ -1113,3 +1113,24 @@ body.chart-immersive .watchpanel,.chartwrap:fullscreen .watchpanel{max-height:no
 .presetbtn.active::before{content:"✓";display:inline-block;margin-inline-end:5px;
   font-size:12px;line-height:1;vertical-align:baseline}
 .tools .chk input{margin:0}
+
+/* ============================================================
+   v23: fit chart + TF bar in viewport at 1920x959; minors.
+   Chrome above chart (topbar+disclaimer+controls+presetbar+
+   tvtoolbar+paddings) measures ~360px, TF bar 44px — the v22
+   318px reserve left time axis/TF bar below fold and clipped
+   the liquidity panel at the viewport bottom. Reserve 452px:
+   chart = 507px at 959px viewport, TF bar visible, liquidity
+   readout fully inside. Panes subtract via --paneTotal. */
+:root{--chartH:clamp(300px,calc(100dvh - 452px - var(--paneTotal,0px)),600px)}
+#tvwrap .liq-readout{max-height:min(46%,calc(var(--chartH) - 110px))!important}
+@media(max-width:640px){
+  :root{--chartH:min(54dvh,calc(100dvh - 360px - var(--paneTotal,0px)))}
+}
+/* minors: scanner Strength column never clips; placeholders fit;
+   watchlist names wrap at spaces, never mid-symbol (BTC/USD T) */
+.tbl table.scantable{table-layout:fixed;width:100%}
+.tbl table.scantable th:last-child,.tbl table.scantable td:last-child{width:64px;overflow-wrap:break-word}
+#scanMaxDist{width:104px!important}
+.marketsearch{width:196px}
+.watchrow .wsym{overflow-wrap:break-word;word-break:normal}
