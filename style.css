@@ -1443,3 +1443,33 @@ html[data-theme="light"] #tvLegend{background:rgba(255,255,255,.94)}
   .watchpanel{width:min(284px,calc(100% - 92px));max-width:calc(100% - 92px)}
 }
 .watchrow .wprice{font-size:12.5px}
+
+/* ============================================================
+   v29: final polish minors (v28 audit).
+   (a) Liquidity panel: lower rows initially clipped in RSI/SMC
+       height with weak scroll affordance. Rows compacted
+       (10px/1.26, tighter padding; head keeps 44px tap target) so ~2 more rows
+       fit before the fold; scrollbar widened + gold-tinted thumb
+       on a visible track; sticky bottom fade (::after) signals
+       more content below, body padded so the educational note
+       clears the fade when scrolled to the end.
+   (c) Dark axis corner: #tvAxisCorner plate (chart.js) themed
+       via inline background; rule here is the pre-JS fallback.
+   ============================================================ */
+#tvwrap .liq-readout{font-size:10px!important;line-height:1.26;
+  padding:6px 8px;scrollbar-width:auto;
+  scrollbar-color:rgba(201,162,75,.65) rgba(42,46,57,.55)}
+#tvwrap .liq-readout .liq-body{line-height:1.26;padding-bottom:16px}
+#tvwrap .liq-readout::-webkit-scrollbar{width:10px}
+#tvwrap .liq-readout::-webkit-scrollbar-track{
+  background:rgba(42,46,57,.55);border-radius:5px}
+#tvwrap .liq-readout::-webkit-scrollbar-thumb{
+  background:rgba(201,162,75,.65);border-radius:5px;
+  border:2px solid transparent;background-clip:padding-box}
+#tvwrap .liq-readout::-webkit-scrollbar-thumb:hover{
+  background:rgba(201,162,75,.9);background-clip:padding-box}
+#tvwrap .liq-readout::after{content:"";display:block;position:sticky;
+  bottom:-6px;height:16px;margin:0 -8px -6px;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(19,23,34,0),rgba(19,23,34,.92))}
+#tvwrap .liq-readout.liq-collapsed::after{display:none}
+#tvAxisCorner{background:var(--bg)}

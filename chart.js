@@ -124,8 +124,40 @@
     } catch (e) { /* attribution cosmetics must never break paint */ }
   }
   let gutterCoverEl = null, gutterCoverSig = '';
+  let axisCornerEl = null, axisCornerSig = '';
+  /* v29: LWC's price/time axis corner cell kept the LIGHT theme's
+     white after switching back to dark (corner widget not repainted
+     by layout applyOptions). Cover the corner cell (axis width x
+     26px time-axis row) with a themed, pointer-transparent plate
+     re-synced on every gutter/theme pass. */
+  function syncAxisCorner() {
+    try {
+      const wrap = document.getElementById('tvwrap');
+      if (!wrap || !chart) return;
+      if (!axisCornerEl || !axisCornerEl.isConnected) {
+        axisCornerEl = document.createElement('div');
+        axisCornerEl.id = 'tvAxisCorner';
+        axisCornerEl.setAttribute('aria-hidden', 'true');
+        axisCornerEl.style.cssText = 'position:absolute;bottom:0;height:26px;' +
+          'z-index:2;pointer-events:none';
+        wrap.appendChild(axisCornerEl);
+        axisCornerSig = '';
+      }
+      const swd = scaleWidths();
+      const wdt = cfg.scaleSide === 'left' ? swd.lw : swd.rw;
+      const sig = cfg.scaleSide + '|' + wdt + '|' + cfg.bg;
+      if (sig === axisCornerSig) return;
+      axisCornerSig = sig;
+      axisCornerEl.style.display = wdt > 1 ? 'block' : 'none';
+      axisCornerEl.style.width = Math.max(0, wdt) + 'px';
+      axisCornerEl.style.left = cfg.scaleSide === 'left' ? '0px' : 'auto';
+      axisCornerEl.style.right = cfg.scaleSide === 'left' ? 'auto' : '0px';
+      axisCornerEl.style.background = cfg.bg;
+    } catch (e) { /* corner plate is cosmetic; never break paint */ }
+  }
   function syncGutterCover() {
     syncAttribution();
+    syncAxisCorner();
     try {
       const wrap = document.getElementById('tvwrap');
       if (!wrap) return;

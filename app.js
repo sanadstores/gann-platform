@@ -637,6 +637,12 @@ const LIVE = {
    stuck forever under rate-limiting. NET_LIMITS is mutable for harnesses. */
 const NET_LIMITS = { attemptMs: 8000, chainMs: 24000 };
 const SCAN_LIMITS = { perMarketMs: 10000, overallMs: 150000, attemptMs: 6000,
+  /* v29: Hyperliquid-only markets (AAPL/MSFT/TSLA/NVDA/indices) get a
+     longer per-market budget + one timeout retry — AAPL timed out and
+     was skipped in the v28 live audit while every other market
+     completed. HL candleSnapshot is a single POST with no fallback
+     source, so a slow response had no second chance inside 10s. */
+  hlPerMarketMs: 18000, hlAttemptMs: 9000,
   paceMs: 450, cacheTtlMs: 300000, backoffBaseMs: 1500, backoffMaxMs: 20000 };
 function timeoutError(ms) {
   const e = new Error('timeout after ' + ms + 'ms'); e.code = 'timeout'; return e;
@@ -3194,7 +3200,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=28');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=29');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -3521,7 +3527,8 @@ $('scanBtn').onclick = async () => {
     const hit = SCAN.cache.get(cacheKey);
     if (hit && Date.now() - hit.at < SCAN_LIMITS.cacheTtlMs)
       return { cs: hit.cs, cached: true, label: hit.label };
-    for (let attempt = 0; attempt < 2; attempt++) {
+    const hlOnly = MARKETS[id].sources.every(([kind]) => kind === 'hl');
+    for (let attempt = 0; attempt < 3; attempt++) {
       if (Date.now() < rateLimitedUntil &&
           MARKETS[id].sources.every(([kind]) => kind === 'binance')) {
         const wait = rateLimitedUntil - Date.now();
@@ -3537,21 +3544,26 @@ $('scanBtn').onclick = async () => {
       }
       try {
         const got = await fetchMarketChain({ id, ...MARKETS[id] }, tf, null,
-          { deadlineMs: Math.min(SCAN_LIMITS.perMarketMs, Math.max(700, scanDeadline - Date.now())),
-            perAttemptMs: SCAN_LIMITS.attemptMs });
+          { deadlineMs: Math.min(hlOnly ? SCAN_LIMITS.hlPerMarketMs : SCAN_LIMITS.perMarketMs,
+              Math.max(700, scanDeadline - Date.now())),
+            perAttemptMs: hlOnly ? SCAN_LIMITS.hlAttemptMs : SCAN_LIMITS.attemptMs });
         lastFetchEndAt = Date.now(); rateLimitHits = 0;
         const label = marketLabel(id, got.kind, got.sym); // actual source, honest label
         SCAN.cache.set(cacheKey, { at: Date.now(), cs: got.cs, label });
         return { cs: got.cs, cached: false, label };
       } catch (e) {
         lastFetchEndAt = Date.now();
+        /* v29: one retry on timeout for HL-only markets (attempt 2 is
+           reserved for that; 429 keeps its single backoff retry). */
+        if (hlOnly && attempt === 0 && /timeout/.test(String((e && e.message) || '')) &&
+            Date.now() + 1200 < scanDeadline) { await sleep(600); continue; }
         if (!/429/.test(String((e && e.message) || ''))) throw e;
         SCAN.rateLimited = true;
         const exp = Math.min(SCAN_LIMITS.backoffMaxMs,
           SCAN_LIMITS.backoffBaseMs * Math.pow(2, rateLimitHits)) + Math.random() * 200;
         const waitMs = Math.max(exp, (e && e.retryAfterMs) || 0);
         rateLimitedUntil = Date.now() + waitMs;
-        if (attempt === 1) throw e; // retried once already: mark skipped, scan continues
+        if (attempt >= 1) throw e; // retried once already: mark skipped, scan continues
         rateLimitHits++;
         if (Date.now() + waitMs + 700 > scanDeadline) throw e; // never retry early/past deadline
         renderScanner(); // progress holds at done/total during backoff
@@ -7356,7 +7368,7 @@ document.addEventListener('fullscreenchange', () => setTimeout(settleChartLayout
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,

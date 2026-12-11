@@ -901,14 +901,31 @@
            directly on candles with no plate, digits unreadable
            over wicks/bodies. Plate = solid #131722 (paint adds
            padding + border), labels offset 16px from box edge. */
-        text(zx1 + 16, (yE + yT) / 2,
-          'Target ' + fmtP(targetP) + ' (' + (pctOf(targetP) >= 0 ? '+' : '') + trimNum(pctOf(targetP)) +
-          '%) P&L ' + trimNum(pnl), GREEN, 11, 'left', '#131722');
-        text(zx1 + 16, yE - 11, 'Entry ' + fmtP(entry) + ' · Qty ' + trimNum(qty, 4), color, 11, 'left', '#131722');
-        text(zx1 + 16, (yE + yS) / 2,
-          'Stop ' + fmtP(stopP) + ' (' + (pctOf(stopP) >= 0 ? '+' : '') + trimNum(pctOf(stopP)) +
-          '%) Risk ' + trimNum(riskAmt), RED, 11, 'left', '#131722');
-        text(zx2 + 8, yE, 'R:R ' + trimNum(rr), GOLD, 12, 'left', '#131722');
+        /* v29: label stack with enforced separation. R:R sat at
+           (zx2+8, yE) touching the Entry plate border when the box
+           was narrow, and in Replay the compressed Target/Entry
+           plates overlapped. All four plates now share the zx1+16
+           column, sorted by desired Y and pushed apart to a 23px
+           minimum centre gap (plate height 19-20px + 3px clear),
+           so no two plates can touch at any box height. */
+        var posLabels = [
+          { y: (yE + yT) / 2, str: 'Target ' + fmtP(targetP) + ' (' +
+            (pctOf(targetP) >= 0 ? '+' : '') + trimNum(pctOf(targetP)) +
+            '%) P&L ' + trimNum(pnl), col: GREEN, size: 11 },
+          { y: yE - 13, str: 'Entry ' + fmtP(entry) + ' · Qty ' + trimNum(qty, 4),
+            col: color, size: 11 },
+          { y: yE + 13, str: 'R:R ' + trimNum(rr), col: GOLD, size: 12 },
+          { y: (yE + yS) / 2, str: 'Stop ' + fmtP(stopP) + ' (' +
+            (pctOf(stopP) >= 0 ? '+' : '') + trimNum(pctOf(stopP)) +
+            '%) Risk ' + trimNum(riskAmt), col: RED, size: 11 },
+        ];
+        posLabels.sort(function (p1, p2) { return p1.y - p2.y; });
+        for (var li = 1; li < posLabels.length; li++)
+          if (posLabels[li].y < posLabels[li - 1].y + 23)
+            posLabels[li].y = posLabels[li - 1].y + 23;
+        posLabels.forEach(function (pl) {
+          text(zx1 + 16, pl.y, pl.str, pl.col, pl.size, 'left', '#131722');
+        });
         /* Handles sit on the EFFECTIVE target/stop edges (mirrored
            when the stored anchor was on the wrong side), never
            detached from the box they resize. */
