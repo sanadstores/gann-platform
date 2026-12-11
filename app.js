@@ -3175,7 +3175,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=26');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=27');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -3443,7 +3443,7 @@ function renderScanner() {
       (SCAN.rateLimited ? '<p class="down scan429">⛔ ' + t('scan429') + '</p>' : '') + '</div>'
     : '';
   $('scanOut').innerHTML = progress +
-    `<table class="scantable"><colgroup><col style="width:18%"><col style="width:14%"><col style="width:9%"><col style="width:27%"><col style="width:22%"><col style="width:10%"></colgroup><tr><th>${t('symbol')}</th><th>${t('priceCol')}</th><th>RSI</th><th>${t('result')}</th><th>${t('gplClass')}</th><th>${t('strengthCol')}</th></tr>${body ||
+    `<table class="scantable"><colgroup><col style="width:16%"><col style="width:13%"><col style="width:8%"><col style="width:26%"><col style="width:20%"><col style="width:17%"></colgroup><tr><th>${t('symbol')}</th><th>${t('priceCol')}</th><th>RSI</th><th>${t('result')}</th><th>${t('gplClass')}</th><th>${t('strengthCol')}</th></tr>${body ||
       '<tr><td colspan="6" class="muted">' + t('scanNoResults') + '</td></tr>'}</table>`;
   $('scanOut').querySelectorAll('tr[data-scan-market]').forEach(row => {
     const go = () => {
@@ -5128,7 +5128,14 @@ function openSidePanel(name) {
   if (name === 'calendar') { renderPositions(); computeCalendar(false); }
   settleChartLayout();
   if (name === 'alerts') renderAlerts();
-  const close = $('sideClose'); if (close) close.focus();
+  /* v27: panel always opens at the top — sidebody retained its
+     scroll from the previous open (calendar opened mid-way) and
+     focus() scrolled it further. Reset + preventScroll focus. */
+  const sb = panel.querySelector('.sidebody');
+  if (sb) sb.scrollTop = 0;
+  const close = $('sideClose');
+  if (close) { try { close.focus({ preventScroll: true }); } catch (e) { close.focus(); } }
+  if (sb) requestAnimationFrame(() => { sb.scrollTop = 0; });
 }
 function closeSidePanel() {
   const panel = $('sidePanel'); if (!panel) return;
@@ -7330,7 +7337,7 @@ document.addEventListener('fullscreenchange', () => setTimeout(settleChartLayout
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,

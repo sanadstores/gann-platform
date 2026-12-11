@@ -1302,3 +1302,79 @@ body.chart-immersive #tvwrap .liq-readout,
 .tbl table.scantable th:nth-child(4),.tbl table.scantable td:nth-child(4){width:27%}
 .tbl table.scantable th:nth-child(5),.tbl table.scantable td:nth-child(5){width:22%}
 .tbl table.scantable th:nth-child(6),.tbl table.scantable td:nth-child(6){width:10%}
+
+/* ============================================================
+   v27: v26 audit FAILs.
+   (a) TV logo still clipped: chart.js syncAttribution() now
+       reparents the link to #tvwrap/pane box + inline geometry;
+       these rules are the pre-JS fallback at the same geometry.
+   (b) Position labels: opaque plates in drawtools paint.
+   (c) Scanner mid-token wrapping (RS/I, Stre/ngt/h, EUR/US/D,
+       split prices): v26 break-word in a 420px drawer squeezed
+       every column. Drawer widens to 560px on desktop, table
+       gets a 540px floor with horizontal scroll inside #scanOut,
+       key columns (symbol/price/RSI/strength) nowrap, result/GPL
+       wrap only at spaces — never inside a token.
+   (d) Watchlist pair wrapping (BTC/USD/T) + Dogecoin row cut:
+       name nowrap+ellipsis (v20/v23 wrap rules removed here),
+       price/change nowrap flex-none, list min-height:0 so it
+       scrolls fully to the last row, panel 288px on desktop.
+   (e) Liquidity panel covered legend 2nd line (top edge 36px,
+       legend ~48px): reserve 152px so top edge >=64px, legend
+       z-index above readout. Toasts covered TF row/GPL summary:
+       raised above TF(53)+summary(~64). Geocentric select text
+       clipped: ellipsis + arrow padding + shorter labels.
+   ============================================================ */
+#tvwrap a#tv-attr-logo{bottom:36px!important;left:10px!important;z-index:30!important;
+  width:39px!important;height:23px!important;padding:2px!important;
+  display:block!important;overflow:visible!important;line-height:0!important;
+  background:rgba(19,23,34,.88)!important;border-radius:3px}
+#rsipane a#tv-attr-logo,#macdpane a#tv-attr-logo{
+  bottom:10px!important;left:10px!important;z-index:30!important;
+  width:39px!important;height:23px!important;padding:2px!important;
+  display:block!important;overflow:visible!important;line-height:0!important;
+  background:rgba(19,23,34,.88)!important;border-radius:3px}
+@media(min-width:1100px){
+  .sidepanel{width:min(560px,calc(100vw - 96px))}
+  .watchpanel{flex-basis:288px;max-width:288px;width:288px}
+}
+#scanOut{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tbl table.scantable{min-width:540px}
+.tbl table.scantable th,.tbl table.scantable td{
+  overflow-wrap:normal;word-break:normal;hyphens:none}
+.tbl table.scantable th:nth-child(1),.tbl table.scantable td:nth-child(1),
+.tbl table.scantable th:nth-child(2),.tbl table.scantable td:nth-child(2),
+.tbl table.scantable th:nth-child(3),.tbl table.scantable td:nth-child(3),
+.tbl table.scantable th:nth-child(6),.tbl table.scantable td:nth-child(6){
+  white-space:nowrap}
+.tbl table.scantable th:nth-child(4),.tbl table.scantable td:nth-child(4),
+.tbl table.scantable th:nth-child(5),.tbl table.scantable td:nth-child(5){
+  white-space:normal}
+.watchrow{flex:none}
+.watchrow .wsym{white-space:nowrap!important;overflow:hidden!important;
+  text-overflow:ellipsis;overflow-wrap:normal!important;
+  word-break:normal!important;line-height:1.3}
+.watchrow .wprice,.watchrow .wchg,.watchrow .wsig{
+  white-space:nowrap;flex:none}
+.watchlist{min-height:0;overflow-y:auto;padding-bottom:8px}
+.watchnote{flex:none}
+#tvLegend{z-index:7}
+#tvwrap .liq-readout{
+  max-height:min(calc(100% - 152px),max(140px,calc(100dvh - 604px - var(--infoH,0px) - var(--paneTotal,0px))))!important}
+@media(max-width:640px){
+  #tvwrap .liq-readout{max-height:min(calc(100% - 148px),max(130px,calc(54dvh - 148px)))!important}
+}
+.tvtoast{bottom:calc(132px + env(safe-area-inset-bottom,0px))}
+@media(max-width:640px){
+  .tvtoast{bottom:calc(190px + env(safe-area-inset-bottom,0px))}
+}
+.setlab select,.toolsettings select{width:100%;max-width:100%;
+  min-height:44px;padding:6px 28px 6px 8px;font-size:13.5px;
+  text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+/* v27 scanner shares rebalanced for nowrap headers (Strength) */
+.tbl table.scantable th:nth-child(1),.tbl table.scantable td:nth-child(1){width:16%}
+.tbl table.scantable th:nth-child(2),.tbl table.scantable td:nth-child(2){width:13%}
+.tbl table.scantable th:nth-child(3),.tbl table.scantable td:nth-child(3){width:8%}
+.tbl table.scantable th:nth-child(4),.tbl table.scantable td:nth-child(4){width:26%}
+.tbl table.scantable th:nth-child(5),.tbl table.scantable td:nth-child(5){width:20%}
+.tbl table.scantable th:nth-child(6),.tbl table.scantable td:nth-child(6){width:17%}

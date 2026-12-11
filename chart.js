@@ -86,8 +86,46 @@
     return (el && el.clientWidth && el.clientWidth < 720) ? 0 : 52;
   }
   let lastGutterApplied = null;
+  /* v27: TV attribution was STILL clipped (top half only) in main +
+     RSI panes despite v26 bottom offsets — the logo lives inside
+     LWC's internal pane widget (overflow-clipped, own stacking
+     context under the gutter cover / overlay), so CSS offsets
+     inside that box cannot guarantee full visibility. Reparent
+     the untouched link+SVG to our own positioned container
+     (#tvwrap / pane box) and pin exact geometry inline with
+     !important: main bottom:36 (whole 23px plate above the 26px
+     time-axis row), panes bottom:10, left:10, 39x23 plate,
+     z-index 30 over overlay/gutter/liquidity. Idempotent; called
+     from syncGutterCover/refreshPanes so an LWC re-create (theme/
+     resize) is re-homed on the next frame. */
+  function syncAttribution() {
+    try {
+      const jobs = [['tvwrap', 36], ['rsipane', 10], ['macdpane', 10]];
+      for (const [id, bottom] of jobs) {
+        const box = document.getElementById(id);
+        if (!box) continue;
+        const logo = box.querySelector('a#tv-attr-logo');
+        if (!logo) continue;
+        if (logo.parentElement !== box) box.appendChild(logo);
+        const st = logo.style;
+        const set = (k, v) => { if (st.getPropertyValue(k) !== v) st.setProperty(k, v, 'important'); };
+        set('position', 'absolute'); set('left', '10px');
+        set('bottom', bottom + 'px'); set('top', 'auto'); set('right', 'auto');
+        set('width', '39px'); set('height', '23px');
+        set('padding', '2px'); set('margin', '0');
+        set('display', 'block'); set('overflow', 'visible');
+        set('line-height', '0'); set('z-index', '30');
+        set('background', 'rgba(19,23,34,.88)');
+        set('border-radius', '3px'); set('box-sizing', 'border-box');
+        const svg = logo.querySelector('svg');
+        if (svg) { svg.setAttribute('width', '35'); svg.setAttribute('height', '19');
+          svg.style.display = 'block'; svg.style.overflow = 'visible'; }
+      }
+    } catch (e) { /* attribution cosmetics must never break paint */ }
+  }
   let gutterCoverEl = null, gutterCoverSig = '';
   function syncGutterCover() {
+    syncAttribution();
     try {
       const wrap = document.getElementById('tvwrap');
       if (!wrap) return;
@@ -1346,8 +1384,11 @@
                 const wEst = String(q.str || '').length * size * 0.62;
                 const x0 = q.align === 'right' ? q.x - wEst
                   : q.align === 'center' ? q.x - wEst / 2 : q.x;
-                labelRectSink.push({ x: x0, y: q.y - size / 2 - 2,
-                  w: wEst, h: size + 4, str: String(q.str || '') });
+                /* v27: rect includes the opaque plate padding +
+                   margin, so wall pills clear the whole plate,
+                   not just the glyph box (v26 collisions). */
+                labelRectSink.push({ x: x0 - 6, y: q.y - size / 2 - 6,
+                  w: wEst + 12, h: size + 12, str: String(q.str || '') });
               }
             }
           }
@@ -4533,6 +4574,7 @@
     /* v25: drawing-label rects from the last overlay frame (copies),
        for liquidity wall-label de-overlap. Empty when hidden/none. */
     drawingLabelRects: () => lastDrawingLabelRects.map(r => Object.assign({}, r)),
+    syncAttribution: syncAttribution, /* v27 harness/live check */
     timeToX: ms => {
       if (!chart || !candles.length || !isFinite(ms)) return null;
       const x = xTimeCoord(ms);

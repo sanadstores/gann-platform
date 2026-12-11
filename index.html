@@ -20,7 +20,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
 <a class="skiplink" href="#tvwrap" data-shell-i18n="skipChart">تخطَّ إلى الشارت</a>
@@ -28,7 +28,7 @@
   <div class="brand">
     <img src="icon-192.png" alt="" class="logo">
     <div>
-      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v26</span></h1>
+      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v27</span></h1>
       <p class="tag" data-i18n="appTag">أدوات جان الفلكية والزمنية — تعليمي فقط</p>
     </div>
   </div>
@@ -127,7 +127,7 @@
           <option value="100">100</option><option value="1000">1000</option>
         </select></label>
         <label class="setlab"><span data-i18n="slGplSystem">النظام الفلكي (من أين نرصد الكوكب؟)</span><select id="gplSystem">
-          <option value="geo" data-shell-i18n="gplGeo">Geocentric — مركز الأرض</option>
+          <option value="geo" data-shell-i18n="gplGeo">Geocentric · مركز الأرض</option>
           <option value="helio" data-shell-i18n="gplHelio">Heliocentric — مركز الشمس</option>
         </select></label>
         <label class="setlab"><span data-i18n="slGplCycles">عدد الدورات السعرية الظاهرة</span><select id="gplCycles">
@@ -228,8 +228,8 @@
       <div class="sub toolsettings">
         <label class="setlab"><span data-i18n="slFanPlanet">الكوكب</span><select id="fanPlanet"></select></label>
         <label class="setlab"><span data-i18n="slFanSystem">النظام</span><select id="fanSystem">
-          <option value="geo" data-shell-i18n="astroFanGeo">Geocentric (منحنية عند التراجع)</option>
-          <option value="helio" data-shell-i18n="astroFanHelio">Heliocentric (مستقيمة)</option>
+          <option value="geo" data-shell-i18n="astroFanGeo">Geocentric · منحنية</option>
+          <option value="helio" data-shell-i18n="astroFanHelio">Heliocentric · مستقيمة</option>
         </select></label>
         <label class="setlab"><span data-i18n="slFanScale">وحدة السعر (سعر كل درجة فلكية °)</span><select id="fanScale">
           <option value="auto" data-shell-i18n="astroFanAuto">تلقائي حسب السعر</option>
@@ -548,18 +548,18 @@
   <p class="sigfoot" data-i18n="sigDisclaimer">⚠️ علامات الشراء/البيع على الشارت إشارات تعليمية ناتجة عن التقاء الأدوات (SMC + دايفرجنس RSI + المستويات الكوكبية) لدراسة الأساليب تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.</p>
 </footer>
 
-<script src="lightweight-charts.js?v=26"></script>
-<script src="astro.js?v=26"></script>
-<script src="drawtools.js?v=26"></script>
-<script src="chart.js?v=26"></script>
-<script src="liquidity.js?v=26"></script>
-<script src="app.js?v=26"></script>
+<script src="lightweight-charts.js?v=27"></script>
+<script src="astro.js?v=27"></script>
+<script src="drawtools.js?v=27"></script>
+<script src="chart.js?v=27"></script>
+<script src="liquidity.js?v=27"></script>
+<script src="app.js?v=27"></script>
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').then(reg => { try { reg.update(); } catch (e) {} }).catch(()=>{});
   // When a NEW service worker takes control (new version deployed), reload
   // once so the phone never keeps running the old design/code.
-  const APP_VERSION = '26'; // keep in sync with ?v= assets + sw.js VERSION
+  const APP_VERSION = '27'; // keep in sync with ?v= assets + sw.js VERSION
   let swReloaded = false;
   try { swReloaded = sessionStorage.getItem('gannSwReload') === APP_VERSION; } catch (e) {}
   navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -598,7 +598,7 @@ const SHELL_EN = {
   indQuickHint:'Full settings under the ƒx button above the chart',
   toolsNote:'Switch a tool on and its settings appear right under it. The chart opens clean — add only what you need.',
   gplNote:'GPL = price support/resistance lines derived from a planet’s zodiac position: one astro degree = one price unit. Price touching a line is a possible reversal zone to study.',
-  gplGeo:'Geocentric — Earth-centred', gplHelio:'Heliocentric — Sun-centred',
+  gplGeo:'Geocentric · Earth', gplHelio:'Heliocentric · Sun',
   gplCycle1:'One cycle', gplCycle2:'Two cycles', gplCycle3:'3 cycles',
   gplSolid:'Solid', gplDashed:'Dashed',
   gplMirror:'Mirror — reversed falling lines',
@@ -613,7 +613,7 @@ const SHELL_EN = {
   gsqCircle:'Circumscribed circle', gsqCross:'Cross (price×time midpoint)', gsqRepeatNone:'No repeat',
   fanAuto:'Auto = ATR14', fanCustom:'Custom…', fanUnitPh:'Price unit per bar',
   fanNote:'Slope lines from the high/low at 1×8 … 1×1 (the 45° balance line) … 8×1: above 1×1 is strength, below is weakness.',
-  astroFanGeo:'Geocentric (curves in retrograde)', astroFanHelio:'Heliocentric (straight)',
+  astroFanGeo:'Geocentric · curves', astroFanHelio:'Heliocentric · straight',
   astroFanAuto:'Auto by price',
   astroFanNote:'A fan built on the planet’s real motion from the high/low — it curves when the planet retrogrades; not ordinary trendlines.',
   ptsHits:'Hits — planet reaches the same degree', ptsMoves:'Movements — planet travel = price in degrees',

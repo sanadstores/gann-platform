@@ -897,14 +897,18 @@
         dot(a);
         dot({ x: b.x, y: yT });
         dot({ x: c ? c.x : zx2, y: yS });
-        text(zx1 + 14, (yE + yT) / 2,
+        /* v27: opaque backing plates (bg arg) — v26 labels sat
+           directly on candles with no plate, digits unreadable
+           over wicks/bodies. Plate = solid #131722 (paint adds
+           padding + border), labels offset 16px from box edge. */
+        text(zx1 + 16, (yE + yT) / 2,
           'Target ' + fmtP(targetP) + ' (' + (pctOf(targetP) >= 0 ? '+' : '') + trimNum(pctOf(targetP)) +
-          '%) P&L ' + trimNum(pnl), GREEN, 11, 'left');
-        text(zx1 + 14, yE - 10, 'Entry ' + fmtP(entry) + ' · Qty ' + trimNum(qty, 4), color, 11, 'left');
-        text(zx1 + 14, (yE + yS) / 2,
+          '%) P&L ' + trimNum(pnl), GREEN, 11, 'left', '#131722');
+        text(zx1 + 16, yE - 11, 'Entry ' + fmtP(entry) + ' · Qty ' + trimNum(qty, 4), color, 11, 'left', '#131722');
+        text(zx1 + 16, (yE + yS) / 2,
           'Stop ' + fmtP(stopP) + ' (' + (pctOf(stopP) >= 0 ? '+' : '') + trimNum(pctOf(stopP)) +
-          '%) Risk ' + trimNum(riskAmt), RED, 11, 'left');
-        text(zx2 + 6, yE, 'R:R ' + trimNum(rr), GOLD, 12, 'left', 'rgba(19,23,34,.85)');
+          '%) Risk ' + trimNum(riskAmt), RED, 11, 'left', '#131722');
+        text(zx2 + 8, yE, 'R:R ' + trimNum(rr), GOLD, 12, 'left', '#131722');
         /* Handles sit on the EFFECTIVE target/stop edges (mirrored
            when the stored anchor was on the wrong side), never
            detached from the box they resize. */
@@ -1213,7 +1217,9 @@
           var w = ctx.measureText ? ctx.measureText(p.str).width : p.str.length * size * 0.6;
           var x0 = p.align === 'center' ? p.x - w / 2 : (p.align === 'right' ? p.x - w : p.x);
           ctx.fillStyle = p.bg;
-          ctx.fillRect(x0 - 4, p.y - size / 2 - 3, w + 8, size + 6);
+          ctx.fillRect(x0 - 5, p.y - size / 2 - 4, w + 10, size + 8);
+          ctx.strokeStyle = 'rgba(201,162,75,.45)'; ctx.lineWidth = 1;
+          ctx.strokeRect(x0 - 5, p.y - size / 2 - 4, w + 10, size + 8);
         }
         ctx.fillStyle = p.color;
         ctx.fillText(p.str, p.x, p.y);

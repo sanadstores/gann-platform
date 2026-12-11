@@ -584,7 +584,7 @@
       return r && isFinite(r.x) && isFinite(r.y) && r.w > 0 && r.h > 0;
     });
     if (avoid.length && sorted.length) {
-      var PAD = 2;
+      var PAD = 6; /* v27: clear the full opaque label plate */
       var pillHits = function (lx, ly, tw, r) {
         return lx - 3 < r.x + r.w + PAD && lx + tw + 3 > r.x - PAD &&
                ly - 10 < r.y + r.h + PAD && ly + 4 > r.y - PAD;
