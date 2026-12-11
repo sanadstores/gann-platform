@@ -152,6 +152,7 @@ var BODIES = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'U
 function geoLongitude(body, date) {
   const d = dayNumber(date);
   if (body === 'Sun') return sunPos(d).lon;
+  if (body === 'Earth') return rev(sunPos(d).lon + 180); // heliocentric Earth / geo opposition point
   if (body === 'Moon') return moonPos(d).lon;
   if (body === 'Node') return rev(elements('Moon', d)[0]);
   const p = solvePosition(body, d);
@@ -163,7 +164,7 @@ function geoLongitude(body, date) {
 
 function helioLongitude(body, date) {
   const d = dayNumber(date);
-  if (body === 'Sun') return rev(sunPos(d).lon + 180); // Earth heliocentric
+  if (body === 'Sun' || body === 'Earth') return rev(sunPos(d).lon + 180); // Earth heliocentric
   if (body === 'Moon' || body === 'Node') return geoLongitude(body, date);
   return solvePosition(body, d).lon;
 }
@@ -171,6 +172,7 @@ function geoLonLat(body, date) {
   const d = dayNumber(date);
   if (body === 'Moon') { const m = moonPos(d); return { lon: m.lon, lat: m.lat }; }
   if (body === 'Sun') return { lon: sunPos(d).lon, lat: 0 };
+  if (body === 'Earth') return { lon: rev(sunPos(d).lon + 180), lat: 0 };
   if (body === 'Node') return { lon: rev(elements('Moon', d)[0]), lat: 0 };
   const p = solvePosition(body, d);
   const s = sunPos(d);
@@ -178,7 +180,7 @@ function geoLonLat(body, date) {
   return { lon: rev(atan2d(yg, xg)), lat: atan2d(zg, Math.hypot(xg, yg)) };
 }
 function isRetrograde(body, date) {
-  if (body === 'Sun' || body === 'Moon' || body === 'Node') return false;
+  if (body === 'Sun' || body === 'Earth' || body === 'Moon' || body === 'Node') return false;
   const l1 = geoLongitude(body, date);
   const l2 = geoLongitude(body, new Date(date.getTime() + 86400000));
   let diff = l2 - l1; if (diff > 180) diff -= 360; if (diff < -180) diff += 360;
@@ -215,6 +217,7 @@ function declination(body, date) {
    Pluto is flagged approx: Fourier fit, not a full ephemeris. */
 var ACCURACY = {
   Sun:     { maxDeg: 0.03, approx: false },
+  Earth:   { maxDeg: 0.03, approx: false }, // = Sun+180 exactly
   Moon:    { maxDeg: 0.07, approx: false },
   Mercury: { maxDeg: 0.04, approx: false },
   Venus:   { maxDeg: 0.04, approx: false },

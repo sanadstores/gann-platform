@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https: wss:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>منصة جان المجانية — Free Gann Platform</title>
 <meta name="description" content="منصة تحليل فلكي وزمني بأدوات وليام جان — مجانية بالكامل ولأغراض تعليمية / Free Gann astro-timing platform, educational only">
@@ -20,7 +21,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=37">
+<link rel="stylesheet" href="style.css?v=38">
 </head>
 <body>
 <a class="skiplink" href="#tvwrap" data-shell-i18n="skipChart">تخطَّ إلى الشارت</a>
@@ -28,7 +29,7 @@
   <div class="brand">
     <img src="icon-192.png" alt="" class="logo">
     <div>
-      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v37</span></h1>
+      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v38</span></h1>
       <p class="tag" data-i18n="appTag">أدوات جان الفلكية والزمنية — تعليمي فقط</p>
     </div>
   </div>
@@ -118,6 +119,13 @@
       <div class="sub toolsettings">
         <div class="muted toolnote" data-shell-i18n="gplNote">GPL = خطوط دعم/مقاومة سعرية مشتقة من موقع الكوكب في دائرة البروج: كل درجة فلكية واحدة = وحدة سعر. لمس السعر للخط منطقة انعكاس محتملة للدراسة.</div>
         <label class="setlab"><span data-i18n="slGplPlanet">الكوكب صاحب الخطوط</span><select id="gplPlanet"></select></label>
+        <label class="setlab"><span data-shell-i18n="planetPos">موقع الكوكب داخل الشمعة</span><select id="planetPosSel">
+          <option value="open" data-shell-i18n="planetPosOpen" selected>الافتتاح (الافتراضي)</option>
+          <option value="middle" data-shell-i18n="planetPosMid">المنتصف</option>
+          <option value="close" data-shell-i18n="planetPosClose">الإغلاق</option></select></label>
+        <div class="setgroup"><span class="settitle" data-shell-i18n="gplExtraTitle">كواكب إضافية — اختر أكثر من كوكب معًا (تُرسم خطوطها كلها)</span>
+          <div class="planetbtns"><button type="button" id="gplAllBtn" class="btn mini" data-shell-i18n="selectAllPlanets">الكل</button><button type="button" id="gplNoneBtn" class="btn mini" data-shell-i18n="selectNonePlanets">لا شيء</button></div>
+          <div id="gplPlanets" class="planetgrid"></div></div>
         <label class="setlab"><span data-i18n="slGplScale">وحدة السعر (سعر كل درجة فلكية °)</span><select id="gplScale">
           <option value="auto" data-i18n="scaleAuto">تلقائي حسب سعر السوق</option>
           <option value="0.001">0.001</option><option value="0.01">0.01</option>
@@ -149,7 +157,6 @@
         <label><span data-i18n="scaleLabel">المقياس (سعر لكل 360°)</span> <input type="number" id="p2dScale" step="any" value="360"></label>
         <button class="btn gold" id="p2dBtn" data-i18n="convertBtn">حوّل</button>
         <div id="p2dOut"></div></details>
-      <div class="setgroup"><span class="settitle" data-shell-i18n="gplExtraTitle">كواكب إضافية (تُرسم خطوطها أيضًا)</span><div id="gplPlanets" class="planetgrid"></div></div>
       </div>
       <label class="chk"><input type="checkbox" id="tSO9"> <span data-i18n="tSO9">مربع التسعة (مستويات)</span></label>
       <div class="sub toolsettings">
@@ -214,7 +221,7 @@
       <label class="chk"><input type="checkbox" id="tFan"> <span data-i18n="tFan">مروحة جان</span></label>
       <div class="sub toolsettings">
         <label class="setlab"><span data-i18n="slFanUnit">ميل خط التوازن 1×1 (سعر لكل شمعة)</span><select id="fanUnitSel">
-          <option value="auto" data-shell-i18n="fanAuto">تلقائي = ATR14</option><option value="custom" data-shell-i18n="fanCustom">مخصص…</option>
+          <option value="auto" data-shell-i18n="fanAuto">ATR-based 1×1 (تلقائي)</option><option value="custom" data-shell-i18n="fanCustom">مخصص…</option>
         </select></label>
         <input type="number" id="fanUnitVal" step="any" min="0" placeholder="وحدة السعر لكل شمعة" data-shell-placeholder="fanUnitPh" aria-label="وحدة مروحة جان المخصصة لكل شمعة · Custom Gann fan unit per bar" hidden>
         <details class="calcbox"><summary data-i18n="c3Title">حاسبة مروحة جان (الميل والزوايا)</summary>
@@ -227,6 +234,9 @@
       <label class="chk"><input type="checkbox" id="tAstroFan"> <span data-i18n="tAstroFan">المروحة الكوكبية Planetary Fan</span></label>
       <div class="sub toolsettings">
         <label class="setlab"><span data-i18n="slFanPlanet">الكوكب</span><select id="fanPlanet"></select></label>
+        <div class="setgroup"><span class="settitle" data-shell-i18n="fanExtraTitle">كواكب إضافية — اختر أكثر من كوكب معًا</span>
+          <div class="planetbtns"><button type="button" id="fanAllBtn" class="btn mini" data-shell-i18n="selectAllPlanets">الكل</button><button type="button" id="fanNoneBtn" class="btn mini" data-shell-i18n="selectNonePlanets">لا شيء</button></div>
+          <div id="fanPlanets" class="planetgrid"></div></div>
         <label class="setlab"><span data-i18n="slFanSystem">النظام</span><select id="fanSystem">
           <option value="geo" data-shell-i18n="astroFanGeo">Geocentric · منحنية</option>
           <option value="helio" data-shell-i18n="astroFanHelio">Heliocentric · مستقيمة</option>
@@ -386,6 +396,7 @@
           <button type="button" data-sanad-act="del" title="حذف مؤشر سند · Remove Sanad Pro" aria-label="حذف مؤشر سند · Remove Sanad Pro"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
         </div>
         <div id="chartSource" class="chartsource" dir="ltr"></div>
+        <button type="button" id="unitChangeBtn" class="btn mini" hidden data-shell-i18n="unitChange">تغيير وحدة السعر؟</button>
         <button id="fsBigBtn" class="fsbig" title="ملء الشاشة · Fullscreen" aria-label="ملء الشاشة · Fullscreen chart">⛶</button>
         <div id="immersiveBar" class="immersivebar" hidden>
           <button id="immExit" class="immbtn immexit" title="خروج من ملء الشاشة · Exit fullscreen" aria-label="خروج من ملء الشاشة · Exit fullscreen">✕<span class="btnlabel" data-shell-i18n="lblExit">خروج</span></button>
@@ -474,6 +485,7 @@
     </div>
     <button id="scanBtn" class="btn gold" data-i18n="scanBtn">ابدأ الفحص</button>
     <p class="muted" data-i18n="scanClickHint">اضغط أي نتيجة لفتح السوق والإطار على الشارت.</p>
+    <p class="muted" data-shell-i18n="scanWarn">⚠ الأسواق المُعلَّمة (عقد دائم DEX / ذهب مُرمّز) مش مراجع سبوت — السعر من عقد Hyperliquid الدائم أو توكن ذهب، مش من السوق الفعلي.</p>
     <div id="scanOut" class="tbl"><p class="muted" data-i18n="scanIdle">اضغط «ابدأ الفحص» — الفحص لا يعمل تلقائيًا عند فتح اللوحة.</p></div>
   </div>
 </section>
@@ -518,7 +530,7 @@
     <h4 data-shell-i18n="help1t">📈 السوق والإطار الزمني</h4>
     <p data-shell-i18n="help1b">اختر السوق من الأعلى (أو ابحث عنه)، والإطار الزمني من الشريط أسفل الشارت (30s حتى 1M، ومنه 2H و12H). الشارت يفتح نظيفًا دائمًا — لا أدوات مرسومة حتى تضيفها أنت.</p>
     <h4 data-shell-i18n="help2t">🧰 إضافة الأدوات والمؤشرات</h4>
-    <p data-shell-i18n="help2b">أدوات جان والفلكي (14 أداة) من لوحة «أدوات جان» بجانب الشارت — فعّل الأداة فتظهر إعداداتها تحتها، وتثبت في مكانها. المؤشرات الفنية من زر ƒx فوق الشارت. أدوات الرسم (خط اتجاه، فيبوناتشي…) من الشريط يسار الشارت، وزر ⋯ يعرضها كلها. التراجع ↩️ يزيل آخر رسم.</p>
+    <p data-shell-i18n="help2b">أدوات جان والفلكي (14 أداة) من لوحة «أدوات جان» بجانب الشارت — فعّل الأداة فتظهر إعداداتها تحتها، وتثبت في مكانها. المؤشرات الفنية من زر ƒx فوق الشارت. أدوات الرسم (خط اتجاه، فيبوناتشي…) من الشريط يسار الشارت، وزر ⋯ يعرضها كلها. التراجع ↩️ يزيل آخر رسم. موقع الكوكب يُحسب افتراضيًا عند افتتاح الشمعة، ويمكن تغييره (افتتاح/منتصف/إغلاق) من إعدادات GPL — مهم للقمر على الإطار اليومي.</p>
     <h4 data-shell-i18n="help3t">⚡ قراءة الأداة الموحّدة</h4>
     <p data-shell-i18n="help3b">اختر الإطار الزمني الذي تريده أولًا، ثم اضغط «قراءة الأداة الموحّدة» فتقرأ الأداة السوق على إطارك أنت وتعرض القراءة مع أسبابها. إن قالت «انتظر» فهذه قراءة مقصودة: لا توجد فرصة بنسبة ربح/خسارة 2:1 على هذا الإطار الآن — جرّب إطارًا آخر. تعليمي فقط، ليس توصية.</p>
     <h4 data-shell-i18n="help4t">⛶ ملء الشاشة</h4>
@@ -548,18 +560,18 @@
   <p class="sigfoot" data-i18n="sigDisclaimer">⚠️ علامات الشراء/البيع على الشارت إشارات تعليمية ناتجة عن التقاء الأدوات (SMC + دايفرجنس RSI + المستويات الكوكبية) لدراسة الأساليب تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.</p>
 </footer>
 
-<script src="lightweight-charts.js?v=37"></script>
-<script src="astro.js?v=37"></script>
-<script src="drawtools.js?v=37"></script>
-<script src="chart.js?v=37"></script>
-<script src="liquidity.js?v=37"></script>
-<script src="app.js?v=37"></script>
+<script src="lightweight-charts.js?v=38"></script>
+<script src="astro.js?v=38"></script>
+<script src="drawtools.js?v=38"></script>
+<script src="chart.js?v=38"></script>
+<script src="liquidity.js?v=38"></script>
+<script src="app.js?v=38"></script>
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').then(reg => { try { reg.update(); } catch (e) {} }).catch(()=>{});
   // When a NEW service worker takes control (new version deployed), reload
   // once so the phone never keeps running the old design/code.
-  const APP_VERSION = '37'; // keep in sync with ?v= assets + sw.js VERSION
+  const APP_VERSION = '38'; // keep in sync with ?v= assets + sw.js VERSION
   let swReloaded = false;
   try { swReloaded = sessionStorage.getItem('gannSwReload') === APP_VERSION; } catch (e) {}
   navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -582,7 +594,7 @@ const SHELL_EN = {
   help1t:'📈 Market & timeframe',
   help1b:'Pick a market at the top (or search for one) and a timeframe from the bar under the chart (30s–1M, including 2H and 12H). The chart always opens clean — nothing is drawn until you add it.',
   help2t:'🧰 Adding tools & indicators',
-  help2b:'Gann & astro tools (14) live in the “Gann tools” panel beside the chart — switch one on and its settings appear under it; it stays where you put it. Technical indicators are under the ƒx button above the chart. Drawing tools (trendline, Fibonacci…) are on the rail left of the chart; ⋯ shows them all. Undo ↩️ removes the last drawing.',
+  help2b:'Gann & astro tools (14) live in the “Gann tools” panel beside the chart — switch one on and its settings appear under it; it stays where you put it. Technical indicators are under the ƒx button above the chart. Drawing tools (trendline, Fibonacci…) are on the rail left of the chart; ⋯ shows them all. Undo ↩️ removes the last drawing. Planet positions are taken at the candle OPEN by default; change to middle/close in GPL settings — it matters for the Moon on daily bars.',
   help3t:'⚡ Unified tool reading',
   help3b:'Choose your timeframe first, then press “Unified tool reading” — the tool reads the market on YOUR timeframe and shows its reading with the reasons. “Wait” is a deliberate reading: no 2:1 reward-to-risk setup exists on this timeframe right now — try another. Educational only, not a recommendation.',
   help4t:'⛶ Fullscreen',
@@ -604,14 +616,14 @@ const SHELL_EN = {
   gplMirror:'Mirror — reversed falling lines',
   gplAspectsTitle:'Aspect harmonics (planet vs fixed degrees)',
   asp0:'Conjunction 0°', asp90:'Square 90°', asp120:'Trine 120°', asp60:'Sextile 60°', asp180:'Opposition 180°',
-  gplExtraTitle:'Extra planets (their lines are drawn too)',
+  unitChange:'Change Price Unit?', planetPos:'Planet position in bar', planetPosOpen:'Open (default)', planetPosMid:'Middle', planetPosClose:'Close', scanWarn:'⚠ Marked markets (perp DEX / tokenised gold) are not spot references — the price comes from a Hyperliquid perpetual contract or a gold token, not the underlying spot market.', gplExtraTitle:'Extra planets — select several at once (all their lines are drawn)', fanExtraTitle:'Extra planets — select several at once', selectAllPlanets:'All', selectNonePlanets:'None',
   so9Auto:'Auto by price', so9CustomOpt:'Custom…',
   so9AnglesCard:'Cardinal 0/90/180/270/360 (strongest)', so9AnglesAll:'Every 45°', so9AnglesExt:'Extended to 720°',
   so9Note:'Support/resistance from the last major high/low at Square-of-Nine angles — a cycle within a cycle.',
   so9UnitPh:'Custom unit — e.g. 0.25',
   gsqNote:'A square balancing price with time: its width in bars equals its height in price. The 50%×50% centre is the strongest zone.',
   gsqCircle:'Circumscribed circle', gsqCross:'Cross (price×time midpoint)', gsqRepeatNone:'No repeat',
-  fanAuto:'Auto = ATR14', fanCustom:'Custom…', fanUnitPh:'Price unit per bar',
+  fanAuto:'ATR-based 1×1 (auto)', fanCustom:'Custom…', fanUnitPh:'Price unit per bar',
   fanNote:'Slope lines from the high/low at 1×8 … 1×1 (the 45° balance line) … 8×1: above 1×1 is strength, below is weakness.',
   astroFanGeo:'Geocentric · curves', astroFanHelio:'Heliocentric · straight',
   astroFanAuto:'Auto by price',

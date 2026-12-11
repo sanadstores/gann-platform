@@ -79,7 +79,7 @@ const I18N = {
     buySig: 'شراء', sellSig: 'بيع', cfGann: 'مدرسة جان', cfElliott: 'موجات إليوت', cfClassic: 'المؤشرات الكلاسيكية', cfGannCentreOk: 'السعر تجاوز مركز المربع 50%×50%', cfGannCentreNo: 'السعر لم يتجاوز مركز المربع بعد', cfElliottUp: 'قمم وقيعان صاعدة', cfElliottDown: 'قمم وقيعان هابطة', cfElliottCorr: 'موجة تصحيحية', cfVol: 'حجم', cfDecision: 'قراءة الأداة الموحّدة — دمج المدارس', cfWait: 'انتظار', cfStrength: 'القوة', cfBacktest: 'إحصاءات تاريخية على الشموع المحمّلة', cfBtTrades: 'صفقة', cfBtWin: 'ناجحة', cfBtLoss: 'فاشلة', cfBtRate: 'نسبة النجاح', cfParams: 'إعدادات قراءة الأداة', cfTimeStop: 'خروج زمني', score: 'الدرجة', components: 'المكونات',
     type: 'النوع', strength: 'القوة', strong: 'قوية', medium: 'متوسطة', weak: 'ضعيفة',
     copied: 'تم النسخ ✓', scanning: 'جارٍ الفحص…',
-    planets: { Sun: 'الشمس', Moon: 'القمر', Mercury: 'عطارد', Venus: 'الزهرة', Mars: 'المريخ', Jupiter: 'المشتري', Saturn: 'زحل', Uranus: 'أورانوس', Neptune: 'نبتون', Pluto: 'بلوتو', Node: 'العقدة الشمالية' },
+    planets: { Sun: 'الشمس', Moon: 'القمر', Mercury: 'عطارد', Venus: 'الزهرة', Mars: 'المريخ', Jupiter: 'المشتري', Saturn: 'زحل', Uranus: 'أورانوس', Neptune: 'نبتون', Pluto: 'بلوتو', Node: 'العقدة الشمالية', Earth: 'الأرض' },
     signs: ['الحمل', 'الثور', 'الجوزاء', 'السرطان', 'الأسد', 'العذراء', 'الميزان', 'العقرب', 'القوس', 'الجدي', 'الدلو', 'الحوت'],
     aspects: { conjunction: 'اقتران', sextile: 'تسديس', square: 'تربيع', trine: 'تثليث', opposition: 'مقابلة' },
     moonPhases: { new: 'محاق 🌑', crescent: 'هلال متزايد 🌒', firstq: 'تربيع أول 🌓', gibbous: 'أحدب متزايد 🌔', full: 'بدر 🌕', dissem: 'أحدب متناقص 🌖', lastq: 'تربيع أخير 🌗', balsamic: 'هلال متناقص 🌘' },
@@ -96,7 +96,7 @@ const I18N = {
     macdDiv: 'دايفرجنس MACD', rsiDiv: 'دايفرجنس RSI', astroSR: 'أقرب دعم/مقاومة فلكية',
     nearestAbove: 'أقرب خط فوق', nearestBelow: 'أقرب خط تحت', gplClass: 'تصنيف الخط عند الدايفرجنس',
     scanTf: 'الإطار', scanDivType: 'نوع الدايفرجنس', scanMaxDist: 'أقصى بعد عن خط GPL %', scanLookback: 'نافذة الحداثة (شمعة)',
-    fanDynamic: 'ديناميكي (مدى/شموع)', fanAtr: 'ATR14', fanScaleLock: 'وحدة السعر', fanCustom: 'مخصص',
+    fanDynamic: 'ATR-based 1×1 (ديناميكي مدى/شموع)', fanAtr: 'ATR-based 1×1 (ATR14)', fanScaleLock: 'Price Unit (كلاسيكي 1×1)', fanCustom: 'مخصص',
     searchResults: 'نتائج البحث', watchLoading: 'جارٍ تحميل الأسعار الحقيقية…',
     autoBusy: 'جارٍ التحليل…', btBusy: 'الاختبار الراجع يُحسب…',
     valPending: 'لا تحقق خارج عينة لهذا الإطار بعد — الأرقام أدناه من الشارت الحالي فقط',
@@ -264,7 +264,7 @@ const I18N = {
     buySig: 'Buy', sellSig: 'Sell', cfGann: 'Gann school', cfElliott: 'Elliott waves', cfClassic: 'Classic indicators', cfGannCentreOk: 'Price beyond square centre 50%×50%', cfGannCentreNo: 'Price not beyond square centre yet', cfElliottUp: 'Higher highs & lows', cfElliottDown: 'Lower highs & lows', cfElliottCorr: 'Corrective wave', cfVol: 'Volume', cfDecision: 'Unified tool reading — merged schools', cfWait: 'Wait', cfStrength: 'Strength', cfBacktest: 'Historical stats on loaded candles', cfBtTrades: 'trades', cfBtWin: 'wins', cfBtLoss: 'losses', cfBtRate: 'win rate', cfParams: 'Tool-reading settings', cfTimeStop: 'time stop', score: 'Score', components: 'Components',
     type: 'Type', strength: 'Strength', strong: 'Strong', medium: 'Medium', weak: 'Weak',
     copied: 'Copied ✓', scanning: 'Scanning…',
-    planets: { Sun: 'Sun', Moon: 'Moon', Mercury: 'Mercury', Venus: 'Venus', Mars: 'Mars', Jupiter: 'Jupiter', Saturn: 'Saturn', Uranus: 'Uranus', Neptune: 'Neptune', Pluto: 'Pluto', Node: 'North Node' },
+    planets: { Sun: 'Sun', Moon: 'Moon', Mercury: 'Mercury', Venus: 'Venus', Mars: 'Mars', Jupiter: 'Jupiter', Saturn: 'Saturn', Uranus: 'Uranus', Neptune: 'Neptune', Pluto: 'Pluto', Node: 'North Node', Earth: 'Earth' },
     signs: ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'],
     aspects: { conjunction: 'Conjunction', sextile: 'Sextile', square: 'Square', trine: 'Trine', opposition: 'Opposition' },
     moonPhases: { new: 'New moon 🌑', crescent: 'Waxing crescent 🌒', firstq: 'First quarter 🌓', gibbous: 'Waxing gibbous 🌔', full: 'Full moon 🌕', dissem: 'Waning gibbous 🌖', lastq: 'Last quarter 🌗', balsamic: 'Waning crescent 🌘' },
@@ -281,7 +281,7 @@ const I18N = {
     macdDiv: 'MACD divergence', rsiDiv: 'RSI divergence', astroSR: 'Nearest astro support/resistance',
     nearestAbove: 'Nearest line above', nearestBelow: 'Nearest line below', gplClass: 'GPL line class at divergence',
     scanTf: 'Timeframe', scanDivType: 'Divergence type', scanMaxDist: 'Max distance to GPL line %', scanLookback: 'Recency window (bars)',
-    fanDynamic: 'Dynamic (range/bars)', fanAtr: 'ATR14', fanScaleLock: 'Price unit', fanCustom: 'Custom',
+    fanDynamic: 'ATR-based 1×1 (dynamic range/bars)', fanAtr: 'ATR-based 1×1 (ATR14)', fanScaleLock: 'Price Unit (classical 1×1)', fanCustom: 'Custom',
     searchResults: 'Search results', watchLoading: 'Loading real prices…',
     autoBusy: 'Analyzing…', btBusy: 'Backtest computing…',
     valPending: 'No out-of-sample validation for this timeframe yet — figures below are from this chart only',
@@ -382,12 +382,40 @@ const I18N = {
   }
 };
 /* Guarded storage: one corrupted key must never kill the app (audit 35). */
+/* v38 (§6.3/6.6): debug-flagged warning instead of silent catches;
+   enable with localStorage gannDebug=1 or ?debug=1. esc() for any
+   non-constant value interpolated into innerHTML. */
+const GANN_DEBUG = (() => { try {
+  return localStorage.getItem('gannDebug') === '1' ||
+    /[?&]debug=1/.test(location.search);
+} catch (e) { return false; } })();
+function dbgWarn(ctx, e) {
+  if (GANN_DEBUG && window.console && console.warn)
+    console.warn('[gann]', ctx || '', e || '');
+}
+function escHtml(x) {
+  return String(x == null ? '' : x).replace(/[<>&"']/g,
+    c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
+}
 function safeJSON(key, fallback) {
   try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
-  catch (e) { return fallback; }
+  catch (e) { dbgWarn('storage read ' + key, e); return fallback; }
 }
-function safeSet(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
-function safeGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+let _storageWarned = false;
+function safeSet(key, val) {
+  try { localStorage.setItem(key, val); }
+  catch (e) {
+    dbgWarn('storage write ' + key, e);
+    if (!_storageWarned) { /* status, once — never silent (§6.3) */
+      _storageWarned = true;
+      const el = document.getElementById('chartSource');
+      if (el) el.title = LANG === 'ar'
+        ? '⚠ تعذّر الحفظ في المتصفح (مساحة ممتلئة؟) — الإعدادات قد لا تُحفظ'
+        : '⚠ Browser storage failed (full?) — settings may not persist';
+    }
+  }
+}
+function safeGet(key) { try { return localStorage.getItem(key); } catch (e) { dbgWarn('storage get ' + key, e); return null; } }
 let LANG = safeGet('gannLang') || 'ar'; if (LANG !== 'ar' && LANG !== 'en') LANG = 'ar';
 function t(k) { return (I18N[LANG] && I18N[LANG][k]) || I18N.ar[k] || k; }
 /* v21: drawing prompt/toast strings originate in chart.js (Arabic-first).
@@ -482,8 +510,8 @@ function setLang(lang) {
     if (typeof renderCalendar === 'function' && CAL.events.length) renderCalendar();
     if (typeof renderScanner === 'function' && SCAN.rows.length) renderScanner();
   } catch (e) { /* TDZ at boot */ }
-  try { if (typeof syncThemeBtn === 'function') syncThemeBtn(); } catch (e) {}
-  try { localizeDrawPrompt(); } catch (e) {}
+  try { if (typeof syncThemeBtn === 'function') syncThemeBtn(); } catch (e) { dbgWarn('caught', e); }
+  try { localizeDrawPrompt(); } catch (e) { dbgWarn('caught', e); }
   try {
     if (typeof syncPresetLabels === 'function') syncPresetLabels();
     const pf = $('calPlanetFilter');
@@ -515,6 +543,9 @@ const STATE = {
   gsqPivotIdx: null, weekly: [], barWeek: [],
 };
 const PLANET_LIST = [...BODIES, 'Node'];
+/* v38: astro-line planets incl. Earth (lon = Sun+180, heliocentric
+   Earth / geocentric opposition point) — multi-selectable. */
+const ASTRO_LINE_PLANETS = ['Sun', 'Earth', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto', 'Node'];
 /* v17 Lane C state: replay, favorites, theme, scanner/calendar caches. */
 const REPLAY = { on: false, playing: false, index: 0, all: null, timer: null, speed: 1000 };
 const FAVS = (() => { const a = safeJSON('gannFavs', []); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; })();
@@ -563,21 +594,33 @@ function fillPlanetSelects() {
     const sel = $(id); if (!sel) continue;
     const cur = sel.value;
     // Moon races 13°/day — meaningless as a GPL/fan line; exclude it there.
-    const list = (id === 'gplPlanet' || id === 'fanPlanet') ? PLANET_LIST.filter(b => b !== 'Moon') : PLANET_LIST;
+    const list = (id === 'gplPlanet' || id === 'fanPlanet') ? ASTRO_LINE_PLANETS : PLANET_LIST;
     sel.innerHTML = list.map(b => `<option value="${b}">${planetName(b)}</option>`).join('');
     sel.value = (cur && list.includes(cur)) ? cur : defaults[id];
   }
-  const gp = $('gplPlanets');
-  if (gp && gp.children.length) {
-    gp.querySelectorAll('.gplPlanetChk').forEach(c => {
-      const lab = c.closest('label');
-      if (lab) { lab.childNodes.forEach(n => { if (n.nodeType === 3) n.textContent = ' ' + planetName(c.value); }); }
-    });
+  // v38: multi-planet grids for GPL lines AND Planetary Fan lines
+  // (2, 3, 4 … all simultaneously; primary select + checked extras).
+  for (const [gid, cls] of [['gplPlanets', 'gplPlanetChk'], ['fanPlanets', 'fanPlanetChk']]) {
+    const gp = $(gid); if (!gp) continue;
+    if (gp.children.length) {
+      gp.querySelectorAll('.' + cls).forEach(c => {
+        const lab = c.closest('label');
+        if (lab) { lab.childNodes.forEach(n => { if (n.nodeType === 3) n.textContent = ' ' + planetName(c.value); }); }
+      });
+    } else {
+      gp.innerHTML = ASTRO_LINE_PLANETS.map(b =>
+        '<label class="chk mini"><input type="checkbox" class="' + cls + '" value="' + b + '"> ' + planetName(b) + '</label>').join('');
+      gp.querySelectorAll('.' + cls).forEach(c => c.addEventListener('change', () => { savePrefs(); if (STATE.candles.length) drawChart(); }));
+    }
   }
-  if (gp && !gp.children.length) {
-    gp.innerHTML = PLANET_LIST.filter(b => b !== 'Moon').map(b =>
-      '<label class="chk mini"><input type="checkbox" class="gplPlanetChk" value="' + b + '"> ' + planetName(b) + '</label>').join('');
-    gp.querySelectorAll('.gplPlanetChk').forEach(c => c.addEventListener('change', () => { savePrefs(); if (STATE.candles.length) drawChart(); }));
+  for (const [bid, cls, on] of [['gplAllBtn', 'gplPlanetChk', true], ['gplNoneBtn', 'gplPlanetChk', false],
+                                ['fanAllBtn', 'fanPlanetChk', true], ['fanNoneBtn', 'fanPlanetChk', false]]) {
+    const btn = $(bid); if (!btn || btn.dataset.wired) continue;
+    btn.dataset.wired = '1';
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.' + cls).forEach(c => c.checked = on);
+      savePrefs(); if (STATE.candles.length) drawChart();
+    });
   }
   const fp = $('fanPlanet');
   // Reference default Venus ONLY on the very first fill; a saved/user choice
@@ -585,6 +628,7 @@ function fillPlanetSelects() {
   // never clobbered by a language switch (audit 7).
   if (fp && !fp.dataset.userSet && !fillPlanetSelects._done) fp.value = 'Venus';
   fillPlanetSelects._done = true;
+  if (typeof wireUnitChangeBtn === 'function') wireUnitChangeBtn();
 }
 /* Memoized planetary longitude: overlay/signals ask for the same
    (planet, bar-time) thousands of times while dragging/recomputing. */
@@ -612,14 +656,23 @@ function planetLon(planet, ms, system) {
   }
   return v;
 }
+/* v38 (§6.2): planet position within the bar — open (default,
+   historical behaviour), middle, or close. On 1D the Moon moves
+   ~13deg across the bar, so the choice matters and is explicit. */
+function planetPosOffsetMs(tf) {
+  const mode = ($('planetPosSel') || {}).value || 'open';
+  const ms = TF_MS[tf] || 86400000;
+  return mode === 'close' ? ms : mode === 'middle' ? ms / 2 : 0;
+}
+function planetBarTime(barT, tf) { return barT + planetPosOffsetMs(tf || STATE.tf); }
 function planetColor(p) {
   const light = { Sun:'#9a6a00', Moon:'#5b6474', Mercury:'#7b3fd4', Venus:'#0e7d4f',
     Mars:'#c62828', Jupiter:'#9a6a00', Saturn:'#7d611a', Uranus:'#1565c0',
-    Neptune:'#5e35b1', Pluto:'#546e7a', Node:'#9a6a00' };
+    Neptune:'#5e35b1', Pluto:'#546e7a', Node:'#9a6a00', Earth:'#1565c0' };
   return (typeof THEME !== 'undefined' && THEME === 'light' && light[p]) ||
     PLANET_COLORS[p] || '#f0c86e';
 }
-const PLANET_COLORS = { Sun:'#f0c86e', Moon:'#e8eaf2', Mercury:'#b07fe5', Venus:'#2fbf71', Mars:'#e5534b', Jupiter:'#f0c86e', Saturn:'#c9a24b', Uranus:'#4da3ff', Neptune:'#7c5cff', Pluto:'#9aa3b2', Node:'#ffd166' };
+const PLANET_COLORS = { Sun:'#f0c86e', Moon:'#e8eaf2', Mercury:'#b07fe5', Venus:'#2fbf71', Mars:'#e5534b', Jupiter:'#f0c86e', Saturn:'#c9a24b', Uranus:'#4da3ff', Neptune:'#7c5cff', Pluto:'#9aa3b2', Node:'#ffd166', Earth:'#3fa7ff' };
 /* ================= Live data pipeline =================
    REAL exchange data only. There is deliberately NO synthetic/demo data
    generator in this build: if a fetch fails, the chart area shows an
@@ -657,7 +710,7 @@ async function fetchWithTimeout(url, opts, ms) {
   let timer = null;
   const timedOut = new Promise((_, reject) => {
     timer = setTimeout(() => {
-      if (ctl) { try { ctl.abort(); } catch (e) {} }
+      if (ctl) { try { ctl.abort(); } catch (e) { dbgWarn('caught', e); } }
       reject(timeoutError(timeout));
     }, timeout);
   });
@@ -675,7 +728,7 @@ async function fetchJsonWithTimeout(url, opts, ms) {
   let timer = null;
   const timedOut = new Promise((_, reject) => {
     timer = setTimeout(() => {
-      if (ctl) { try { ctl.abort(); } catch (e) {} }
+      if (ctl) { try { ctl.abort(); } catch (e) { dbgWarn('caught', e); } }
       reject(timeoutError(timeout));
     }, timeout);
   });
@@ -782,7 +835,7 @@ function stopWS() {
   if (LIVE.ws) {
     const ws = LIVE.ws; LIVE.ws = null;
     ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
-    try { ws.close(); } catch (e) {}
+    try { ws.close(); } catch (e) { dbgWarn('caught', e); }
   }
 }
 function stopPolling() { if (LIVE.pollTimer) { clearInterval(LIVE.pollTimer); LIVE.pollTimer = null; } }
@@ -826,11 +879,41 @@ function setLiveBadge() {
 function updateSourceLabel() {
   const el = $('chartSource'); if (!el) return;
   if (!STATE.kind) { el.textContent = ''; return; }
-  let txt = STATE.symbol + ' • ' + (SOURCE_NAME[STATE.kind] || STATE.source || '');
+  let txt = STATE.symbol + ' • ' + sourceTypeLabel(STATE.kind, STATE.sourceSym || STATE.source || '');
+  if (instrumentType(STATE.kind, STATE.sourceSym || '').warn)
+    txt += LANG === 'ar' ? ' — مش مرجع سبوت' : ' — not a spot reference';
   if (STATE.tf === '1M' && STATE.kind !== 'binance') txt += ' • ' + t('monthlyAgg');
   if (STATE.tf === '2h' && STATE.kind !== 'binance') txt += ' • ' + t('agg2h');
   if (STATE.tf === '12h' && STATE.kind !== 'binance') txt += ' • ' + t('agg12h');
+  const lastC = STATE.candles.length ? STATE.candles[STATE.candles.length - 1].c : 0;
+  if (lastC > 0) txt += ' • Price Unit ' + persistedDisplayUnit(STATE.marketId, lastC) +
+    (STATE._unitOutOfBand ? (LANG === 'ar' ? ' ⚠ خارج النطاق المعتاد' : ' ⚠ out of usual band') : '');
   el.textContent = txt;
+  const ub = $('unitChangeBtn');
+  if (ub) ub.hidden = !STATE._unitOutOfBand;
+}
+/* Ask before changing a frozen unit (§6.1): explicit button, confirm
+   dialog, only then re-pick + store + redraw. */
+function wireUnitChangeBtn() {
+  const ub = $('unitChangeBtn'); if (!ub || ub.dataset.wired) return;
+  ub.dataset.wired = '1';
+  ub.addEventListener('click', () => {
+    const lastC = STATE.candles.length ? STATE.candles[STATE.candles.length - 1].c : 0;
+    if (!(lastC > 0)) return;
+    const key = STATE.marketId || 'btc';
+    const cur = persistedDisplayUnit(key, lastC);
+    const next = displayPriceUnit(lastC);
+    const msg = LANG === 'ar'
+      ? 'وحدة السعر الحالية ' + cur + ' — تغييرها إلى ' + next + '؟ خطوط GPL والمروحة ستتحرك.'
+      : 'Current Price Unit ' + cur + ' — change to ' + next + '? GPL/fan lines will move.';
+    if (!window.confirm(msg)) return;
+    const all = safeJSON('gannDisplayUnits', {});
+    const store = (all && typeof all === 'object' && !Array.isArray(all)) ? all : {};
+    store[key] = next; safeSet('gannDisplayUnits', JSON.stringify(store));
+    STATE._unitOutOfBand = null;
+    updateSourceLabel();
+    if (STATE.candles.length) drawChart();
+  });
 }
 function showChartError() { const el = $('chartError'); if (el) el.hidden = false; }
 function hideChartError() { const el = $('chartError'); if (el) el.hidden = true; }
@@ -1061,6 +1144,23 @@ function updateMarketOptions() {
     STATE.symbol = marketLabel(STATE.marketId, STATE.kind || MARKETS[STATE.marketId].sources[0][0], STATE.sourceSym);
 }
 const SOURCE_NAME = { binance: 'Binance', kraken: 'Kraken', hl: 'Hyperliquid' };
+/* v38 (review doc §3.6): provider + instrument TYPE for every market.
+   Hyperliquid xyz:* are perpetual-DEX contracts (not spot shares /
+   spot FX / spot gold); PAXG/XAUT are tokenised gold. warn=true for
+   perp-DEX and tokenised instruments. */
+function instrumentType(kind, sym) {
+  const sy = String(sym || '').toUpperCase();
+  const ar = LANG === 'ar';
+  if (kind === 'hl') return { type: ar ? 'عقد دائم DEX' : 'perp DEX', warn: true };
+  if (/PAXG|XAUT/.test(sy)) return { type: ar ? 'ذهب مُرمّز (توكن)' : 'tokenised gold', warn: true };
+  if (kind === 'kraken' && /ZEUR|ZGBP|ZUSDZJPY|EUR|GBP|JPY/.test(sy))
+    return { type: ar ? 'زوج فوركس على Kraken' : 'Kraken FX pair', warn: false };
+  return { type: ar ? 'سبوت' : 'spot', warn: false };
+}
+function sourceTypeLabel(kind, sym) {
+  const it = instrumentType(kind, sym);
+  return (SOURCE_NAME[kind] || kind || '') + ' · ' + it.type + (it.warn ? ' ⚠' : '');
+}
 /* Binance has native 2h/12h; Kraken/Hyperliquid aggregate them from
    1h/4h real bars (labelled in the source chip, like 1M monthly). */
 const TF_MS = { '30s': 30000, '1m': 60000, '3m': 180000, '5m': 300000, '15m': 900000, '30m': 1800000, '1h': 3600000, '2h': 7200000, '4h': 14400000, '12h': 43200000, '1d': 86400000, '1w': 604800000, '1M': 2592000000 };
@@ -1216,7 +1316,7 @@ function syncTfButtons() {
   const centreInBar = btn => {
     const bar = btn && btn.parentElement;
     if (!bar || !bar.clientWidth || bar.scrollWidth <= bar.clientWidth) return;
-    try { bar.scrollLeft = Math.max(0, btn.offsetLeft - (bar.clientWidth - btn.offsetWidth) / 2); } catch (e) {}
+    try { bar.scrollLeft = Math.max(0, btn.offsetLeft - (bar.clientWidth - btn.offsetWidth) / 2); } catch (e) { dbgWarn('caught', e); }
   };
   centreInBar(document.querySelector('#tfBar button.active'));
   centreInBar(document.querySelector('#immTf button.active'));
@@ -1324,7 +1424,7 @@ function openWS(sym, tf, seq) {
   catch (e) { startPolling(sym, tf, seq); return; }
   LIVE.ws = ws;
   ws.onopen = () => {
-    if (seq !== LIVE.seq) { try { ws.close(); } catch (e) {} return; }
+    if (seq !== LIVE.seq) { try { ws.close(); } catch (e) { dbgWarn('caught', e); } return; }
     LIVE.connected = true; LIVE.mode = 'ws'; LIVE.lastWsMsg = Date.now();
     LIVE.reconnectAttempts = 0;
     stopPolling();
@@ -1338,7 +1438,7 @@ function openWS(sym, tf, seq) {
       applyKline({ t: k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v });
     } catch (e) { /* malformed frame — ignore */ }
   };
-  ws.onerror = () => { try { ws.close(); } catch (e) {} };
+  ws.onerror = () => { try { ws.close(); } catch (e) { dbgWarn('caught', e); } };
   ws.onclose = () => {
     if (LIVE.ws === ws) LIVE.ws = null;
     if (seq !== LIVE.seq) return;
@@ -1709,7 +1809,15 @@ function persistedDisplayUnit(marketId, priceHint) {
   const sane = u => u > 0 && isFinite(u) && hint / u >= 2000 && hint / u <= 12500;
   const all = safeJSON('gannDisplayUnits', {});
   const store = (all && typeof all === 'object' && !Array.isArray(all)) ? all : {};
-  if (sane(store[key])) return store[key];
+  /* v38 (§6.1 HIGH): unit is FROZEN per market once stored — never
+     silently re-picked when price drifts out of the sane band (that
+     made GPL/Price-Time/fan lines jump with no notice). Out-of-band
+     only raises a visible "change unit?" prompt; the user decides. */
+  if (store[key] > 0 && isFinite(store[key])) {
+    if (key === (STATE.marketId || 'btc'))
+      STATE._unitOutOfBand = !sane(store[key]) ? store[key] : null;
+    return store[key];
+  }
   // migrate: keep a legacy unit only if it is already sane at this price
   const legacy = safeJSON('gannPriceUnits', {});
   const unit = (legacy && sane(legacy[key])) ? legacy[key] : displayPriceUnit(hint);
@@ -1823,6 +1931,64 @@ function so9Levels(pivot, unit, angles) {
     out.push({ ang, up: Math.pow(sq + f, 2) * u, down: sq > f ? Math.pow(sq - f, 2) * u : null });
   }
   return out;
+}
+
+/* ===== v38 pure fan / price-time / square math (review doc §3.1-2) =====
+   Extracted from the painters so tests call the REAL shipped code. */
+function fanPriceAt(anchor, dir, unit, ratio, bars) {
+  return anchor + dir * unit * ratio * bars;
+}
+function priceTimeDegree(price, ppd) {
+  return { deg: rev(price / ppd), bandUp: price + 360 * ppd, bandDown: price - 360 * ppd };
+}
+/* Accumulated longitude travel between two instants, sub-stepped at
+   <=1 day so fast bodies never alias: the Moon moves ~13.2deg/day,
+   ~395deg per 1M bar — a single unwrap per bar would fold that to
+   ~35deg and draw a wrong fan (review doc §2.2). lonFn injectable
+   for tests; defaults to the real ephemeris via planetLon. */
+function planetDeltaSubstepped(planet, fromMs, toMs, system, lonFn) {
+  const lon = lonFn || ((pl, ms) => planetLon(pl, ms, system));
+  if (!(toMs > fromMs)) return 0;
+  const DAY = 86400000;
+  const steps = Math.max(1, Math.ceil((toMs - fromMs) / DAY));
+  let acc = 0, prev = lon(planet, fromMs);
+  for (let k = 1; k <= steps; k++) {
+    const cur = lon(planet, fromMs + (toMs - fromMs) * k / steps);
+    let d = cur - prev; if (d > 180) d -= 360; if (d < -180) d += 360;
+    acc += d; prev = cur;
+  }
+  return acc;
+}
+/* Gann Square geometry (CHANNEL_METHODS §A/B): grid fractions, price
+   levels, 50%x50% centre. Star = main diagonals + forward/reverse
+   angles (corner -> opposite edge midpoints), in fraction coords. */
+function gannSquareGeometry(x0, p0, x1, p1, gridSel) {
+  let fr;
+  if (gridSel === 'fib') fr = [0.236, 0.382, 0.5, 0.618, 0.786];
+  else { const g = parseInt(gridSel) || 4; fr = []; for (let k = 1; k < g; k++) fr.push(k / g); }
+  const levels = [0, ...fr, 1].map(f => ({ f, price: p0 + (p1 - p0) * f, bars: (x1 - x0) * f }));
+  const star = [
+    [[0, 0], [1, 1]], [[0, 1], [1, 0]],               // main diagonals (X)
+    [[0, 0], [1, 0.5]], [[0, 1], [1, 0.5]],           // forward angles
+    [[1, 0], [0, 0.5]], [[1, 1], [0, 0.5]],           // reverse angles
+    [[0, 0], [0.5, 1]], [[1, 0], [0.5, 1]],
+    [[0, 1], [0.5, 0]], [[1, 1], [0.5, 0]],
+  ];
+  return { fractions: fr, levels, star,
+           centre: { x: (x0 + x1) / 2, price: (p0 + p1) / 2 },
+           widthBars: Math.abs(x1 - x0), height: Math.abs(p1 - p0) };
+}
+/* Range Square plan (CHANNEL_METHODS §A): the price range is projected
+   FORWARD IN TIME from the END of the wave (not drawn over the wave),
+   bars = range / factor, factor a power of ten (Gann divided by
+   10/100; BTC 60,600 range -> /100 = 606 bars). Band = lo..hi. */
+function rangeSquarePlan(loI, loP, hiI, hiP) {
+  const rangeP = Math.abs(hiP - loP);
+  const factor = Math.pow(10, Math.max(-6, Math.min(6, Math.ceil(Math.log10(rangeP / 620)))));
+  const bars = rangeP / factor;
+  const x0 = Math.max(loI, hiI);
+  return { x0, x1: x0 + bars, pLo: Math.min(loP, hiP), pHi: Math.max(loP, hiP),
+           rangeP, factor, bars, centrePrice: (loP + hiP) / 2, centreX: x0 + bars / 2 };
 }
 function so9UnitFor(pivot) {
   const sel = document.getElementById('so9Unit');
@@ -2199,7 +2365,7 @@ function paintOverlays(ctx, H) {
     for (const planet of planets) {
       const col = planetColor(planet);
       const lons = new Float64Array(Math.max(0, endVis - start));
-      for (let i = start; i < endVis; i++) lons[i - start] = planetLon(planet, timeAt(i), system);
+      for (let i = start; i < endVis; i++) lons[i - start] = planetLon(planet, planetBarTime(timeAt(i)), system);
       for (const fam of fams) {
         for (const cyc of cycles) {
           const main = cyc === 0 && fam.asp === 0 && !fam.mir;
@@ -2273,30 +2439,29 @@ function paintOverlays(ctx, H) {
       if (xMx >= plotX && xMn <= plotW && yMx >= 0 && yMn <= plotH) anySquareOnPlot = true;
       ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 1.6;
       ctx.strokeRect(xMn, yMn, xMx - xMn, yMx - yMn);
-      let fr;
-      if (gridSel === 'fib') fr = [0.236, 0.382, 0.5, 0.618, 0.786];
-      else { const g = parseInt(gridSel) || 4; fr = []; for (let k = 1; k < g; k++) fr.push(k / g); }
+      const geo = gannSquareGeometry(x0i, p0, x1i, p1, gridSel);
+      const fr = geo.fractions;
       ctx.strokeStyle = 'rgba(255,209,102,.35)'; ctx.lineWidth = 1;
       for (const f of fr) {
         const gx = xa + (xb - xa) * f, gy = ya + (yb - ya) * f;
         ctx.beginPath(); ctx.moveTo(gx, yMn); ctx.lineTo(gx, yMx); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(xMn, gy); ctx.lineTo(xMx, gy); ctx.stroke();
       }
-      // Star follows the grid: diagonals of every grid cell (audit 14)
-      const bounds = [0, ...fr, 1];
+      // Gann star: main diagonals + forward/reverse angles
+      // (corner -> opposite edge midpoints), fraction coords from
+      // gannSquareGeometry. (v38: replaces per-cell X mesh, which
+      // buried the star in a dense net and read as wrong geometry.)
       const seg = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
-      ctx.strokeStyle = 'rgba(255,120,160,.35)'; ctx.lineWidth = 1;
-      for (let a = 0; a < bounds.length - 1; a++) for (let b = 0; b < bounds.length - 1; b++) {
-        const gx0 = xa + (xb - xa) * bounds[a], gx1 = xa + (xb - xa) * bounds[a + 1];
-        const gy0 = ya + (yb - ya) * bounds[b], gy1 = ya + (yb - ya) * bounds[b + 1];
-        seg(gx0, gy0, gx1, gy1); seg(gx0, gy1, gx1, gy0);
-      }
-      ctx.strokeStyle = 'rgba(255,120,160,.8)'; ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(255,120,160,.55)'; ctx.lineWidth = 1;
+      for (const [[fx1, fy1], [fx2, fy2]] of geo.star.slice(2))
+        seg(xa + (xb - xa) * fx1, ya + (yb - ya) * fy1, xa + (xb - xa) * fx2, ya + (yb - ya) * fy2);
+      ctx.strokeStyle = 'rgba(255,120,160,.85)'; ctx.lineWidth = 1.2;
       seg(xa, ya, xb, yb); seg(xa, yb, xb, ya);
+      // Extend the diagonals INTO THE FUTURE from the right corners.
       const slope = (xb - xa) ? (yb - ya) / (xb - xa) : 0;
       ctx.strokeStyle = 'rgba(255,120,160,.85)'; ctx.setLineDash([6, 4]);
-      seg(xa, ya, plotW, ya + slope * (plotW - xa));
-      seg(xa, yb, plotW, yb - slope * (plotW - xa));
+      seg(xb, yb, plotW, yb + slope * (plotW - xb));
+      seg(xb, ya, plotW, ya - slope * (plotW - xb));
       ctx.setLineDash([]);
       const cxm = (xa + xb) / 2, cym = (ya + yb) / 2;
       if (!elC('gsqCross') || on('gsqCross')) {
@@ -2318,15 +2483,15 @@ function paintOverlays(ctx, H) {
       if (!A.range) captureAnchors('tGSq');
       if (A.range) {
         const loI = idxAtTime(cs, A.range.lo.t), hiI = idxAtTime(cs, A.range.hi.t);
-        const aI = Math.min(loI, hiI);
-        const aP = loI < hiI ? A.range.lo.price : A.range.hi.price;
-        const bP = loI < hiI ? A.range.hi.price : A.range.lo.price;
-        const rangeP = Math.abs(A.range.hi.price - A.range.lo.price);
-        const f = Math.pow(10, Math.max(-6, Math.min(6, Math.ceil(Math.log10(rangeP / 620)))));
-        const bars = rangeP / f;
-        drawSquare(aI, aP, aI + bars, bP, 1);
-        if (!anySquareOnPlot) edgeTickY((aP + bP) / 2, '#ffd166');
-        info.push('Range Square: ' + fmtPrice(rangeP) + ' → ' + bars.toFixed(2) + ' bars (÷' + f + ')' +
+        const plan = rangeSquarePlan(loI, A.range.lo.price, hiI, A.range.hi.price);
+        drawSquare(plan.x0, plan.pLo, plan.x1, plan.pHi, 1);
+        if (!anySquareOnPlot) edgeTickY(plan.centrePrice, '#ffd166');
+        const rgeo = gannSquareGeometry(plan.x0, plan.pLo, plan.x1, plan.pHi, gridSel);
+        info.push('Range Square: ' + fmtPrice(plan.rangeP) + ' → ' + plan.bars.toFixed(0) + ' bars (÷' + plan.factor + ')' +
+          ' • ' + fmtPrice(plan.pLo) + '–' + fmtPrice(plan.pHi) +
+          ' • 50%×50% ' + fmtPrice(plan.centrePrice) + ' @ ' + fmtDate(timeAt(Math.round(plan.centreX))) +
+          ' • ' + (ar ? 'ينتهي' : 'ends') + ' ' + fmtDate(timeAt(Math.round(plan.x1))) +
+          ' • ' + (ar ? 'مستويات' : 'levels') + ' ' + rgeo.levels.map(l => fmtPrice(l.price)).join('/') +
           (anySquareOnPlot ? '' : (ar ? ' • المربع خارج النافذة الحالية (علامة على الحافة)' : ' • square outside current window (edge marker)')));
       }
     } else {
@@ -2345,7 +2510,13 @@ function paintOverlays(ctx, H) {
         const plan = squareRepeatPlan(pvIdx, A.gsq.price, dirS, N, height, repeat, cs);
         plan.forEach((sq, k) => drawSquare(sq.x0, sq.p0, sq.x1, sq.p1, k === 0 ? 1 : 0.45));
         if (!anySquareOnPlot) edgeTickY(A.gsq.price + dirS * height / 2, '#ffd166');
+        const sq0 = plan[0];
+        const sgeo = gannSquareGeometry(sq0.x0, sq0.p0, sq0.x1, sq0.p1, gridSel);
         info.push('Gann Square ' + N + ' ×' + unit + ' @ ' + fmtPrice(A.gsq.price) +
+          ' • ' + fmtPrice(Math.min(sq0.p0, sq0.p1)) + '–' + fmtPrice(Math.max(sq0.p0, sq0.p1)) +
+          ' • 50%×50% ' + fmtPrice(sgeo.centre.price) + ' @ +' + (N / 2) + ' bars ' + fmtDate(timeAt(Math.round(sgeo.centre.x))) +
+          ' • ' + (ar ? 'ينتهي' : 'ends') + ' +' + N + ' bars ' + fmtDate(timeAt(Math.round(sq0.x1))) +
+          ' • ' + (ar ? 'مستويات' : 'levels') + ' ' + sgeo.levels.map(l => fmtPrice(l.price)).join('/') +
           (plan.length > 1 ? ' • repeat→future (' + plan.map(s => s.exit).join('/') + ')' : '') +
           (anySquareOnPlot ? '' : (ar ? ' • المربع خارج النافذة الحالية (علامة على الحافة)' : ' • square outside current window (edge marker)')));
       }
@@ -2361,8 +2532,8 @@ function paintOverlays(ctx, H) {
       return custom > 0
         ? { unit: custom, name: ar ? 'مخصص' : 'custom', pending: false }
         : { unit: (A.fan && A.fan.dynUnit) || atr(cs), name: ar ? 'مخصص فارغ' : 'custom (empty)', pending: true };
-    if (mode === 'atr') return { unit: (A.fan && A.fan.atrUnit) || atr(cs), name: 'ATR14', pending: false };
-    if (mode === 'scale') return { unit: ppd, name: 'Price Unit', pending: false };
+    if (mode === 'atr') return { unit: (A.fan && A.fan.atrUnit) || atr(cs), name: t('fanAtr'), pending: false };
+    if (mode === 'scale') return { unit: ppd, name: t('fanScaleLock'), pending: false };
     return { unit: (A.fan && A.fan.dynUnit) || atr(cs), name: t('fanDynamic'), pending: false };
   }
   runTool('Gann Fan', () => { if (on('tFan')) {
@@ -2383,7 +2554,7 @@ function paintOverlays(ctx, H) {
         } else {
           const endI = Math.max(endVis - 1, anchorI); // never backwards
           ctx.moveTo(X(anchorI), Y(A.fan.price));
-          ctx.lineTo(X(endI), Y(A.fan.price + dir * fu.unit * r * (endI - anchorI)));
+          ctx.lineTo(X(endI), Y(fanPriceAt(A.fan.price, dir, fu.unit, r, endI - anchorI)));
         }
         ctx.stroke();
       }
@@ -2395,20 +2566,22 @@ function paintOverlays(ctx, H) {
   runTool('Planetary Fan', () => { if (on('tAstroFan')) {
     if (!A.fan) captureAnchors('tAstroFan');
     if (A.fan) {
-      const pl = val('fanPlanet', 'Venus');
+      const fanExtra = [...document.querySelectorAll('.fanPlanetChk:checked')].map(c => c.value);
+      const fanPlanets = [...new Set([val('fanPlanet', 'Venus'), ...fanExtra])];
       const system = val('fanSystem', 'geo');
       const unit = val('fanScale', 'auto') === 'auto' ? fanPriceUnit(A.fan.price)
         : pricePerDegree(val('fanScale', 'auto'));
-      const col = planetColor(pl);
       const anchorI = idxAtTime(cs, A.fan.t);
       const dir = A.fan.type === 'L' ? 1 : -1;
-      const lon0 = planetLon(pl, A.fan.t, system);
+      for (const pl of fanPlanets) {
+      const col = planetColor(pl);
       const deltas = new Float64Array(Math.max(0, endVis - anchorI));
-      let acc = 0, prev = lon0;
+      let acc = 0;
       for (let i = anchorI; i < endVis; i++) {
-        const lon = planetLon(pl, timeAt(i), system);
-        let d = lon - prev; if (d > 180) d -= 360; if (d < -180) d += 360;
-        acc += d; prev = lon; deltas[i - anchorI] = acc;
+        // v38: sub-step <=1 day between bars — Moon ~395deg/1M bar
+        // must accumulate, not alias to ~35deg (review doc §3.2).
+        if (i > anchorI) acc += planetDeltaSubstepped(pl, planetBarTime(timeAt(i - 1)), planetBarTime(timeAt(i)), system);
+        deltas[i - anchorI] = acc;
       }
       let fanOnPlot = false;
       for (const r of FAN_RATIOS) {
@@ -2432,6 +2605,7 @@ function paintOverlays(ctx, H) {
       let motion = l2 - l1; if (motion > 180) motion -= 360; if (motion < -180) motion += 360;
       info.push('Planetary Fan: ' + planetName(pl) + ' ' + system.toUpperCase() + ' • ' +
         motion.toFixed(3) + '°/day • Price Unit ' + unit + ' @ ' + fmtPrice(A.fan.price));
+      }
     }
   } });
 
@@ -2441,11 +2615,12 @@ function paintOverlays(ctx, H) {
     if (A.pts) {
       /* Degree uses the GPL Price Unit (same scale as the GPL lines, stated
          in the info line and the settings note — no hidden coupling). */
-      const deg = rev(A.pts.price / ppd);
+      const pt = priceTimeDegree(A.pts.price, ppd);
+      const deg = pt.deg;
       hline(A.pts.price, 'rgba(240,200,110,.85)', null, 1.4);
       // one full 360° cycle above/below the pivot price = the square's band
-      hline(A.pts.price + 360 * ppd, 'rgba(240,200,110,.35)', [6, 5]);
-      hline(A.pts.price - 360 * ppd, 'rgba(240,200,110,.35)', [6, 5]);
+      hline(pt.bandUp, 'rgba(240,200,110,.35)', [6, 5]);
+      hline(pt.bandDown, 'rgba(240,200,110,.35)', [6, 5]);
       const events = [];
       if (!elC('ptsHits') || on('ptsHits'))
         for (const cr of findCrossingsCached(deg, A.pts.t, 730))
@@ -2800,7 +2975,7 @@ function paintOverlays(ctx, H) {
      every other tool keeps the no-text rule. Panel/numbers unchanged. */
   runTool(ar ? 'مؤشر سند' : 'Sanad Pro', () => {
     let setup = null;
-    try { if (SANAD.on) setup = sanadCurrentSetup(); } catch (e) {}
+    try { if (SANAD.on) setup = sanadCurrentSetup(); } catch (e) { dbgWarn('caught', e); }
     syncSanadChip(setup); // DOM legend chip mirrors the canvas pill
     if (!setup || !SANAD.visible) return; // eye off: pill+bands hidden, config survives
     ctx.globalAlpha = 1; // the requested indicator is never dimmed away
@@ -3212,7 +3387,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=37');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=38');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -3457,7 +3632,8 @@ function renderScanner() {
     : (b.strength || 0) - (a.strength || 0));
   const esc = x => String(x).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const body = rows.map(r => {
-    if (r.error) return `<tr><td>${marketLabelHtml(r.label, 'scan-name', 'scan-pair')}</td><td colspan="5" class="down">⚠️ ${r.skipped ? t('scanSkipped') : t('scanFail')}${r.errorMsg ? ' (' + esc(r.errorMsg) + ')' : ''}</td></tr>`;
+    const srcHtml = r.srcKind ? `<br><span class="muted scan-src">${esc(sourceTypeLabel(r.srcKind, r.srcSym))}</span>` : '';
+    if (r.error) return `<tr><td>${marketLabelHtml(r.label, 'scan-name', 'scan-pair')}${srcHtml}</td><td colspan="5" class="down">⚠️ ${r.skipped ? t('scanSkipped') : t('scanFail')}${r.errorMsg ? ' (' + esc(r.errorMsg) + ')' : ''}</td></tr>`;
     /* v26: Confirmed-at on its own line and GPL price on its own
        line — adjacent-cell text ran together ("divergenceMars",
        "Confirmed@ at") in the fixed-layout table. */
@@ -3469,7 +3645,7 @@ function renderScanner() {
       ? String(r.classHtml).replace(' @ ', '<br><span class="muted">@ ') + '</span>'
       : r.classHtml;
     return `<tr class="clickrow" tabindex="0" data-scan-market="${r.id}" data-scan-tf="${SCAN.tf}" title="${t('scanClickHint')}">` +
-      `<td>${marketLabelHtml(r.label, 'scan-name', 'scan-pair')}${r.cached ? ' <span class="muted">(' + t('scanCached') + ')</span>' : ''}</td>` +
+      `<td>${marketLabelHtml(r.label, 'scan-name', 'scan-pair')}${r.cached ? ' <span class="muted">(' + t('scanCached') + ')</span>' : ''}${srcHtml}</td>` +
       `<td>${fmtPrice(r.price, r.id)}</td><td>${r.rsi != null ? r.rsi.toFixed(1) : '—'}</td>` +
       `<td>${divHtml}</td><td>${classCell}</td><td>${r.dir && r.strength != null ? r.strength.toFixed(0) : '—'}</td></tr>`;
   }).join('');
@@ -3555,7 +3731,7 @@ $('scanBtn').onclick = async () => {
     const cacheKey = id + ':' + tf;
     const hit = SCAN.cache.get(cacheKey);
     if (hit && Date.now() - hit.at < SCAN_LIMITS.cacheTtlMs)
-      return { cs: hit.cs, cached: true, label: hit.label };
+      return { cs: hit.cs, cached: true, label: hit.label, kind: hit.kind, sym: hit.sym };
     const hlOnly = MARKETS[id].sources.every(([kind]) => kind === 'hl');
     /* v30: retries are flag-guarded, not attempt-index-guarded —
        an HL timeout retry must not consume the 429 retry (NVDA
@@ -3584,8 +3760,8 @@ $('scanBtn').onclick = async () => {
             perAttemptMs: hlOnly ? SCAN_LIMITS.hlAttemptMs : SCAN_LIMITS.attemptMs });
         lastFetchEndAt = Date.now(); rateLimitHits = 0;
         const label = marketLabel(id, got.kind, got.sym); // actual source, honest label
-        SCAN.cache.set(cacheKey, { at: Date.now(), cs: got.cs, label });
-        return { cs: got.cs, cached: false, label };
+        SCAN.cache.set(cacheKey, { at: Date.now(), cs: got.cs, label, kind: got.kind, sym: got.sym });
+        return { cs: got.cs, cached: false, label, kind: got.kind, sym: got.sym };
       } catch (e) {
         lastFetchEndAt = Date.now();
         /* v29/v30: one retry on timeout for HL-only markets; the
@@ -3670,7 +3846,8 @@ $('scanBtn').onclick = async () => {
           (distPct != null ? Math.max(0, 30 * (1 - Math.min(distPct, 5) / 5)) : 0);
       } /* v31: no divergence = no strength (was 18-20 shown) */
       SCAN.rows.push({
-        id, label, cached, price: last.c, rsi: rsi[rsi.length - 1],
+        id, label, cached, srcKind: fetched.kind, srcSym: fetched.sym,
+        price: last.c, rsi: rsi[rsi.length - 1],
         dir: recent ? recent.dir : 0, kind: recent ? recent.kind : '',
         dateMs: recent ? cs[recent.confirmI].t : 0, classHtml, strength,
       });
@@ -3682,9 +3859,11 @@ $('scanBtn').onclick = async () => {
            (cached / other-source markets still complete). */
         SCAN.rateLimited = true;
         SCAN.rows.push({ id, label, error: true, skipped: true,
+          srcKind: MARKETS[id].sources[0][0], srcSym: MARKETS[id].sources[0][1],
           errorMsg: '429', dir: 0, strength: -1, dateMs: 0 });
       } else
       SCAN.rows.push({ id, label, error: true, skipped: /timeout/.test(msg),
+        srcKind: MARKETS[id].sources[0][0], srcSym: MARKETS[id].sources[0][1],
         errorMsg: /timeout/.test(msg) ? t('scanTimeout') : msg,
         dir: 0, strength: -1, dateMs: 0 });
     } finally {
@@ -3700,7 +3879,7 @@ $('scanBtn').onclick = async () => {
   }
   /* Results must be SEEN: bring them into view inside the panel. */
   const so = $('scanOut');
-  if (so && so.scrollIntoView) { try { so.scrollIntoView({ block: 'start' }); } catch (e) {} }
+  if (so && so.scrollIntoView) { try { so.scrollIntoView({ block: 'start' }); } catch (e) { dbgWarn('caught', e); } }
 };
 if ($('scanDirFilter')) $('scanDirFilter').addEventListener('change', renderScanner);
 if ($('scanSort')) $('scanSort').addEventListener('change', renderScanner);
@@ -3763,7 +3942,7 @@ $('btBtn').onclick = () => {
   const p = STATE.pivots[+$('btPivot').value];
   if (!p) { $('btOut').textContent = t('noData'); return; }
   const ppd = pricePerDegree('auto');
-  const deg = rev(p.price / ppd);
+  const deg = priceTimeDegree(p.price, ppd).deg;
   const crossings = findCrossings(deg, new Date(STATE.candles[p.i].t), 730, ['Sun', 'Mars', 'Jupiter', 'Saturn', 'Mercury', 'Venus']);
   let hits = 0; const rows = []; const future = [];
   for (const cr of crossings) {
@@ -3858,7 +4037,7 @@ function computeSignals() {
   const touchFrom = Math.max(0, from - 40);
   for (const planet of planets) {
     const lons = new Float64Array(cs.length - touchFrom);
-    for (let i = touchFrom; i < cs.length; i++) lons[i - touchFrom] = planetLon(planet, cs[i].t, settings.system);
+    for (let i = touchFrom; i < cs.length; i++) lons[i - touchFrom] = planetLon(planet, planetBarTime(cs[i].t), settings.system);
     for (const fam of fams) {
       const touch = new Uint8Array(cs.length - touchFrom);
       for (let i = touchFrom; i < cs.length; i++) {
@@ -4064,12 +4243,12 @@ $('briefBtn').onclick = () => { $('briefOut').textContent = buildBrief(); };
 $('briefCopy').onclick = async () => {
   const txt = $('briefOut').textContent;
   let ok = false;
-  try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {}
+  try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) { dbgWarn('caught', e); }
   if (!ok) {
     const ta = document.createElement('textarea');
     ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
     document.body.appendChild(ta); ta.select();
-    try { ok = document.execCommand('copy'); } catch (e) {}
+    try { ok = document.execCommand('copy'); } catch (e) { dbgWarn('caught', e); }
     ta.remove();
   }
   if (ok) { $('briefCopy').textContent = t('copied'); setTimeout(() => $('briefCopy').textContent = t('briefCopy'), 1500); }
@@ -4750,7 +4929,7 @@ function computeAutoAnalysis() {
   const barMs = daysPerBar() * 86400000;
   const centreT = cs[pivot.i].t + (N / 2) * barMs, endT = cs[pivot.i].t + N * barMs;
   const ppd = pricePerDegree($('gplScale').value);
-  const deg = rev(pivot.price / ppd);
+  const deg = priceTimeDegree(pivot.price, ppd).deg;
   const crossings = findCrossingsCached(deg, last.t, 730).slice(0, 3);
   panel.innerHTML =
     '<h4>⚡ ' + t('autoTitle') + ' — ' + STATE.symbol + ' • ' + tfLabel(STATE.tf) +
@@ -4922,7 +5101,7 @@ const TOOL_IDS = ['tGPL', 'tSO9', 'tGSq', 'tFan', 'tAstroFan', 'tSquare', 'tSMC'
 const SETTING_SELECTS = ['gplPlanet', 'gplScale', 'gplSystem', 'gplCycles', 'gplStyle',
   'gsqMode', 'gsqN', 'gsqUnit', 'gsqGrid', 'gsqRepeat', 'so9Unit', 'so9Angles',
   'fanPlanet', 'fanSystem', 'fanScale', 'fanUnitSel', 'fanModeSel',
-  'scanPlanet', 'scanTf', 'scanDivType', 'fibDir', 'cycPlanet', 'alertPlanet', 'alertType',
+  'scanPlanet', 'scanTf', 'scanDivType', 'fibDir', 'cycPlanet', 'alertPlanet', 'alertType', 'planetPosSel',
   'evDensity', 'ellCount', 'fibToolDir', 'rsiDivKind', 'sigMin', 'sanadSens'];
 const SETTING_INPUTS = ['gsqCustomN', 'fanUnitVal', 'gplScaleCustom', 'so9UnitCustom',
   'natalDate', 'orbInput', 'scanMaxDist', 'scanLookback'];
@@ -4939,6 +5118,7 @@ function captureToolSettings() {
                 sens: ($('sanadSens') || {}).value || 'balanced' };
   out.gplAspects = [...document.querySelectorAll('.gplAspect:checked')].map(c => c.value);
   out.gplExtra = [...document.querySelectorAll('.gplPlanetChk:checked')].map(c => c.value);
+  out.fanExtra = [...document.querySelectorAll('.fanPlanetChk:checked')].map(c => c.value);
   return out;
 }
 function applyToolSettings(s) {
@@ -4952,6 +5132,7 @@ function applyToolSettings(s) {
   if (s.checks) for (const id of SETTING_CHECKS) if ($(id) && id in s.checks) $(id).checked = !!s.checks[id];
   if (Array.isArray(s.gplAspects)) document.querySelectorAll('.gplAspect').forEach(c => c.checked = s.gplAspects.includes(c.value));
   if (Array.isArray(s.gplExtra)) document.querySelectorAll('.gplPlanetChk').forEach(c => c.checked = s.gplExtra.includes(c.value));
+  if (Array.isArray(s.fanExtra)) document.querySelectorAll('.fanPlanetChk').forEach(c => c.checked = s.fanExtra.includes(c.value));
   if (s.selects && s.selects.fanPlanet && $('fanPlanet')) $('fanPlanet').dataset.userSet = '1';
   if (s.sanad && typeof setSanadOn === 'function') {
     if ($('sanadSens') && SANAD_SENS[s.sanad.sens]) $('sanadSens').value = s.sanad.sens;
@@ -4994,9 +5175,9 @@ function ensureOptionalControls() {
   if (!$('fanModeSel') && $('fanUnitSel')) {
     const lab = document.createElement('label'); lab.className = 'setlab';
     lab.innerHTML = 'وضع المروحة Fan mode<select id="fanModeSel">' +
-      '<option value="dynamic">ديناميكي Dynamic (range/bars)</option>' +
-      '<option value="atr">ATR14</option>' +
-      '<option value="scale">وحدة السعر Price Unit</option>' +
+      '<option value="dynamic">ATR-based 1×1 — ديناميكي Dynamic (range/bars)</option>' +
+      '<option value="atr">ATR-based 1×1 (ATR14)</option>' +
+      '<option value="scale">Price Unit — كلاسيكي Classical 1×1</option>' +
       '<option value="custom">مخصص Custom…</option></select>';
     $('fanUnitSel').closest('label').before(lab);
   }
@@ -5109,7 +5290,7 @@ function savePrefs() {
       chartType: $('chartTypeSel').value, log: logOn,
       settings: captureToolSettings(),
     }));
-  } catch (e) {}
+  } catch (e) { dbgWarn('caught', e); }
 }
 function restorePrefs() {
   const p = safeJSON('gannPrefs', null);
@@ -5175,11 +5356,11 @@ function migrateDrawings() {
   try {
     const stored = safeJSON('gannDrawings', []);
     if (Array.isArray(stored)) safeSet('gannDrawings', JSON.stringify(stored.map(fix).filter(Boolean)));
-  } catch (e) {}
+  } catch (e) { dbgWarn('caught', e); }
   try {
     if (window.GannChart && GannChart.getDrawings)
       for (const d of GannChart.getDrawings()) fix(d);
-  } catch (e) {}
+  } catch (e) { dbgWarn('caught', e); }
 }
 /* ================= Wiring & init ================= */
 ensureOptionalControls();
@@ -5303,7 +5484,7 @@ function renderSearchResults() {
     const r = input.getBoundingClientRect();
     box.style.top = (r.bottom + 4) + 'px';
     box.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 328)) + 'px';
-  } catch (e) {}
+  } catch (e) { dbgWarn('caught', e); }
   if (!matches.length) {
     const empty = document.createElement('div');
     empty.className = 'marketresult-empty';
@@ -5510,7 +5691,7 @@ initDrawPromptI18n();
         { timeZoneName: 'short' }).formatToParts(d);
       const tzp = parts.find(p => p.type === 'timeZoneName');
       if (tzp) tz = ' ' + tzp.value;
-    } catch (e) {}
+    } catch (e) { dbgWarn('caught', e); }
     return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) +
       ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + tz;
   };
@@ -5640,7 +5821,7 @@ function openDialog(title, build) {
     (window.innerWidth || 900) <= 640;
   const first = coarse ? $('tvDialogClose')
     : (dlg.querySelector('input, select, button:not(#tvDialogClose)') || $('tvDialogClose'));
-  if (first) setTimeout(() => { try { first.focus(); } catch (e) {} }, 60);
+  if (first) setTimeout(() => { try { first.focus(); } catch (e) { dbgWarn('caught', e); } }, 60);
 }
 function closeDialog() {
   const dlg = $('tvDialog'); if (!dlg) return;
@@ -5648,7 +5829,7 @@ function closeDialog() {
   dlg.classList.remove('peek');
   document.body.classList.remove('dialog-open');
   setTimeout(() => { dlg.hidden = true; }, 160);
-  if (_dialogReturnFocus && _dialogReturnFocus.focus) { try { _dialogReturnFocus.focus(); } catch (e) {} }
+  if (_dialogReturnFocus && _dialogReturnFocus.focus) { try { _dialogReturnFocus.focus(); } catch (e) { dbgWarn('caught', e); } }
   _dialogReturnFocus = null;
 }
 document.addEventListener('keydown', e => {
@@ -5985,7 +6166,7 @@ function firePriceAlert(a, price) {
   try {
     if (window.Notification && Notification.permission === 'granted')
       new Notification('منصة جان المجانية', { body: msg, icon: 'icon-192.png' });
-  } catch (e) {}
+  } catch (e) { dbgWarn('caught', e); }
 }
 function checkPriceAlerts(marketId, price) {
   if (!marketId || !isFinite(price)) return;
@@ -6037,7 +6218,7 @@ function openAlerts(prefillPrice) {
       alerts.push({ id: 'a' + Date.now().toString(36), market: STATE.marketId, code: STATE.symbol,
         dir: dirSel.value, price: price, created: Date.now(), triggered: null });
       savePriceAlerts(alerts);
-      try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
+      try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) { dbgWarn('caught', e); }
       openAlerts();
     };
     r.appendChild(dirSel); r.appendChild(priceInp); r.appendChild(add); body.appendChild(r);
@@ -6446,7 +6627,7 @@ function exitFullscreenChart() {
   try {
     if (document.fullscreenElement) document.exitFullscreen();
     else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
-  } catch (e) {}
+  } catch (e) { dbgWarn('caught', e); }
 }
 function toggleFullscreenChart() { if (immersive) exitFullscreenChart(); else enterFullscreenChart(); }
 if ($('fsBtn')) $('fsBtn').onclick = toggleFullscreenChart;
@@ -6867,7 +7048,7 @@ function keyLevelsData() {
       { ppd: gs.ppd, system: gs.system, planets: gs.planets, aspects: gs.aspects, mirror: gs.mirror });
     if (sr.above) rows.push({ p: sr.above.p, src: t('astroSR') + ' ▲ ' + sr.above.src });
     if (sr.below) rows.push({ p: sr.below.p, src: t('astroSR') + ' ▼ ' + sr.below.src });
-  } catch (e) {}
+  } catch (e) { dbgWarn('caught', e); }
   const seen = new Set();
   return rows.filter(r => r.p > 0 && isFinite(r.p))
     .filter(r => { const k = r.p.toPrecision(8); if (seen.has(k)) return false; seen.add(k); return true; })
@@ -7348,15 +7529,15 @@ function applyShareState(st) {
 }
 if ($('shareBtn')) $('shareBtn').onclick = async () => {
   const hash = buildShareHash();
-  try { history.replaceState(null, '', hash); } catch (e) {}
+  try { history.replaceState(null, '', hash); } catch (e) { dbgWarn('caught', e); }
   const url = location.href.split('#')[0] + hash;
   let ok = false;
-  try { await navigator.clipboard.writeText(url); ok = true; } catch (e) {}
+  try { await navigator.clipboard.writeText(url); ok = true; } catch (e) { dbgWarn('caught', e); }
   if (!ok) {
     const ta = document.createElement('textarea');
     ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0';
     document.body.appendChild(ta); ta.select();
-    try { ok = document.execCommand('copy'); } catch (e) {}
+    try { ok = document.execCommand('copy'); } catch (e) { dbgWarn('caught', e); }
     ta.remove();
   }
   if (typeof tvToast === 'function') tvToast(ok ? t('shareCopied') : t('shareFail'));
@@ -7431,7 +7612,7 @@ document.addEventListener('fullscreenchange', () => setTimeout(settleChartLayout
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp30 = window.GannApp31 = window.GannApp32 = window.GannApp33 = window.GannApp34 = window.GannApp35 = window.GannApp36 = window.GannApp37 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp30 = window.GannApp31 = window.GannApp32 = window.GannApp33 = window.GannApp34 = window.GannApp35 = window.GannApp36 = window.GannApp37 = window.GannApp38 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,

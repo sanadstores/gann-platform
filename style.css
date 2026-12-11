@@ -932,7 +932,10 @@ html[lang="ar"] #positionsNow:empty::before{content:"لا بيانات بعد �
    ============================================================ */
 html,body{overflow-x:clip;max-width:100%}
 .tabpage{max-width:none;padding:8px 10px}
-.layout{grid-template-columns:minmax(0,1fr) 272px;gap:8px}
+/* v38: tools column only on wide screens — this rule was unconditional
+   and, coming after the <=900px single-column rule, squeezed the
+   chart to ~116px on phones (Khaled screenshot 2026-12-12). */
+@media(min-width:901px){.layout{grid-template-columns:minmax(0,1fr) 272px;gap:8px}}
 .layout>*,.chartwrap,.tools,.chartcol,.chartrow{min-width:0;max-width:100%}
 img{max-width:100%}
 /* toolbar/preset/TF strips scroll inside themselves, unmasked so the
@@ -1687,4 +1690,56 @@ body.chart-immersive #tvwrap .liq-readout,
   body[data-panes="2"] #tvwrap .liq-readout{
     top:96px!important;left:8px!important;inset-inline-start:8px!important;
     max-height:max(96px,min(320px,calc(100% - 188px)))!important}
+}
+
+
+/* ============================================================
+   v38 MOBILE FIX (Khaled phone screenshot 2026-12-12):
+   chart blank/squeezed, tools+axis crammed left, huge dark
+   void, TF bar cut. Root cause: the v19 desktop grid
+   (.layout 1fr 272px) was unconditional and later in the
+   cascade than the <=900px single-column rule, so on a
+   ~412px phone the tools column kept 272px and the whole
+   chartwrap (rail + plot + TF bar) was squeezed into the
+   remaining ~116px; the dark void was the empty tools
+   column. The desktop rule is now scoped to >=901px above,
+   and this final block reasserts the phone geometry so no
+   later desktop rule can silently re-squeeze the chart:
+   single column (chart first, tools below full width),
+   compact 48px rail, plot = viewport - rail, TF bar sticky
+   above the mobile tab bar, legend/panel inside the plot.
+   ============================================================ */
+@media(max-width:640px){
+  html,body{overflow-x:clip;max-width:100%}
+  .tabpage{padding:6px 8px 8px;max-width:100%}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;
+    width:100%;max-width:100%}
+  .layout>*{width:100%;max-width:100%;min-width:0}
+  .chartwrap{order:1;width:100%;max-width:100%;min-width:0}
+  .tools{order:2;width:100%;max-width:100%;min-width:0;
+    position:static;max-height:none}
+  .chartrow{display:flex;width:100%;max-width:100%;min-width:0}
+  .drawrail{flex:0 0 48px;width:48px;max-width:48px;
+    display:flex;flex-direction:column;padding:5px 2px;overflow:visible}
+  .drawrail button{width:44px;min-height:47px}
+  .drawrail .railmore{display:flex}
+  .drawrail .rail-extra{display:none}
+  .chartcol{flex:1 1 0;min-width:0;max-width:calc(100% - 48px)}
+  #tvwrap{width:100%;max-width:100%}
+  :root{--chartH:clamp(300px,calc(100dvh - 340px - var(--infoH,0px) - var(--paneTotal,0px)),62dvh)}
+  body[data-panes="1"] #tvwrap,body[data-panes="2"] #tvwrap{min-height:170px}
+  #tvLegend{max-width:calc(100% - 84px);font-size:10.5px}
+  #tvwrap .liq-readout{width:min(264px,calc(100% - 20px));
+    max-width:calc(100% - 20px)!important}
+  .tfbar{position:sticky;bottom:calc(58px + env(safe-area-inset-bottom,0px));
+    z-index:20;width:100%;max-width:100%;overflow-x:auto;
+    scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .tfbar::-webkit-scrollbar{display:none}
+  .tfbar button{flex:0 0 auto;min-width:44px;min-height:44px}
+  .presetbar,.tvtoolbar,.controls{max-width:100%}
+  body{padding-bottom:calc(58px + env(safe-area-inset-bottom,0px))}
+}
+@media(min-width:641px) and (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .layout>*{width:100%;max-width:100%;min-width:0}
 }

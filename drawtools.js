@@ -740,9 +740,9 @@
         var th0 = Math.atan2(b.y - a.y, b.x - a.x);
         var spts = [];
         for (var si = 0; si <= 160; si++) {
-          var th = si / 160 * Math.PI * 4; /* two full turns, growing by phi per quarter turn */
-          var rr = r0s * Math.pow(phi, th / (Math.PI / 2) - 4);
-          spts.push({ x: a.x + rr * Math.cos(th0 + th), y: a.y + rr * Math.sin(th0 + th) });
+          var thSpiral = si / 160 * Math.PI * 4; /* two full turns, growing by phi per quarter turn */
+          var rrSpiral = r0s * Math.pow(phi, thSpiral / (Math.PI / 2) - 4);
+          spts.push({ x: a.x + rrSpiral * Math.cos(th0 + thSpiral), y: a.y + rrSpiral * Math.sin(th0 + thSpiral) });
         }
         poly(spts, false, color, width, dash, null);
         dot(a); dot(b);
@@ -868,15 +868,15 @@
            stop within 0.1% of entry — e.g. the first-click preview
            where the hover point IS the entry) falls back to a sane
            default box: target 2% away, stop 1% away (R:R 2). */
-        var dir = type === 'longpos' ? 1 : -1;
+        var dirPos = type === 'longpos' ? 1 : -1;
         var entry = a.price;
         var minDist = Math.abs(entry) * 0.001;
         var reward = Math.abs(b.price - entry);
         if (!(reward > minDist)) reward = Math.abs(entry) * 0.02 || 1;
         var risk = c ? Math.abs(c.price - entry) : reward / 2;
         if (!(risk > minDist)) risk = reward / 2;
-        var targetP = entry + dir * reward;
-        var stopP = entry - dir * risk;
+        var targetP = entry + dirPos * reward;
+        var stopP = entry - dirPos * risk;
         var zx1 = a.x;
         var zx2 = b.x > a.x + 30 ? b.x : Math.min(plotR, a.x + 160);
         if (zx2 - zx1 < 40) zx2 = Math.min(plotR, zx1 + 40);
@@ -884,7 +884,7 @@
         rect(zx1, Math.min(yE, yT), zx2 - zx1, Math.abs(yT - yE), GREEN, 1.1, rgba(GREEN, 0.18));
         rect(zx1, Math.min(yE, yS), zx2 - zx1, Math.abs(yS - yE), RED, 1.1, rgba(RED, 0.18));
         seg({ x: zx1, y: yE }, { x: zx2, y: yE }, color, width, dash);
-        var rr = risk > 0 ? reward / risk : 0;
+        var rrRatio = risk > 0 ? reward / risk : 0;
         var qty = (S.qty != null && isFinite(S.qty)) ? +S.qty
           : (risk > 0 ? (num(S.account, 10000) * num(S.riskPct, 1) / 100) / risk : 0);
         var pnl = qty * reward, riskAmt = qty * risk;
@@ -914,7 +914,7 @@
             '%) P&L ' + trimNum(pnl), col: GREEN, size: 11 },
           { y: yE - 13, str: 'Entry ' + fmtP(entry) + ' · Qty ' + trimNum(qty, 4),
             col: color, size: 11 },
-          { y: yE + 13, str: 'R:R ' + trimNum(rr), col: GOLD, size: 12 },
+          { y: yE + 13, str: 'R:R ' + trimNum(rrRatio), col: GOLD, size: 12 },
           { y: (yE + yS) / 2, str: 'Stop ' + fmtP(stopP) + ' (' +
             (pctOf(stopP) >= 0 ? '+' : '') + trimNum(pctOf(stopP)) +
             '%) Risk ' + trimNum(riskAmt), col: RED, size: 11 },

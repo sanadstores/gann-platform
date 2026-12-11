@@ -50,6 +50,13 @@
   };
 
   /* ---------------- labels / i18n ---------------- */
+  function dbgWarn(ctx, e) {
+    try {
+      if (typeof localStorage !== 'undefined' &&
+          localStorage.getItem('gannDebug') === '1' && typeof console !== 'undefined')
+        console.warn('[gann-liquidity]', ctx || '', e || '');
+    } catch (err) { /* debug flag itself unavailable */ }
+  }
   function lang() {
     try { return (S.opts.getLang && S.opts.getLang()) === 'en' ? 'en' : 'ar'; }
     catch (e) { return 'ar'; }
@@ -106,7 +113,7 @@
   function setStatus(code) {
     S.statusCode = code;
     S.statusText = statusFor(code);
-    if (S.opts.onStatus) { try { S.opts.onStatus(S.statusText); } catch (e) {} }
+    if (S.opts.onStatus) { try { S.opts.onStatus(S.statusText); } catch (e) { dbgWarn('caught', e); } }
     updateReadout(true);
   }
 
@@ -132,15 +139,66 @@
     S.bestAsk = bestOf(S.asks, false);
     S.mid = (S.bestBid !== null && S.bestAsk !== null) ? (S.bestBid + S.bestAsk) / 2 : null;
   }
-  /* Imbalance: resting qty within ±1% of mid, per side. */
+  /* Imbalance: resting qty within ±1% of mid, per side — PLUS the
+     range each side's book REALLY covers (v38, review doc §3.4):
+     a 20-level Hyperliquid book may reach only 0.04%, and the label
+     must say so instead of claiming ±1%. */
   function imbalance(bids, asks, mid) {
-    if (!mid) return { bidPct: null, askPct: null, bidQty: 0, askQty: 0 };
+    if (!mid) return { bidPct: null, askPct: null, bidQty: 0, askQty: 0,
+                       bidCoverPct: 0, askCoverPct: 0, reaches1: false };
     var lo = mid * 0.99, hi = mid * 1.01, b = 0, a = 0;
-    bids.forEach(function (q, p) { if (p >= lo && p <= mid) b += q; });
-    asks.forEach(function (q, p) { if (p <= hi && p >= mid) a += q; });
+    var minBid = null, maxAsk = null;
+    bids.forEach(function (q, p) {
+      if (q > 0 && p <= mid && (minBid === null || p < minBid)) minBid = p;
+      if (p >= lo && p <= mid) b += q;
+    });
+    asks.forEach(function (q, p) {
+      if (q > 0 && p >= mid && (maxAsk === null || p > maxAsk)) maxAsk = p;
+      if (p <= hi && p >= mid) a += q;
+    });
+    var bidCoverPct = minBid === null ? 0 : (mid - minBid) / mid * 100;
+    var askCoverPct = maxAsk === null ? 0 : (maxAsk - mid) / mid * 100;
+    var cov = { bidCoverPct: bidCoverPct, askCoverPct: askCoverPct,
+                reaches1: bidCoverPct >= 1 && askCoverPct >= 1 };
     var tot = b + a;
-    if (!tot) return { bidPct: null, askPct: null, bidQty: b, askQty: a };
-    return { bidPct: b / tot * 100, askPct: a / tot * 100, bidQty: b, askQty: a };
+    if (!tot) return Object.assign({ bidPct: null, askPct: null, bidQty: b, askQty: a }, cov);
+    return Object.assign({ bidPct: b / tot * 100, askPct: a / tot * 100, bidQty: b, askQty: a }, cov);
+  }
+  /* Honest coverage label text (pure, tested). */
+  function imbalanceRangeLabel(imb, ar) {
+    if (!imb || imb.reaches1) return ar ? 'ضمن ±1% من السعر' : 'within ±1% of mid';
+    var f = function (x) { return (x < 0.01 ? x.toFixed(3) : x.toFixed(2)) + '%'; };
+    return ar ? ('ضمن ' + f(imb.bidCoverPct) + ' شراء / ' + f(imb.askCoverPct) + ' بيع (عمق الدفتر المتاح)')
+              : ('within ' + f(imb.bidCoverPct) + ' bids / ' + f(imb.askCoverPct) + ' asks (book depth)');
+  }
+  function isCrossedBook(bids, asks) {
+    var bb = bestOf(bids, true), ba = bestOf(asks, false);
+    return bb !== null && ba !== null && bb >= ba;
+  }
+  /* Binance sync state machine, pure core (review doc §3.3):
+     classify a live diff against lastUpdateId. */
+  function binanceDiffAction(lastUpdateId, d) {
+    if (!d || d.u <= lastUpdateId) return 'stale';
+    if (d.U !== lastUpdateId + 1) return 'gap';
+    return 'apply';
+  }
+  /* Decide what buffered diffs + a snapshot mean: wait (empty buffer),
+     fail (first event does not cover snapshot+1, or a later gap), or
+     apply these events in order ending at `last`. */
+  function binanceBufferPlan(snap, buffer) {
+    var buf = (buffer || []).filter(function (d) { return d.u > snap.lastUpdateId; });
+    if (!buf.length) return { action: 'wait', events: [], last: snap.lastUpdateId };
+    var first = buf[0];
+    if (!(first.U <= snap.lastUpdateId + 1 && snap.lastUpdateId + 1 <= first.u))
+      return { action: 'fail', events: [], last: snap.lastUpdateId };
+    var last = snap.lastUpdateId, events = [];
+    for (var i = 0; i < buf.length; i++) {
+      var d = buf[i];
+      if (d.u <= last) continue;
+      if (i > 0 && d.U !== last + 1) return { action: 'fail', events: [], last: snap.lastUpdateId };
+      events.push(d); last = d.u;
+    }
+    return { action: 'apply', events: events, last: last };
   }
   /* Adaptive half-range: cover the meaningful book depth, clamped. */
   function adaptiveHalf(bids, asks, mid) {
@@ -228,18 +286,21 @@
   /* Absorption heuristic (INFERENCE, labelled as such): heavy aggressive
      volume into one side over 20s while mid barely moved and that side's
      near book did not collapse. Never presented as fact. */
-  function absorption() {
-    if (!S.mid || S.trades.length < 5) return null;
-    var now = Date.now(), buy = 0, sell = 0, first = null;
-    for (var i = S.trades.length - 1; i >= 0; i--) {
-      var tr = S.trades[i];
+  function absorption(trades, bids, asks, mid, now) {
+    trades = trades || S.trades; bids = bids || S.bids;
+    asks = asks || S.asks; mid = mid || S.mid;
+    if (!mid || trades.length < 5) return null;
+    now = now || Date.now();
+    var buy = 0, sell = 0, first = null;
+    for (var i = trades.length - 1; i >= 0; i--) {
+      var tr = trades[i];
       if (now - tr.t > 20000) break;
       if (tr.side === 'buy') buy += tr.qty; else sell += tr.qty;
       first = tr;
     }
     if (!first) return null;
-    var movePct = Math.abs(S.mid - first.price) / S.mid * 100;
-    var imb = imbalance(S.bids, S.asks, S.mid);
+    var movePct = Math.abs(mid - first.price) / mid * 100;
+    var imb = imbalance(bids, asks, mid);
     if (movePct > 0.05) return null;
     if (sell > 0 && sell >= buy * 2 && imb.bidQty > 0)
       return { side: 'bid', label: L('امتصاص شرائي محتمل (استنتاج، مش حقيقة مؤكدة)',
@@ -682,6 +743,7 @@
     var imb = imbalance(S.bids, S.asks, S.mid);
     return {
       bidPct: imb.bidPct, askPct: imb.askPct,
+      bidCoverPct: imb.bidCoverPct, askCoverPct: imb.askCoverPct, reaches1: imb.reaches1,
       spread: (S.bestBid !== null && S.bestAsk !== null) ? S.bestAsk - S.bestBid : null,
       cvd: S.cvd,
       walls: currentWalls().map(function (w) {
@@ -731,7 +793,7 @@
       ? '<div style="color:#8b949e">' + (ar ? 'توازن الدفتر: —' : 'Book imbalance: —') + '</div>'
       : '<div>' + (ar ? 'شراء واقف' : 'Resting bids') + ' <b style="color:#26de81">' + r.bidPct.toFixed(1) + '%</b> · ' +
         (ar ? 'بيع واقف' : 'Resting asks') + ' <b style="color:#ff4757">' + r.askPct.toFixed(1) + '%</b>' +
-        ' <span style="color:#8b949e">(' + (ar ? 'ضمن ±1% من السعر' : 'within ±1% of mid') + ')</span></div>' +
+        ' <span style="color:#8b949e">(' + imbalanceRangeLabel(r, ar) + ')</span></div>' +
         '<div style="height:8px;border-radius:4px;overflow:hidden;background:#ff4757;margin:4px 0">' +
         '<i style="display:block;height:100%;background:#26de81;width:' + r.bidPct.toFixed(1) + '%"></i></div>';
     var lastTxt = r.lastUpdateAt
@@ -802,7 +864,7 @@
     if (S.ws) {
       var ws = S.ws; S.ws = null;
       ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
-      try { ws.close(); } catch (e) {}
+      try { ws.close(); } catch (e) { dbgWarn('caught', e); }
     }
   }
   function resetBook() {
@@ -914,13 +976,13 @@
       if (!S._liveSinceConnect) rotateBinanceHost();
       if (S.enabled && !S.destroyed && S.market.kind !== 'none') scheduleReconnect();
     };
-    ws.onerror = function () { try { ws.close(); } catch (e) {} };
+    ws.onerror = function () { try { ws.close(); } catch (e) { dbgWarn('caught', e); } };
     return ws;
   }
   function startPing(fn, ms) {
     if (S.pingTimer) clearInterval(S.pingTimer);
     S.pingTimer = setInterval(function () {
-      if (S.ws && S.ws.readyState === 1) { try { fn(S.ws); } catch (e) {} }
+      if (S.ws && S.ws.readyState === 1) { try { fn(S.ws); } catch (e) { dbgWarn('caught', e); } }
     }, ms || 30000);
   }
   function markLive() {
@@ -978,11 +1040,9 @@
       if (S.buffer.length > 5000) { binanceSyncFailed(sym); return; }
       tryApplyBuffered(sym); return;
     }
-    if (d.u <= S.lastUpdateId) return;               /* stale */
-    if (d.U !== S.lastUpdateId + 1) {                /* gap -> resync */
-      binanceSyncFailed(sym);
-      return;
-    }
+    var act = binanceDiffAction(S.lastUpdateId, d);
+    if (act === 'stale') return;
+    if (act === 'gap') { binanceSyncFailed(sym); return; }
     applyLevels(S.bids, d.b); applyLevels(S.asks, d.a);
     S.lastUpdateId = d.u;
     /* v24 ROOT-CAUSE FIX (the flapping): this path never updated
@@ -1000,23 +1060,18 @@
   function tryApplyBuffered(sym) {
     if (!S.pendingSnapshot) return;
     var snap = S.pendingSnapshot;
-    S.buffer = S.buffer.filter(function (d) { return d.u > snap.lastUpdateId; });
-    if (!S.buffer.length) return;                    /* wait for covering event */
-    var first = S.buffer[0];
-    if (!(first.U <= snap.lastUpdateId + 1 && snap.lastUpdateId + 1 <= first.u)) {
+    var plan = binanceBufferPlan(snap, S.buffer);
+    if (plan.action === 'wait') return;              /* wait for covering event */
+    if (plan.action === 'fail') {
       S.pendingSnapshot = null;
       binanceSyncFailed(sym);
       return;
     }
     S.bids.clear(); S.asks.clear();
     applyLevels(S.bids, snap.bids); applyLevels(S.asks, snap.asks);
-    var last = snap.lastUpdateId;
-    for (var i = 0; i < S.buffer.length; i++) {
-      var d = S.buffer[i];
-      if (d.u <= last) continue;
-      if (i > 0 && d.U !== last + 1) { S.pendingSnapshot = null; binanceSyncFailed(sym); return; }
-      applyLevels(S.bids, d.b); applyLevels(S.asks, d.a);
-      last = d.u;
+    var last = plan.last;
+    for (var i = 0; i < plan.events.length; i++) {
+      applyLevels(S.bids, plan.events[i].b); applyLevels(S.asks, plan.events[i].a);
     }
     S.buffer = []; S.pendingSnapshot = null;
     S.lastUpdateId = last; S.synced = true; S.syncing = false;
@@ -1062,7 +1117,7 @@
       var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       var raceTimer = null;
       var fetchTimer = setTimeout(function () {
-        if (ctl) { try { ctl.abort(); } catch (e) {} }
+        if (ctl) { try { ctl.abort(); } catch (e) { dbgWarn('caught', e); } }
       }, 2000);
       var timedOut = new Promise(function (_, reject) {
         raceTimer = setTimeout(function () { reject(new Error('depth timeout')); }, 2500);
@@ -1160,6 +1215,22 @@
           if (payload.a) applyLevels(S.asks, payload.a);
         }
         trimBook(S.bids, true, 100); trimBook(S.asks, false, 100);
+        /* v38 integrity guard (review doc §3.5): a crossed book
+           (best bid >= best ask) means a missed/corrupt update —
+           resubscribe and rebuild instead of drifting silently.
+           Throttled to one rebuild per 5s so a genuinely crossed
+           feed cannot spin a reconnect storm. */
+        if (isCrossedBook(S.bids, S.asks)) {
+          var nowK = Date.now();
+          if (!S._krakenCrossAt || nowK - S._krakenCrossAt > 5000) {
+            S._krakenCrossAt = nowK;
+            S.synced = false;
+            setStatus('syncing');
+            closeSocket();
+            if (S.enabled && !S.destroyed) connectKraken();
+          }
+          return;
+        }
         S.synced = true; markLive();
       } else if (channel === 'trade' && Array.isArray(payload)) {
         payload.forEach(function (tr) {
@@ -1304,7 +1375,7 @@
       if (S.sampleTimer) { clearInterval(S.sampleTimer); S.sampleTimer = null; }
       if (S.renderTimer) { clearTimeout(S.renderTimer); S.renderTimer = null; }
       if (S._readoutTimer) { clearTimeout(S._readoutTimer); S._readoutTimer = null; }
-      if (S.resizeObs) { try { S.resizeObs.disconnect(); } catch (e) {} S.resizeObs = null; }
+      if (S.resizeObs) { try { S.resizeObs.disconnect(); } catch (e) { dbgWarn('caught', e); } S.resizeObs = null; }
       if (S.canvas && S.canvas.parentNode) S.canvas.parentNode.removeChild(S.canvas);
       if (S.readoutEl && S.readoutEl.parentNode) S.readoutEl.parentNode.removeChild(S.readoutEl);
       S.canvas = S.ctx = S.readoutEl = S.container = null;
@@ -1315,6 +1386,10 @@
       state: S,
       binBook: binBook, imbalance: imbalance, computeWalls: computeWalls,
       adaptiveHalf: adaptiveHalf, sourceLabel: sourceLabel, krakenPair: krakenPair,
+      percentile: percentile, absorption: absorption, applyLevels: applyLevels,
+      bestOf: bestOf, isCrossedBook: isCrossedBook, trimBook: trimBook,
+      imbalanceRangeLabel: imbalanceRangeLabel,
+      binanceDiffAction: binanceDiffAction, binanceBufferPlan: binanceBufferPlan,
       fmtPrice: fmtPrice, fmtSpread: fmtSpread, plotBounds: plotBounds,
       layoutWallLabels: layoutWallLabels, scheduleReconnect: scheduleReconnect,
       sample: sample, render: render, recoverIfDead: recoverIfDead,
@@ -1346,4 +1421,5 @@
     });
   }
   if (typeof window !== 'undefined') window.LIQUIDITY = LIQUIDITY;
+  if (typeof module !== 'undefined' && module.exports) module.exports = LIQUIDITY;
 })();
