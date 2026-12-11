@@ -1,6 +1,6 @@
 name: CI
 
-# Free GitHub Actions: math + astro accuracy tests on every push / PR.
+# Free GitHub Actions: math + astro accuracy + liquidity tests on every push / PR.
 # No secrets or tokens needed. `npm install` (not `npm ci`) because no
 # package-lock.json is committed; the single devDependency is pinned
 # exactly in package.json.
@@ -21,7 +21,13 @@ jobs:
           node-version: 20
       - name: Install devDependencies (astronomy-engine, test-only)
         run: npm install --no-audit --no-fund
+      - name: Version consistency (badge/assets/APP_VERSION/sw/package)
+        run: node scripts/check_version.js
+      - name: Syntax check all shipped JS
+        run: for f in app.js chart.js drawtools.js liquidity.js astro.js astro-worker.js sw.js; do node --check "$f"; done
       - name: Math unit tests (Square of 9, GPL, Fibonacci, squares, fan)
         run: node tests/math_test.js
       - name: Astro accuracy tests (astro.js vs astronomy-engine)
         run: node tests/astro_test.js
+      - name: Liquidity tests (imbalance coverage, Binance sync, crossed book)
+        run: node tests/liquidity_test.js
