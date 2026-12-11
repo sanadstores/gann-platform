@@ -186,8 +186,11 @@
         /* v31: MUST be positioned — an unpositioned static block sat
            in flow and painted as the persistent white block under
            the TV logo in Dark (its bg only themed on sig change). */
-        gutterCoverEl.style.cssText = 'position:absolute;left:-2px;bottom:-2px;' +
-          'height:32px;z-index:6;pointer-events:none';
+        /* v32: plot height ONLY (top:0, bottom:26px = above the
+           time-axis row). The v31 bottom 32px strip sat over the
+           first time tick label — black bar in Light. */
+        gutterCoverEl.style.cssText = 'position:absolute;left:-2px;top:-2px;' +
+          'bottom:26px;z-index:6;pointer-events:none';
         wrap.appendChild(gutterCoverEl);
         gutterCoverSig = '';
       }
@@ -2365,8 +2368,66 @@
       lastValueVisible: true, autoscaleInfoProvider: liveAutoscale,
     };
   }
+  /* v32: LWC canvas repaint after a theme switch can lag seconds
+     (white RSI pane under dark main / black main on light page),
+     despite applyOptions+resize in the same task. Cover every
+     chart surface with the NEW bg until a canvas pixel check
+     confirms the repaint landed (poll 80ms, hard cap 3.5s) —
+     a brief themed blank beats a mismatched black/white block. */
+  let lastThemeBg = null, themeCoverEls = [], themeCoverTimer = 0;
+  function hexRgb(hex) {
+    const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
+    return m ? [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)) : null;
+  }
+  function canvasMatchesBg(box, rgb) {
+    try {
+      const cvs = box.querySelectorAll('canvas');
+      let cv = null;
+      for (const c of cvs) if (!cv || c.width * c.height > cv.width * cv.height) cv = c;
+      if (!cv || cv.width < 8 || cv.height < 8) return true;
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return true;
+      const pts = [[4, 4], [cv.width >> 1, 4], [4, Math.max(4, cv.height - 34)]];
+      return pts.some(([x, y]) => {
+        const d = ctx.getImageData(x, y, 1, 1).data;
+        return Math.abs(d[0] - rgb[0]) + Math.abs(d[1] - rgb[1]) +
+               Math.abs(d[2] - rgb[2]) < 36;
+      });
+    } catch (e) { return true; }
+  }
+  function hideThemeCover() {
+    if (themeCoverTimer) { clearInterval(themeCoverTimer); themeCoverTimer = 0; }
+    for (const n of themeCoverEls) n.remove();
+    themeCoverEls = [];
+  }
+  function showThemeCover() {
+    hideThemeCover();
+    const rgb = hexRgb(cfg.bg);
+    const boxes = [];
+    for (const id of ['tvwrap', 'rsipane', 'macdpane']) {
+      const box = document.getElementById(id);
+      if (!box || box.style.display === 'none' || !box.clientWidth) continue;
+      if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
+      const cov = document.createElement('div');
+      cov.className = 'tvThemeCover'; cov.setAttribute('aria-hidden', 'true');
+      cov.style.cssText = 'position:absolute;inset:0;z-index:40;' +
+        'pointer-events:none;background:' + cfg.bg;
+      box.appendChild(cov); themeCoverEls.push(cov); boxes.push(box);
+    }
+    if (!boxes.length || !rgb) { hideThemeCover(); return; }
+    const deadline = Date.now() + 3500;
+    const check = () => {
+      if (Date.now() > deadline ||
+          boxes.every(b => canvasMatchesBg(b, rgb))) hideThemeCover();
+    };
+    requestAnimationFrame(() => requestAnimationFrame(check));
+    themeCoverTimer = setInterval(check, 80);
+  }
   function applySettings() {
     sanitizeCfg();
+    const bgChanged = lastThemeBg !== null && lastThemeBg !== cfg.bg;
+    lastThemeBg = cfg.bg;
+    if (bgChanged && chart) showThemeCover(); /* v32: cover before repaint */
     if (!chart) return;
     countdownSig = ''; selBarSig = '';
     const th = theme();

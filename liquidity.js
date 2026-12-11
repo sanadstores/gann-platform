@@ -511,7 +511,9 @@
     try { avoidRects = S.opts.avoidRects ? S.opts.avoidRects() : null; }
     catch (e) { avoidRects = null; }
     layoutWallLabels(labelItems, PB, 18, liveY, avoidRects).forEach(function (it) {
-      ctx.fillStyle = 'rgba(19,23,34,0.82)';
+      /* v32: plate follows page theme (was always dark) */
+      ctx.fillStyle = (document.documentElement.dataset.theme === 'light')
+        ? 'rgba(255,255,255,0.88)' : 'rgba(19,23,34,0.82)';
       ctx.fillRect(it.lx - 3, it.ly - 10, it.tw + 6, 14);
       ctx.fillStyle = it.col;
       if (ctx.fillText) ctx.fillText(it.txt, it.lx, it.ly);

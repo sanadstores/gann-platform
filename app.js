@@ -1266,9 +1266,13 @@ async function loadMarket(isAutoRetry) {
   /* v31: never leave the old market's price/panels under the new
      header while fetching (mixed ETH-under-BTC state). */
   $('lastPrice').textContent = STATE.symbol + '  …';
-  if (typeof renderProPanels === 'function') renderProPanels();
   $('chartInfo').textContent = ''; syncChartInfoReserve($('chartInfo'));
+  /* v32: clear old candles + MTF rows BEFORE rendering panels —
+     v31 rendered first, so old analysis/Key Levels sat under the
+     new market heading for the whole fetch. */
   STATE.candles = []; STATE.rsi = []; STATE.pivots = []; STATE.smc = null; STATE.divergences = []; STATE.signals = []; STATE.gsqPivotIdx = null;
+  if (typeof PRO !== 'undefined' && PRO.marketId !== def.id) { PRO.rows = {}; PRO.marketId = def.id; PRO.at = 0; }
+  if (typeof renderProPanels === 'function') renderProPanels();
   GannChart.setCandles([]); drawChart();
   try {
     const { cs, kind, sym } = await fetchMarketChain(def, STATE.tf, seq);
@@ -3208,7 +3212,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=31');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=32');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -3292,7 +3296,12 @@ function eventLabel(ev) {
 function calFilteredEvents() {
   const pf = ($('calPlanetFilter') || {}).value || '';
   const tf = ($('calTypeFilter') || {}).value || '';
+  /* v32: upcoming = from LOCAL start of today (cached events from
+     before midnight / UTC-dated yesterday never show as upcoming) */
+  const now = new Date();
+  const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   return CAL.events.filter(e => {
+    if (e.date.getTime() < dayStart) return false;
     if (tf && e.kind !== tf) return false;
     if (pf && !(e.planet === pf || e.a === pf || e.b === pf ||
                 (pf === 'Moon' && (e.kind === 'moon' || e.kind === 'eclipse')))) return false;
@@ -3304,7 +3313,7 @@ function renderCalendar() {
   if (!CAL.events.length) return;
   $('calOut').innerHTML = evs.length
     ? '<table><tr><th>' + t('date') + '</th><th>' + t('event') + '</th></tr>' +
-      evs.map((e, k) => `<tr class="clickrow" tabindex="0" data-cal-idx="${CAL.events.indexOf(e)}" title="${t('calJumpHint')}"><td>${fmtDate(e.date.getTime())}</td><td>${eventLabel(e)}</td></tr>`).join('') + '</table>'
+      evs.map((e, k) => `<tr class="clickrow" tabindex="0" data-cal-idx="${CAL.events.indexOf(e)}" title="${t('calJumpHint')}"><td>${fmtLocalDate(e.date.getTime())}</td> /* v32: local date, not UTC */<td>${eventLabel(e)}</td></tr>`).join('') + '</table>'
     : '<p class="muted">' + t('calNoEvents') + '</p>';
   $('calOut').querySelectorAll('tr[data-cal-idx]').forEach(row => {
     const go = () => { const e = CAL.events[+row.dataset.calIdx]; if (e) jumpChartToDate(e.date.getTime()); };
@@ -3378,10 +3387,14 @@ async function computeCalendar(force) {
   const orb = parseFloat(($('orbInput') || {}).value) || 1.5;
   if (CAL.computing) return;
   if (!force && CAL.events.length && CAL.orb === orb &&
+      CAL.day === fmtLocalDate(Date.now()) &&
       Date.now() - (CAL.at || 0) < 600000) { renderCalendar(); return; }
   CAL.computing = true;
   $('calOut').innerHTML = '<p class="muted">' + t('loading') + '</p>';
-  const from = Date.now(), to = from + 60 * 86400000;
+  /* v32: window opens at LOCAL midnight today, not now/UTC */
+  const _now = new Date();
+  const from = new Date(_now.getFullYear(), _now.getMonth(), _now.getDate()).getTime();
+  const to = from + 60 * 86400000;
   let evs = null;
   try {
     evs = normalizeEvents(await astroWorkerCall('calendar',
@@ -3416,7 +3429,7 @@ async function computeCalendar(force) {
       kept.push(e);
     }
     evs = kept; }
-  CAL.events = evs; CAL.at = Date.now(); CAL.orb = orb; CAL.computing = false;
+  CAL.events = evs; CAL.at = Date.now(); CAL.orb = orb; CAL.day = fmtLocalDate(Date.now()); CAL.computing = false;
   renderCalendar();
 }
 if ($('calBtn')) $('calBtn').onclick = () => computeCalendar(true);
@@ -6816,11 +6829,21 @@ function keyLevelsData() {
   const last = cs[cs.length - 1];
   const daily = PRO.rows['1d'] && PRO.rows['1d'].cs;
   let prevDay = null, pivotSrc = '';
-  if (daily && daily.length >= 2) {
+  if (REPLAY.on && daily && daily.length) {
+    /* v32: replay pivots must be as-of the replay bar — PRO daily
+       rows are LIVE, so daily[len-2] was a FUTURE day vs a Dec-9
+       replay bar (lookahead). Use last daily bar from a UTC day
+       strictly before the replay bar's day (completed then). */
+    const dayStart = Math.floor(last.t / 86400000) * 86400000;
+    for (let i = daily.length - 1; i >= 0; i--)
+      if (daily[i].t < dayStart) { prevDay = daily[i]; break; }
+    if (prevDay) pivotSrc = '1D ' + fmtDate(prevDay.t);
+  } else if (daily && daily.length >= 2) {
     // last daily bar is today (forming); classic pivots use yesterday
     prevDay = daily[daily.length - 2];
     pivotSrc = '1D ' + fmtDate(prevDay.t);
-  } else if (cs.length >= 2) {
+  }
+  if (!prevDay && cs.length >= 2) {
     prevDay = cs[cs.length - 2];
     pivotSrc = tfLabel(STATE.tf) + ' ' + fmtDate(prevDay.t);
   }
@@ -6937,7 +6960,7 @@ function renderProPanels() {
     sp.innerHTML = '<div class="autorow"><span>⭐ ' + t('sanadName') + '</span><span class="muted">' +
       (ar ? 'مطفأ — فعّله من أدوات جان أو المؤشرات السريعة' : 'Off — enable it from Gann tools or quick indicators') +
       '</span></div>';
-  } else if (!STATE.candles.length) {
+  } else if (STATE.loading || !STATE.candles.length) {
     sp.innerHTML = '<h4>⭐ ' + t('sanadName') + '</h4><p class="muted">' +
       (STATE.loading ? t('proLoading') : t('proEmpty')) + '</p>';
   } else {
@@ -6983,7 +7006,10 @@ function renderProPanels() {
   }
   /* --- Multi-timeframe summary --- */
   const mp = $('mtfPanel');
-  if (!STATE.candles.length && !PRO.loading) {
+  if (STATE.loading) {
+    /* v32: never old-market MTF under the new heading while loading */
+    mp.innerHTML = '<h4>' + t('mtfTitle') + '</h4><p class="muted">' + t('proLoading') + '</p>';
+  } else if (!STATE.candles.length && !PRO.loading) {
     mp.innerHTML = '<h4>' + t('mtfTitle') + '</h4><p class="muted">' + t('proEmpty') + '</p>';
   } else {
     const rowsHtml = MTF_TFS.map(tf => {
@@ -6991,7 +7017,18 @@ function renderProPanels() {
       if (!row) return '<tr><td>' + tfLabel(tf) + '</td><td colspan="3" class="muted">' + t('proLoading') + '</td></tr>';
       if (row.error || !row.cs || !row.cs.length)
         return '<tr><td>' + tfLabel(tf) + '</td><td colspan="3" class="down">' + t('proErr') + '</td></tr>';
-      const d = mtfRowData(tf, row.cs);
+      /* v32: in replay, slice each TF to bars CLOSED by the replay
+         bar's close — live rows were future data, unlabeled. */
+      let rowCs = row.cs;
+      if (REPLAY.on && STATE.candles.length) {
+        const asOf = STATE.candles[STATE.candles.length - 1].t + (TF_MS[STATE.tf] || 0);
+        rowCs = tf === STATE.tf ? STATE.candles
+          : row.cs.filter(c => c.t + (TF_MS[tf] || 0) <= asOf);
+        if (rowCs.length < 2)
+          return '<tr><td>' + tfLabel(tf) + '</td><td colspan="3" class="muted">' +
+            t('replayMark') + '</td></tr>';
+      }
+      const d = mtfRowData(tf, rowCs);
       const trendTxt = d.trend > 0 ? '<span class="up">▲ ' + t('autoUp') + '</span>'
         : d.trend < 0 ? '<span class="down">▼ ' + t('autoDown') + '</span>' : '◆ ' + t('autoRange');
       const dec = d.decision
@@ -7004,7 +7041,8 @@ function renderProPanels() {
         '</td><td>' + trendTxt + '</td><td>' + (d.rsi != null ? d.rsi.toFixed(1) : '—') +
         '</td><td>' + dec + '</td></tr>';
     }).join('');
-    mp.innerHTML = '<h4>' + t('mtfTitle') + '</h4>' +
+    mp.innerHTML = '<h4>' + t('mtfTitle') +
+      (REPLAY.on ? ' <span class="down">' + t('replayMark') + '</span>' : '') + '</h4>' +
       '<div class="tbl"><table><tr><th>' + t('mtfTf') + '</th><th>' + t('mtfTrend') +
       '</th><th>RSI</th><th>' + t('mtfDecision') + '</th></tr>' + rowsHtml + '</table></div>' +
       '<p class="muted">' + t('mtfNote') + '</p>';
@@ -7016,7 +7054,8 @@ function renderProPanels() {
    engine per TF) stays on its slower cadence. */
 function renderKeyLevels() {
   const kp = $('keyPanel'); if (!kp) return;
-  const levels = keyLevelsData();
+  /* v32: loading = loading everywhere, no old levels under new market */
+  const levels = STATE.loading ? null : keyLevelsData();
   if (!levels || !levels.length) {
     kp.innerHTML = '<h4>' + t('keyTitle') + '</h4><p class="muted">' +
       (STATE.loading ? t('proLoading') : t('proEmpty')) + '</p>';
@@ -7146,6 +7185,9 @@ function applyReplayIndex() {
   else if (window.GannChart) GannChart.setCandles(STATE.candles, { fit: false });
   drawChart(); updateLastPrice(); replayInfo(); ensureLiveVisible();
   if (typeof renderKeyLevels === 'function') renderKeyLevels(); /* v31: as-of-bar levels */
+  /* v32: MTF as-of-bar too — manual steps re-render pro panels;
+     during play the replayMark label keeps it honest without jank. */
+  if (!REPLAY.playing && typeof renderProPanels === 'function') renderProPanels();
   if (AUTO.on) runAutoAnalysis(); // decision recomputed as of the replay bar
 }
 function stopReplayTimer() {
@@ -7389,7 +7431,7 @@ document.addEventListener('fullscreenchange', () => setTimeout(settleChartLayout
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp31 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp30 = window.GannApp31 = window.GannApp32 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,
