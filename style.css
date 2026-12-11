@@ -874,7 +874,10 @@ body.chart-immersive .mobiletabbar,.chartwrap:fullscreen .mobiletabbar{display:n
 .liq-canvas{z-index:2!important} /* heatmap over candles, under drawings/legend */
 #tvwrap .liq-readout{top:auto!important;bottom:96px;left:10px;right:auto;
   inset-inline-start:auto!important;z-index:6!important;
-  max-width:min(340px,calc(100% - 96px))!important}
+  max-width:min(340px,calc(100% - 96px))!important;
+  /* Bounded inside the chart: a tall readout on a short phone chart
+     used to run off the top edge. Scrolls internally instead. */
+  max-height:calc(100% - 110px);overflow-y:auto;overscroll-behavior:contain}
 .sanadchip{position:absolute;left:66px;bottom:38px;z-index:7;display:flex;
   align-items:center;gap:2px;min-height:44px;padding:0 4px 0 10px;
   background:rgba(122,90,10,.94);color:#fff3cf;border:1px solid rgba(255,209,102,.55);
@@ -896,3 +899,101 @@ body.chart-immersive .mobiletabbar,.chartwrap:fullscreen .mobiletabbar{display:n
   .liqctl input[type="range"]{width:88px}
 }
 @media print{.sanadchip,.liq-readout,.liq-canvas{display:none!important}}
+/* Scanner results fit the panel: wrap instead of hiding columns
+   behind horizontal scroll on a phone. */
+.tbl table.scantable{font-size:12.5px}
+.tbl table.scantable th,.tbl table.scantable td{white-space:normal;padding:7px 6px;vertical-align:top}
+html[lang="en"] #calOut:empty::before,html[lang="en"] #scanOut:empty::before,
+html[lang="en"] #positionsNow:empty::before{content:"Nothing yet — it computes when the panel opens / scan runs"}
+html[lang="ar"] #calOut:empty::before,html[lang="ar"] #scanOut:empty::before,
+html[lang="ar"] #positionsNow:empty::before{content:"لا بيانات بعد — تُحسب عند فتح اللوحة / تشغيل الفحص"}
+
+/* ============================================================
+   v19 Lane B: layout/viewport/watchlist.
+   Fixes: 1920px overflow (1500px cap + 300px tools squeezed the
+   plot to ~40%), toolbar clipped by scrollfade mask RTL+EN,
+   readouts below fold, watchlist toggle dead on desktop,
+   preset active state + contents subtitle, replay bar pinned,
+   light-theme OHLC/legend contrast. No horizontal page scroll
+   at 360/768/1280/1920; chart is the dominant area.
+   ============================================================ */
+html,body{overflow-x:clip;max-width:100%}
+.tabpage{max-width:none;padding:8px 10px}
+.layout{grid-template-columns:minmax(0,1fr) 272px;gap:8px}
+.layout>*,.chartwrap,.tools,.chartcol,.chartrow{min-width:0;max-width:100%}
+img{max-width:100%}
+/* toolbar/preset/TF strips scroll inside themselves, unmasked so the
+   edge buttons are never half-clipped; thin visible scrollbar instead */
+.toolgroup.scrollfade,.presetbar.scrollfade,.tfbar.scrollfade{
+  -webkit-mask-image:none;mask-image:none;scrollbar-width:thin;
+  scrollbar-color:var(--line2) transparent}
+.tvtoolbar,.presetbar{max-width:100%;overflow:hidden}
+.presetbar{overflow-x:auto}
+.toolgroup{overflow-x:auto}
+.toolgroup button,.presetbtn{flex-shrink:0}
+/* chart dominant + readouts in first viewport on desktop heights */
+@media(min-width:641px){
+  #tvwrap{height:clamp(380px,calc(100dvh - 440px - var(--paneTotal,0px)),640px)}
+  .disclaimer{padding:3px 14px;font-size:11.5px}
+  .controls{padding:5px 12px}
+  .presetbar{padding:4px 8px}
+  .tvtoolbar{padding:4px 8px}
+}
+.chartinfo{max-height:76px;overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.tfbar{position:sticky;bottom:0;z-index:20}
+.watchpanel{width:228px}
+.watchrow.stale .wprice,.watchrow.stale .wchg{opacity:.62;font-style:italic}
+.watchrow.active{box-shadow:inset 3px 0 0 var(--blue)}
+/* watchlist: in-flow only when wide AND open; drawer below 1100px
+   (was in-flow 240px at 768-1099, squeezing the plot) */
+@media(min-width:1100px){
+  .watchpanel:not([hidden]){display:flex}
+}
+@media(max-width:1099px){
+  .chartrow{position:relative}
+  .watchpanel{position:absolute;right:0;top:0;bottom:0;z-index:11;
+    width:min(250px,82vw);box-shadow:-12px 0 34px rgba(0,0,0,.5)}
+}
+/* toolbar labels only when there is room for all of them */
+@media(max-width:1500px){
+  .toolgroup .btnlabel{display:none}
+  .toolgroup #indBtn .btnlabel{display:inline}
+  .autobtn{max-width:190px;overflow:hidden;text-overflow:ellipsis}
+}
+/* presets: contents subtitle + unmistakable active state */
+.presetbtn{display:inline-flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:0;line-height:1.25;padding:5px 14px}
+.preset-sub{font-size:10px;font-weight:600;color:var(--muted);white-space:nowrap}
+.presetbtn.active{box-shadow:0 2px 10px rgba(41,98,255,.45)}
+.presetbtn.active::before{content:"✓ "}
+.presetbtn.active .preset-sub{color:rgba(255,255,255,.85)}
+/* replay controls stay on screen */
+.replaybar{position:sticky;top:0;z-index:30;flex-wrap:wrap;max-width:100%}
+.rpinfo{flex:1 1 140px;white-space:normal}
+/* light theme: OHLC legend, pane labels, loading/error, source chip */
+html[data-theme="light"] #tvLegend{background:rgba(255,255,255,.88);
+  color:#2a3040;border:1px solid #d8dee9}
+html[data-theme="light"] #tvLegend .lg-sym{color:#10141f}
+html[data-theme="light"] #tvLegend .lg-k{color:#5b6474}
+html[data-theme="light"] .panelabel{background:rgba(255,255,255,.88);color:#3d4659}
+html[data-theme="light"] .chartloading{background:rgba(244,246,251,.92)}
+html[data-theme="light"] .charterror{background:rgba(244,246,251,.95)}
+html[data-theme="light"] .charterror p{color:#b3261e}
+html[data-theme="light"] .chartsource{color:#3d4659}
+html[data-theme="light"] .fsbig{background:rgba(255,255,255,.94);color:#10141f}
+html[data-theme="light"] .watchrow{border-bottom-color:rgba(16,24,40,.07)}
+html[data-theme="light"] .tooloverflow button .btnlabel{color:#5b6474}
+@media(max-width:640px){
+  /* preset bar joined the chrome stack: reserve for it so chart +
+     readout + TF stay reachable; mobile tab bar + safe-area kept */
+  #tvwrap{height:min(54dvh,calc(100dvh - 360px - var(--paneTotal,0px)));min-height:260px}
+  body[data-panes="1"] #tvwrap,body[data-panes="2"] #tvwrap{min-height:170px}
+  .tfbar{bottom:calc(58px + env(safe-area-inset-bottom,0px))}
+  .topbar{max-width:100%}
+  .brand{min-width:0}
+  .topbtns{flex-shrink:1;min-width:0}
+  .presetbtn{padding:5px 10px}
+  .chartinfo{max-height:64px}
+}
+body.chart-immersive .tfbar,.chartwrap:fullscreen .tfbar{position:static}

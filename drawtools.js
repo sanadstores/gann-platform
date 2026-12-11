@@ -238,6 +238,12 @@
     };
     if (type === 'brush') s.width = 3;
     if (type === 'highlighter') { s.width = 14; s.fill = 0.35; }
+    /* v19: fills are a tint, never an opaque block over the candles.
+       Shape/channel/gann fills default to 8% (was 12% everywhere, and
+       the selection halo re-painted the fill on top of itself). */
+    if (['rect', 'rotrect', 'circle', 'ellipse', 'triangle', 'channel',
+         'fibchannel', 'flattop', 'disjoint', 'gannbox', 'gannsquare',
+         'gannsquarefixed'].indexOf(type) >= 0) s.fill = 0.08;
     if (type === 'text' || type === 'note' || type === 'signpost' || type === 'flag') s.text = 'Text';
     if (type === 'fib' || type === 'fibext' || type === 'fibchannel') {
       s.levels = {};
@@ -481,7 +487,7 @@
             if (i + 1 < fr.length && fillA > 0 && levelOn(fr[i + 1])) {
               var pA = add(a, mul(off, f)), pB = add(b, mul(off, f));
               var pC = add(b, mul(off, fr[i + 1])), pD = add(a, mul(off, fr[i + 1]));
-              poly([pA, pB, pC, pD], true, color, 0, null, rgba(bandCols[i % bandCols.length], Math.min(fillA, 0.1)));
+              poly([pA, pB, pC, pD], true, color, 0, null, rgba(bandCols[i % bandCols.length], Math.min(fillA, 0.07)));
             }
           });
         }
@@ -655,7 +661,7 @@
         for (var bi = 0; bi + 1 < shown.length; bi++) {
           var yA = Y(originP + base * shown[bi]), yB = Y(originP + base * shown[bi + 1]);
           poly([{ x: xL, y: yA }, { x: xR, y: yA }, { x: xR, y: yB }, { x: xL, y: yB }],
-            true, color, 0, null, rgba(band[bi % band.length], Math.min(fillA, 0.1)));
+            true, color, 0, null, rgba(band[bi % band.length], Math.min(fillA, 0.07)));
         }
         shown.forEach(function (f) {
           var price = originP + base * f, y = Y(price);
@@ -843,15 +849,31 @@
       /* ---------- positions ---------- */
       case 'longpos': case 'shortpos': {
         if (!b) return [];
-        var entry = a.price, targetP = b.price;
-        var stopP = c ? c.price : entry - (targetP - entry) / 2;
+        /* v19 direction is ENFORCED by the tool, never by click order:
+           long = target above entry / stop below; short = target
+           BELOW entry / stop ABOVE. A target/stop clicked (or dragged,
+           or saved by an older version) on the wrong side is mirrored
+           to the correct side at the same distance, so a short can
+           never render as a long. Degenerate placement (target or
+           stop within 0.1% of entry — e.g. the first-click preview
+           where the hover point IS the entry) falls back to a sane
+           default box: target 2% away, stop 1% away (R:R 2). */
+        var dir = type === 'longpos' ? 1 : -1;
+        var entry = a.price;
+        var minDist = Math.abs(entry) * 0.001;
+        var reward = Math.abs(b.price - entry);
+        if (!(reward > minDist)) reward = Math.abs(entry) * 0.02 || 1;
+        var risk = c ? Math.abs(c.price - entry) : reward / 2;
+        if (!(risk > minDist)) risk = reward / 2;
+        var targetP = entry + dir * reward;
+        var stopP = entry - dir * risk;
         var zx1 = a.x;
         var zx2 = b.x > a.x + 30 ? b.x : Math.min(plotR, a.x + 160);
+        if (zx2 - zx1 < 40) zx2 = Math.min(plotR, zx1 + 40);
         var yE = Y(entry), yT = Y(targetP), yS = Y(stopP);
         rect(zx1, Math.min(yE, yT), zx2 - zx1, Math.abs(yT - yE), GREEN, 1.1, rgba(GREEN, 0.18));
         rect(zx1, Math.min(yE, yS), zx2 - zx1, Math.abs(yS - yE), RED, 1.1, rgba(RED, 0.18));
         seg({ x: zx1, y: yE }, { x: zx2, y: yE }, color, width, dash);
-        var reward = Math.abs(targetP - entry), risk = Math.abs(entry - stopP);
         var rr = risk > 0 ? reward / risk : 0;
         var qty = (S.qty != null && isFinite(S.qty)) ? +S.qty
           : (risk > 0 ? (num(S.account, 10000) * num(S.riskPct, 1) / 100) / risk : 0);
@@ -865,7 +887,12 @@
           'Stop ' + fmtP(stopP) + ' (' + (pctOf(stopP) >= 0 ? '+' : '') + trimNum(pctOf(stopP)) +
           '%) Risk ' + trimNum(riskAmt), RED, 11, 'left');
         text(zx2 + 6, yE, 'R:R ' + trimNum(rr), GOLD, 12, 'left', 'rgba(19,23,34,.85)');
-        dot(a); dot(b); if (c) dot(c);
+        /* Handles sit on the EFFECTIVE target/stop edges (mirrored
+           when the stored anchor was on the wrong side), never
+           detached from the box they resize. */
+        dot(a);
+        dot({ x: b.x, y: yT });
+        dot({ x: c ? c.x : zx2, y: yS });
         break;
       }
       case 'forecast': {
@@ -1249,5 +1276,23 @@
     return best;
   }
 
-  return { TOOLS: TOOLS, geometry: geometry, paint: paint, hitDistance: hitDistance, defaults: defaults, iconSvg: iconSvg, SVG_PATHS: SVG_PATHS };
+  /* Effective long/short levels for an entry/target/stop triple:
+     direction enforced (long target above/stop below, short the
+     inverse), wrong-side anchors mirrored at the same distance,
+     degenerate distances replaced by the 2%/1% default box.
+     chart.js uses this to normalize stored anchors on placement so
+     handles and geometry always agree. */
+  function positionLevels(type, entry, target, stop) {
+    var dir = type === 'shortpos' ? -1 : 1;
+    var minDist = Math.abs(entry) * 0.001;
+    var reward = Math.abs(target - entry);
+    if (!(reward > minDist)) reward = Math.abs(entry) * 0.02 || 1;
+    var risk = stop == null ? reward / 2 : Math.abs(stop - entry);
+    if (!(risk > minDist)) risk = reward / 2;
+    return { entry: entry, target: entry + dir * reward,
+             stop: entry - dir * risk, reward: reward, risk: risk,
+             rr: risk > 0 ? reward / risk : 0 };
+  }
+
+  return { TOOLS: TOOLS, geometry: geometry, paint: paint, hitDistance: hitDistance, defaults: defaults, iconSvg: iconSvg, SVG_PATHS: SVG_PATHS, positionLevels: positionLevels };
 });

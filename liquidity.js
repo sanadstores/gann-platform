@@ -179,6 +179,9 @@
       cand.sort(function (a, b) { return b.qty - a.qty; });
       out = out.concat(cand.slice(0, 3));
     });
+    /* Display order = price order (high to low, like the chart and
+       the readout list) — selection above stays top-qty per side. */
+    out.sort(function (a, b) { return b.price - a.price; });
     return out;
   }
   function currentBinned() {
@@ -283,12 +286,25 @@
     if (S.ctx) S.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     S._w = w; S._h = h;
   }
+  function plotBounds(W, H) {
+    var b = null;
+    try { b = S.opts.plotBounds && S.opts.plotBounds(); } catch (e) { b = null; }
+    if (b && isFinite(b.x) && isFinite(b.w) && b.w > 40)
+      return { x: Math.max(0, b.x), y: Math.max(0, b.y || 0),
+               w: Math.min(b.w, W), h: Math.min(b.h || H, H) };
+    return { x: 0, y: 0, w: W, h: H };
+  }
   function render() {
     if (!S.ctx || !S.canvas) return;
     sizeCanvas();
     var ctx = S.ctx, W = S._w || 800, H = S._h || 400;
     ctx.clearRect(0, 0, W, H);
     if (!S.enabled || S.market.kind === 'none' || !S.columns.length) return;
+    /* Everything clips to the PLOT: heatmap/labels must never paint
+       over the price axis (the old full-canvas smear at the edge). */
+    var PB = plotBounds(W, H);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(PB.x, PB.y, PB.w, PB.h); ctx.clip();
     if (typeof document !== 'undefined' && document.hidden) return;
     /* global log-scale reference from visible-ish columns */
     var maxQ = 0;
@@ -300,7 +316,10 @@
       var x = timeToX(col.t);
       if (x === null || x < -60 || x > W + 60) continue; /* skip offscreen */
       var x2 = timeToX(col.t + SAMPLE_MS);
-      var w = (x2 !== null && x2 > x) ? Math.max(1, Math.min(40, x2 - x)) : 3;
+      /* Cap column width: at the live edge one second can map to a
+         huge x-span and painted a solid block over the axis. */
+      var w = (x2 !== null && x2 > x) ? Math.max(1, Math.min(14, x2 - x)) : 3;
+      if (x > PB.x + PB.w) continue;
       for (var i = 0; i < col.rows; i++) {
         var q = col.data[i];
         if (q <= 0) continue;
@@ -309,8 +328,10 @@
         if (yHi === null || yLo === null) continue;
         var y = Math.min(yHi, yLo), hh = Math.max(1, Math.abs(yLo - yHi));
         if (y + hh < 0 || y > H) continue;
-        var t = Math.log1p(q) / logMax;
-        ctx.fillStyle = colorFor(t, (0.10 + 0.80 * t) * S.intensity);
+        /* Cap intensity: full-alpha white/yellow hid the candles
+           under the heatmap. t and alpha both saturate below 1. */
+        var t = Math.min(0.92, Math.log1p(q) / logMax);
+        ctx.fillStyle = colorFor(t, (0.08 + 0.50 * t) * S.intensity);
         ctx.fillRect(x, y, w, hh);
       }
     }
@@ -336,23 +357,38 @@
         if (y === null || y < 0 || y > H) return;
         ctx.strokeStyle = pair[2]; ctx.lineWidth = 1;
         if (ctx.setLineDash) ctx.setLineDash([5, 4]);
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(PB.x, y); ctx.lineTo(PB.x + PB.w, y); ctx.stroke();
         if (ctx.setLineDash) ctx.setLineDash([]);
       });
-    /* wall outlines + labels (right side) */
+    /* Wall outlines + labels INSIDE the plot, right-aligned to the
+       plot edge (never under the price axis), with a readable pill
+       background and de-overlapped label rows. */
     var walls = computeWalls(currentBinned());
     ctx.font = '11px system-ui, sans-serif';
+    var placed = [];
     walls.forEach(function (wl) {
       var y = priceToY(wl.price);
-      if (y === null || y < 0 || y > H) return;
-      ctx.strokeStyle = wl.side === 'bid' ? '#26de81' : '#ff4757';
+      if (y === null || y < PB.y || y > PB.y + PB.h) return;
+      var col = wl.side === 'bid' ? '#26de81' : '#ff4757';
+      ctx.strokeStyle = col;
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(Math.max(0, W - 150), y - 5, 150, 10);
-      ctx.fillStyle = ctx.strokeStyle;
+      var boxW = Math.min(150, PB.w);
+      ctx.strokeRect(PB.x + PB.w - boxW, y - 5, boxW, 10);
       var txt = (wl.side === 'bid' ? L('جدار شراء ', 'Bid wall ') : L('جدار بيع ', 'Ask wall ')) +
                 fmtPrice(wl.price) + ' · ' + fmtQty(wl.qty);
-      if (ctx.fillText) ctx.fillText(txt, Math.max(2, W - 148), y - 8);
+      var tw = ctx.measureText ? ctx.measureText(txt).width : txt.length * 6;
+      var lx = Math.max(PB.x + 2, PB.x + PB.w - tw - 8);
+      var ly = Math.max(PB.y + 12, Math.min(PB.y + PB.h - 4, y - 8));
+      for (var i = 0; i < placed.length; i++)
+        if (Math.abs(ly - placed[i]) < 14) ly = placed[i] + 14;
+      ly = Math.min(ly, PB.y + PB.h - 4);
+      placed.push(ly);
+      ctx.fillStyle = 'rgba(19,23,34,0.82)';
+      ctx.fillRect(lx - 3, ly - 10, tw + 6, 14);
+      ctx.fillStyle = col;
+      if (ctx.fillText) ctx.fillText(txt, lx, ly);
     });
+    ctx.restore();
   }
   function requestRender() {
     if (!S.enabled) return;
@@ -367,8 +403,16 @@
   /* ---------------- readout DOM ---------------- */
   function fmtPrice(p) {
     if (p === null || p === undefined || !isFinite(p)) return '—';
-    var d = p < 1 ? 5 : p < 10 ? 4 : p < 1000 ? 2 : 1;
+    /* Forex pairs price under 10 and need 5 decimals (EUR/USD);
+       matches app.js priceDecimals. */
+    var a = Math.abs(p);
+    var d = a >= 1000 ? 2 : a >= 10 ? 3 : 5;
     return Number(p).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+  function fmtSpread(p) {
+    if (p === null || p === undefined || !isFinite(p)) return '—';
+    if (p === 0) return '0';
+    return String(Number(p.toPrecision(3)));
   }
   function fmtQty(q) {
     if (!isFinite(q)) return '—';
@@ -414,7 +458,7 @@
       '<div style="color:#8b949e">' + escapeHtml(r.status) + '</div>' +
       imbHtml +
       '<div style="direction:ltr;text-align:' + (ar ? 'right' : 'left') + '">' +
-        'Spread: ' + fmtPrice(r.spread) + ' · CVD: ' +
+        'Spread: ' + fmtSpread(r.spread) + ' · CVD: ' +
         '<b style="color:' + (r.cvd >= 0 ? '#26de81' : '#ff4757') + '">' +
         (r.cvd >= 0 ? '+' : '') + fmtQty(r.cvd) + '</b></div>' +
       wallsHtml +
@@ -784,6 +828,7 @@
       state: S,
       binBook: binBook, imbalance: imbalance, computeWalls: computeWalls,
       adaptiveHalf: adaptiveHalf, sourceLabel: sourceLabel, krakenPair: krakenPair,
+      fmtPrice: fmtPrice, fmtSpread: fmtSpread, plotBounds: plotBounds,
       sample: sample, render: render
     }
   };

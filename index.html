@@ -20,7 +20,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
 <a class="skiplink" href="#tvwrap" data-shell-i18n="skipChart">تخطَّ إلى الشارت</a>
@@ -28,7 +28,7 @@
   <div class="brand">
     <img src="icon-192.png" alt="" class="logo">
     <div>
-      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v18</span></h1>
+      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v19</span></h1>
       <p class="tag" data-i18n="appTag">أدوات جان الفلكية والزمنية — تعليمي فقط</p>
     </div>
   </div>
@@ -57,7 +57,7 @@
           <option value="m:bnb">BNB/USDT</option>
         </optgroup>
         <optgroup label="المعادن والطاقة — Metals &amp; Energy" id="ogMetals" data-shell-optgroup="ogMetals">
-          <option value="m:gold" data-shell-i18n="optGold">🥇 ذهب XAU/USD Gold</option>
+          <option value="m:gold" data-shell-i18n="optGold">🥇 ذهب (PAXG)</option>
           <option value="m:silver" data-shell-i18n="optSilver">🥈 فضة XAG/USD Silver</option>
           <option value="m:wti" data-shell-i18n="optWti">نفط WTI Oil</option>
           <option value="m:brent" data-shell-i18n="optBrent">نفط Brent Oil</option>
@@ -469,7 +469,7 @@
       <label class="setlab"><span data-i18n="scanSort">الترتيب</span><select id="scanSort">
         <option value="strength" data-i18n="scanSortStrength">الأقوى أولًا</option>
         <option value="date" data-i18n="scanSortDate">الأحدث أولًا</option></select></label>
-      <label class="setlab"><span data-i18n="scanMaxDist">أقصى بعد عن خط GPL %</span><input type="number" id="scanMaxDist" step="any" min="0" placeholder="∞" style="width:80px"></label>
+      <label class="setlab"><span data-i18n="scanMaxDist">أقصى بعد عن خط GPL %</span><input type="number" id="scanMaxDist" step="any" min="0" placeholder="∞ بلا حد" title="أقصى بعد عن خط GPL % — ∞ = بلا حد · Max GPL distance % — ∞ = no limit" style="width:80px"></label>
       <label class="setlab"><span data-i18n="scanLookback">نافذة الحداثة (شمعة)</span><input type="number" id="scanLookback" step="1" min="1" value="12" style="width:80px"></label>
     </div>
     <button id="scanBtn" class="btn gold" data-i18n="scanBtn">ابدأ الفحص</button>
@@ -548,18 +548,18 @@
   <p class="sigfoot" data-i18n="sigDisclaimer">⚠️ علامات الشراء/البيع على الشارت إشارات تعليمية ناتجة عن التقاء الأدوات (SMC + دايفرجنس RSI + المستويات الكوكبية) لدراسة الأساليب تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.</p>
 </footer>
 
-<script src="lightweight-charts.js?v=18"></script>
-<script src="astro.js?v=18"></script>
-<script src="drawtools.js?v=18"></script>
-<script src="chart.js?v=18"></script>
-<script src="liquidity.js?v=18"></script>
-<script src="app.js?v=18"></script>
+<script src="lightweight-charts.js?v=19"></script>
+<script src="astro.js?v=19"></script>
+<script src="drawtools.js?v=19"></script>
+<script src="chart.js?v=19"></script>
+<script src="liquidity.js?v=19"></script>
+<script src="app.js?v=19"></script>
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').then(reg => { try { reg.update(); } catch (e) {} }).catch(()=>{});
   // When a NEW service worker takes control (new version deployed), reload
   // once so the phone never keeps running the old design/code.
-  const APP_VERSION = '18'; // keep in sync with ?v= assets + sw.js VERSION
+  const APP_VERSION = '19'; // keep in sync with ?v= assets + sw.js VERSION
   let swReloaded = false;
   try { swReloaded = sessionStorage.getItem('gannSwReload') === APP_VERSION; } catch (e) {}
   navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -593,7 +593,7 @@ const SHELL_EN = {
   help6b:'Alt+T trendline • Alt+H horizontal line • Alt+F Fibonacci • Alt+R rectangle • Alt+V vertical line • Alt+X delete selected drawing • Alt+Z undo • Esc cancel current drawing. Inactive while typing in any field.',
   helpDisc:'⚠️ An educational platform for studying W.D. Gann methods — not financial advice, no profit promises. Trading involves risk.',
   ogMetals:'Metals & Energy', ogIdx:'Indices', ogFx:'Forex', ogStocks:'Stocks',
-  optGold:'🥇 Gold XAU/USD', optSilver:'🥈 Silver XAG/USD', optWti:'WTI Oil', optBrent:'Brent Oil',
+  optGold:'🥇 Gold (PAXG token)', optSilver:'🥈 Silver XAG/USD', optWti:'WTI Oil', optBrent:'Brent Oil',
   toolsHead:'🧰 Gann & astro tools (14)', indQuick:'Quick indicators',
   indQuickHint:'Full settings under the ƒx button above the chart',
   toolsNote:'Switch a tool on and its settings appear right under it. The chart opens clean — add only what you need.',

@@ -49,7 +49,7 @@ const I18N = {
     posNow: 'مواقع الكواكب الآن (جيوسنترية)', calTitle: 'التقويم الفلكي — الأحداث القادمة',
     orbLabel: 'الأورب الأقصى للزوايا (درجة)', calBtn: 'حساب 60 يومًا قادمة',
     scanTitle: 'سكانر الدايفرجنس (MACD أساسي + RSI) + تصنيف الخطوط الكوكبية',
-    scanDesc: 'يفحص أسواق العملات الرقمية الحقيقية (Binance) ويبحث عن دايفرجنس صاعد/هابط حديث، وعن شموع لامست خط الكوكب المختار.',
+    scanDesc: 'يفحص كل الأسواق العشرين في المنصة (كل سوق من مصدره الحقيقي: Binance أو Kraken أو Hyperliquid) ويبحث عن دايفرجنس صاعد/هابط حديث، وعن شموع لامست خط الكوكب المختار.',
     planet: 'الكوكب', scanBtn: 'ابدأ الفحص',
     c1Title: '1) حاسبة مربع التسعة', pivotPrice: 'السعر المحوري', calcBtn: 'احسب المستويات', calcBtn2: 'احسب المستويات',
     c2Title: '2) محوّل السعر ↔ درجة فلكية', price: 'السعر', scaleLabel: 'المقياس (سعر لكل 360°)', convertBtn: 'حوّل',
@@ -131,6 +131,11 @@ const I18N = {
     presets: 'إعدادات جاهزة', presetGann: 'أساسي جان', presetAstro: 'فلكي',
     replay: 'إعادة تشغيل', share: 'مشاركة', themeLight: 'فاتح', themeDark: 'داكن',
     rpExit: 'خروج', rpBar: 'شمعة', rpPausedLive: 'البث الحي متوقف أثناء الإعادة',
+    replayWord: 'إعادة تشغيل', watchStale: 'سعر قديم — آخر سعر معروف',
+    presetGannTip: 'أساسي جان: خطوط جان الكوكبية + مربع التسعة + مروحة جان',
+    presetAstroTip: 'فلكي: خطوط جان الكوكبية + أحداث فلكية + أطوار القمر (خريطة الميلاد غير مفعّلة — فعّلها يدويًا بعد إدخال تاريخ الميلاد)',
+    presetSmcTip: 'SMC: هيكل السوق BOS/CHoCH + كتل الأوامر ومناطق السيولة + فيبوناتشي + RSI',
+    presetOn: 'تم تفعيل الإعداد', presetOff: 'أُلغي الإعداد — شارت نظيف',
     panelCalendar: 'تقويم', panelScanner: 'سكانر', panelBrief: 'موجز', panelAlerts: 'تنبيهات',
     allOpt: 'الكل', calFilterPlanet: 'الكوكب', calFilterType: 'نوع الحدث',
     calMoonOpt: 'أطوار القمر', calEclipseOpt: 'كسوف/خسوف', calIcs: 'تصدير .ics',
@@ -155,6 +160,11 @@ const I18N = {
     liq: 'السيولة', liqIntensity: 'شدة الخريطة',
     sanadHide: 'إخفاء مؤشر سند', sanadShow: 'إظهار مؤشر سند',
     sanadSettings: 'إعدادات مؤشر سند', sanadRemove: 'حذف مؤشر سند',
+    replayMark: '⏪ إعادة تشغيل — القراءة كما عند هذه الشمعة، مش حية',
+    watchPausedReplay: 'قائمة المراقبة متوقفة أثناء الإعادة — الأسعار الحية مخفية عمدًا',
+    keyResistance: 'مقاومة (فوق السعر)', keySupport: 'دعم (تحت السعر)', keyAtPrice: 'عند السعر',
+    scanNoLimit: 'بلا حد', scanScope: 'النطاق: كل الأسواق (20)', scanDone: 'اكتمل الفحص',
+    scanNoResults: 'لا نتائج مطابقة للفلتر الحالي',
   },
   en: {
     appTitle: 'Free Gann Platform', appTag: 'Gann astro & time tools — educational only',
@@ -195,7 +205,7 @@ const I18N = {
     posNow: 'Planetary positions now (geocentric)', calTitle: 'Astro calendar — upcoming events',
     orbLabel: 'Max aspect orb (degrees)', calBtn: 'Compute next 60 days',
     scanTitle: 'Divergence Scanner (MACD primary + RSI) + Planetary Line Class',
-    scanDesc: 'Scans real crypto markets (Binance) for recent bullish/bearish divergence and candles that touched the selected planet line.',
+    scanDesc: 'Scans all 20 platform markets (each from its real source: Binance, Kraken or Hyperliquid) for recent bullish/bearish divergence and candles that touched the selected planet line.',
     planet: 'Planet', scanBtn: 'Start scan',
     c1Title: '1) Square of 9 Calculator', pivotPrice: 'Pivot price', calcBtn: 'Compute levels', calcBtn2: 'Compute levels',
     c2Title: '2) Price ↔ Degree Converter', price: 'Price', scaleLabel: 'Scale (price per 360°)', convertBtn: 'Convert',
@@ -277,6 +287,11 @@ const I18N = {
     presets: 'Presets', presetGann: 'Gann basics', presetAstro: 'Astro',
     replay: 'Replay', share: 'Share', themeLight: 'Light', themeDark: 'Dark',
     rpExit: 'Exit', rpBar: 'bar', rpPausedLive: 'Live feed paused during replay',
+    replayWord: 'REPLAY', watchStale: 'Stale — last known price',
+    presetGannTip: 'Gann basics: Gann Planetary Lines + Square of 9 + Gann Fan',
+    presetAstroTip: 'Astro: Gann Planetary Lines + astro events + moon phases (natal excluded — enable it manually after entering a birth date)',
+    presetSmcTip: 'SMC: market structure BOS/CHoCH + order blocks & liquidity zones + Fibonacci + RSI',
+    presetOn: 'Preset on', presetOff: 'Preset off — clean chart',
     panelCalendar: 'Calendar', panelScanner: 'Scanner', panelBrief: 'Brief', panelAlerts: 'Alerts',
     allOpt: 'All', calFilterPlanet: 'Planet', calFilterType: 'Event type',
     calMoonOpt: 'Moon phases', calEclipseOpt: 'Eclipses', calIcs: 'Export .ics',
@@ -301,6 +316,11 @@ const I18N = {
     liq: 'Liquidity', liqIntensity: 'Heatmap intensity',
     sanadHide: 'Hide Sanad Pro', sanadShow: 'Show Sanad Pro',
     sanadSettings: 'Sanad Pro settings', sanadRemove: 'Remove Sanad Pro',
+    replayMark: '⏪ REPLAY — reading as of this bar, not live',
+    watchPausedReplay: 'Watchlist paused during replay — live prices hidden on purpose',
+    keyResistance: 'resistance (above price)', keySupport: 'support (below price)', keyAtPrice: 'at price',
+    scanNoLimit: 'no limit', scanScope: 'Scope: all markets (20)', scanDone: 'Scan complete',
+    scanNoResults: 'No results match the current filter',
   }
 };
 /* Guarded storage: one corrupted key must never kill the app (audit 35). */
@@ -324,6 +344,7 @@ function setLang(lang) {
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); el.setAttribute('aria-label', t(el.dataset.i18nTitle)); });
   const ms = $('marketSearch'); if (ms) ms.placeholder = t('marketSearch');
+  const smd = $('scanMaxDist'); if (smd) { smd.placeholder = '∞ ' + t('scanNoLimit'); smd.title = t('scanMaxDist') + ' — ∞ = ' + t('scanNoLimit'); }
   $('langBtn').textContent = lang === 'ar' ? 'English' : 'العربية';
   fillPlanetSelects(); renderPositions(); renderAlerts();
   if (typeof updateMarketOptions === 'function') updateMarketOptions();
@@ -346,6 +367,7 @@ function setLang(lang) {
     if (typeof renderCalendar === 'function' && CAL.events.length) renderCalendar();
     if (typeof renderScanner === 'function' && SCAN.rows.length) renderScanner();
     if (typeof syncThemeBtn === 'function') syncThemeBtn();
+    if (typeof syncPresetLabels === 'function') syncPresetLabels();
     const pf = $('calPlanetFilter');
     if (pf) [...pf.options].forEach(o => { if (o.value) o.textContent = planetName(o.value); });
     updateSourceLabel();
@@ -552,6 +574,11 @@ function stopLive() {
 }
 function tickClock() {
   const el = $('liveClock'); if (!el) return;
+  if (REPLAY.on) { // replay must never wear a LIVE label (v19 lane B)
+    el.textContent = '⏪ ' + t('replayWord');
+    el.classList.add('stale');
+    return;
+  }
   if (!LIVE.lastUpdate || !STATE.candles.length) { el.textContent = ''; return; }
   const d = new Date(LIVE.lastUpdate);
   const hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0'), ss = String(d.getSeconds()).padStart(2, '0');
@@ -564,6 +591,12 @@ function tickClock() {
   el.classList.toggle('stale', !!stale);
 }
 function setLiveBadge() {
+  if (REPLAY.on) {
+    $('dataBadge').textContent = '⏪ ' + t('replayWord') + ' • ' + t('rpPausedLive');
+    $('dataBadge').className = 'badge stooq';
+    updateSourceLabel();
+    return;
+  }
   if (STATE.kind === 'binance') { $('dataBadge').textContent = '● ' + t('liveWord') + ' • Binance'; $('dataBadge').className = 'badge real'; }
   else if (STATE.kind) { $('dataBadge').textContent = '● ' + t('altBadge') + ' • ' + (STATE.source || ''); $('dataBadge').className = 'badge stooq'; }
   updateSourceLabel();
@@ -586,6 +619,44 @@ function updateLastPrice() {
   const last = STATE.candles[STATE.candles.length - 1];
   if (last) $('lastPrice').textContent = STATE.symbol + '  ' + fmtPrice(last.c);
 }
+/* ---------- viewport refit (v19 lane B) ----------
+   Market/TF switch, replay exit and Go-to-realtime must land with the
+   live (or replay-head) bar VISIBLE at a sane zoom. A sane user zoom
+   width is preserved; an insane one (15 or 900 bars) resets to the
+   width-appropriate default. This overrides drawing-centring / auto
+   framing only when they would strand the live bar off-screen. */
+function defaultViewportWidth() {
+  const w = ($('tvwrap') && $('tvwrap').clientWidth) || window.innerWidth || 900;
+  if (w <= 480) return Math.max(60, Math.min(80, Math.round(w / 3.2)));
+  if (w <= 900) return 130;
+  return 180;
+}
+function refitViewport(endIndex) {
+  const n = STATE.candles.length;
+  if (!n || !window.GannChart || !GannChart.setVisibleRange) return null;
+  const end = endIndex == null ? n - 1 : Math.max(0, Math.min(n - 1, endIndex));
+  const w = ($('tvwrap') && $('tvwrap').clientWidth) || window.innerWidth || 900;
+  const maxW = w <= 480 ? 110 : 300;
+  const cur = GannChart.visibleRange ? GannChart.visibleRange() : null;
+  const curW = cur && isFinite(cur.from) && isFinite(cur.to) ? cur.to - cur.from : 0;
+  const width = (curW >= 30 && curW <= maxW) ? Math.round(curW) : defaultViewportWidth();
+  const to = end + (w <= 480 ? 8 : 20);
+  const from = to - width;
+  GannChart.setVisibleRange(from, to);
+  return { from: from, to: to, width: width };
+}
+function ensureLiveVisible() {
+  const n = STATE.candles.length;
+  if (!n || !window.GannChart || !GannChart.visibleRange) return null;
+  const end = n - 1;
+  const r = GannChart.visibleRange();
+  const w = ($('tvwrap') && $('tvwrap').clientWidth) || window.innerWidth || 900;
+  const maxW = w <= 480 ? 110 : 300;
+  if (!r || !isFinite(r.from) || !isFinite(r.to) ||
+      end < r.from + 2 || end > r.to - 2 ||
+      (r.to - r.from) < 30 || (r.to - r.from) > maxW) return refitViewport(end);
+  return null;
+}
 function applyCandles(candles) {
   STATE.candles = candles;
   STATE.viewEnd = candles.length;
@@ -594,10 +665,15 @@ function applyCandles(candles) {
   // Drawings keyed by marketId (audit 27): a source fallback (PAXG->XAUT->HL)
   // must not make the user's drawings vanish.
   GannChart.setSymbolKey('m:' + (STATE.marketId || 'btc'));
+  if (GannChart.setPricePrecision) {
+    const d = MARKETS[STATE.marketId];
+    GannChart.setPricePrecision(d && d.decimals != null ? d.decimals : null);
+  }
   GannChart.setCandles(candles, { reset: true });
   drawChart(); updateLastPrice(); tickClock();
   if (AUTO.on) runAutoAnalysis(); // recompute on market/timeframe change
   if (typeof refreshProPanels === 'function') refreshProPanels();
+  ensureLiveVisible(); // switch must never strand the live price off-screen
 }
 async function fetchBinance(symbol, tf, endTime) {
   if (tf === '30s') return fetchBinance30s(symbol, endTime);
@@ -679,9 +755,9 @@ const MARKETS = {
   sp500: { code: 'S&P 500 (HL perp)', ar: 'S&P 500 (عقد HL)', en: 'S&P 500 (HL perp)', sources: [['hl', 'xyz:SP500']] },
   nasdaq:{ code: 'Nasdaq 100 (HL perp)', ar: 'ناسداك 100 (عقد HL)', en: 'Nasdaq 100 (HL perp)', sources: [['hl', 'xyz:XYZ100']] },
   nikkei:{ code: 'Nikkei 225 (HL perp)', ar: 'نيكاي 225 (عقد HL)', en: 'Nikkei 225 (HL perp)', sources: [['hl', 'xyz:JP225']] },
-  eurusd:{ code: 'EUR/USD',   ar: 'يورو/دولار EUR/USD', en: 'EUR/USD', sources: [['kraken', 'ZEURZUSD'], ['binance', 'EURUSDT'], ['hl', 'xyz:EUR']] },
-  gbpusd:{ code: 'GBP/USD',   ar: 'إسترليني/دولار GBP/USD', en: 'GBP/USD', sources: [['kraken', 'ZGBPZUSD'], ['hl', 'xyz:GBP']] },
-  usdjpy:{ code: 'USD/JPY',   ar: 'دولار/ين USD/JPY', en: 'USD/JPY', sources: [['kraken', 'ZUSDZJPY'], ['hl', 'xyz:JPY']] },
+  eurusd:{ code: 'EUR/USD',   ar: 'يورو/دولار EUR/USD', en: 'EUR/USD', decimals: 5, sources: [['kraken', 'ZEURZUSD'], ['binance', 'EURUSDT'], ['hl', 'xyz:EUR']] },
+  gbpusd:{ code: 'GBP/USD',   ar: 'إسترليني/دولار GBP/USD', en: 'GBP/USD', decimals: 5, sources: [['kraken', 'ZGBPZUSD'], ['hl', 'xyz:GBP']] },
+  usdjpy:{ code: 'USD/JPY',   ar: 'دولار/ين USD/JPY', en: 'USD/JPY', decimals: 3, sources: [['kraken', 'ZUSDZJPY'], ['hl', 'xyz:JPY']] },
   aapl:  { code: 'AAPL (HL perp)', ar: 'آبل AAPL (عقد HL)', en: 'Apple AAPL (HL perp)', sources: [['hl', 'xyz:AAPL']] },
   msft:  { code: 'MSFT (HL perp)', ar: 'مايكروسوفت MSFT (عقد HL)', en: 'Microsoft MSFT (HL perp)', sources: [['hl', 'xyz:MSFT']] },
   tsla:  { code: 'TSLA (HL perp)', ar: 'تسلا TSLA (عقد HL)', en: 'Tesla TSLA (HL perp)', sources: [['hl', 'xyz:TSLA']] },
@@ -714,6 +790,12 @@ const SOURCE_NAME = { binance: 'Binance', kraken: 'Kraken', hl: 'Hyperliquid' };
 /* Binance has native 2h/12h; Kraken/Hyperliquid aggregate them from
    1h/4h real bars (labelled in the source chip, like 1M monthly). */
 const TF_MS = { '30s': 30000, '1m': 60000, '3m': 180000, '5m': 300000, '15m': 900000, '30m': 1800000, '1h': 3600000, '2h': 7200000, '4h': 14400000, '12h': 43200000, '1d': 86400000, '1w': 604800000, '1M': 2592000000 };
+/* Display label for a timeframe — case is MEANINGFUL: 1m = 1 minute,
+   1M = monthly (only). Never toUpperCase() a TF: minutes/seconds stay
+   lower-case, hours/days/weeks/month display upper-case (TV style). */
+const TF_LABEL = { '30s': '30s', '1m': '1m', '3m': '3m', '5m': '5m', '15m': '15m', '30m': '30m',
+  '1h': '1H', '2h': '2H', '4h': '4H', '12h': '12H', '1d': '1D', '1w': '1W', '1M': '1M' };
+function tfLabel(tf) { return TF_LABEL[tf] || String(tf || ''); }
 function sourceSupportsTf(kind, tf) { return kind === 'binance' || tf !== '30s'; }
 async function fetchKraken(sym, tf) {
   const ivMap = { '1m': 1, '3m': 1, '5m': 5, '15m': 15, '30m': 30, '1h': 60, '2h': 60, '4h': 240, '12h': 240, '1d': 1440, '1w': 10080, '1M': 10080 };
@@ -810,7 +892,7 @@ async function fetchMarketChain(def, tf, seq) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const cs = await fetchFromSource(kind, sym, tf);
-        if (seq !== LIVE.seq) throw new Error('stale');
+        if (seq != null && seq !== LIVE.seq) throw new Error('stale');
         if (cs && cs.length >= 30) return { cs, kind, sym };
         lastErr = new Error(kind + ' empty');
       } catch (e) { if (e.message === 'stale') throw e; lastErr = e; }
@@ -836,14 +918,15 @@ function syncTfButtons() {
   });
   // Active TF must be VISIBLE: the bar overflows a phone (10×44px) and
   // 1D/1W used to start off-screen with no scroll-into-view at all.
-  const active = document.querySelector('#tfBar button.active');
-  if (active && active.scrollIntoView) {
-    try { active.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {}
-  }
-  const immActive = document.querySelector('#immTf button.active');
-  if (immActive && immActive.scrollIntoView) {
-    try { immActive.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {}
-  }
+  // Centre the active TF inside its OWN bar only. scrollIntoView also
+  // scrolled the PAGE (watchlist click jumped ~530px) — never again.
+  const centreInBar = btn => {
+    const bar = btn && btn.parentElement;
+    if (!bar || !bar.clientWidth || bar.scrollWidth <= bar.clientWidth) return;
+    try { bar.scrollLeft = Math.max(0, btn.offsetLeft - (bar.clientWidth - btn.offsetWidth) / 2); } catch (e) {}
+  };
+  centreInBar(document.querySelector('#tfBar button.active'));
+  centreInBar(document.querySelector('#immTf button.active'));
 }
 let autoRetryCount = 0;
 async function loadMarket(isAutoRetry) {
@@ -851,6 +934,7 @@ async function loadMarket(isAutoRetry) {
   if (isAutoRetry !== true) autoRetryCount = 0; // a manual retry re-arms auto-retry
   const def = currentMarketDef();
   STATE.tf = $('tfSel').value; STATE.marketId = def.id; STATE.code = def.code;
+  if (typeof syncWatchActive === 'function') syncWatchActive(); // highlight NOW, not after fetch
   STATE.symbol = marketLabel(def.id, def.sources[0][0], def.sources[0][1]);
   STATE.sourceSym = def.sources[0][1];
   // Never show the previous market's decision on the new market (audit 19/24)
@@ -866,6 +950,8 @@ async function loadMarket(isAutoRetry) {
      switch time, not only after candles land — setSymbolKey is the
      existing public API (applyCandles re-asserts the same key). */
   if (window.GannChart && GannChart.setSymbolKey) GannChart.setSymbolKey('m:' + def.id);
+  if (window.GannChart && GannChart.setPricePrecision)
+    GannChart.setPricePrecision(def.decimals != null ? def.decimals : null);
   GannChart.setTimeframe(STATE.tf, TF_MS[STATE.tf]);
   savePrefs();
   stopLive();
@@ -977,6 +1063,10 @@ function applyKline(k) {
   if (sameBar) incrementalLastBar(cs); // O(1); full pivot/SMC/signal pass throttled below
   const now = Date.now();
   if (now - lastRecompute > 5000) { lastRecompute = now; computeIndicators(); drawChart(); }
+  if (now - (applyKline._lastKey || 0) > 2000) {
+    applyKline._lastKey = now;
+    if (typeof renderKeyLevels === 'function') renderKeyLevels();
+  }
   updateLastPrice(); tickClock();
 }
 function startPolling(sym, tf, seq) {
@@ -1013,7 +1103,7 @@ function startAltRefresh(def, seq) {
         STATE.candles = cs; STATE.viewEnd = cs.length; LIVE.lastUpdate = Date.now();
         computeIndicators(); fillPivotSelect();
         GannChart.setCandles(cs, { fit: false });
-        drawChart(); updateLastPrice(); tickClock();
+        drawChart(); updateLastPrice(); tickClock(); ensureLiveVisible();
       }
       setLiveBadge();
     } catch (e) { /* keep last real data on screen; next cycle retries */ }
@@ -1031,10 +1121,20 @@ function resampleWeekly(cs) {
   for (const c of cs) { const w = weekStartMs(c.t); if (w !== wk) { if (cur) out.push(cur); cur = { ...c, t: w }; wk = w; } else { cur.h = Math.max(cur.h, c.h); cur.l = Math.min(cur.l, c.l); cur.c = c.c; cur.v += c.v; } }
   if (cur) out.push(cur); return out;
 }
-function fmtPrice(p) {
+/* Price decimals: forex is explicit per market (EUR/USD + GBP/USD 5,
+   USD/JPY 3) — magnitude alone gave EUR/USD 4 and squeezed its axis.
+   Other markets keep the magnitude rule. marketId defaults to the
+   chart market; pass it explicitly for other markets' prices
+   (scanner/watchlist rows) so a forex chart never reformats BTC. */
+function priceDecimals(p, marketId) {
+  const def = MARKETS[marketId || STATE.marketId];
+  if (def && def.decimals != null) return def.decimals;
+  const a = Math.abs(p || 0);
+  return a >= 1000 ? 2 : a >= 10 ? 3 : a >= 1 ? 4 : 5;
+}
+function fmtPrice(p, marketId) {
   if (p == null || !isFinite(p)) return '—'; // Sq9 down-levels can be null (audit 6)
-  const a = Math.abs(p);
-  return a >= 1000 ? p.toFixed(2) : a >= 10 ? p.toFixed(3) : a >= 1 ? p.toFixed(4) : p.toFixed(5);
+  return p.toFixed(priceDecimals(p, marketId));
 }
 function fmtDate(ms) { const d = new Date(ms); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); }
 
@@ -2740,7 +2840,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=18');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=19');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -2904,8 +3004,14 @@ function exportCalendarIcs() {
   }
   return text;
 }
-$('calBtn').onclick = async () => {
-  const orb = parseFloat($('orbInput').value) || 1.5;
+/* Calendar computes itself on panel open (no manual button needed);
+   the button stays as an explicit recompute. Cached 10 min per orb. */
+async function computeCalendar(force) {
+  const orb = parseFloat(($('orbInput') || {}).value) || 1.5;
+  if (CAL.computing) return;
+  if (!force && CAL.events.length && CAL.orb === orb &&
+      Date.now() - (CAL.at || 0) < 600000) { renderCalendar(); return; }
+  CAL.computing = true;
   $('calOut').innerHTML = '<p class="muted">' + t('loading') + '</p>';
   const from = Date.now(), to = from + 60 * 86400000;
   let evs = null;
@@ -2929,9 +3035,10 @@ $('calBtn').onclick = async () => {
     }
     evs.sort((a, b) => a.date - b.date);
   }
-  CAL.events = evs;
+  CAL.events = evs; CAL.at = Date.now(); CAL.orb = orb; CAL.computing = false;
   renderCalendar();
-};
+}
+if ($('calBtn')) $('calBtn').onclick = () => computeCalendar(true);
 if ($('calPlanetFilter')) {
   const sel = $('calPlanetFilter');
   for (const b of PLANET_LIST) {
@@ -2962,7 +3069,7 @@ function renderScanner() {
       : t('noDiv');
     return `<tr class="clickrow" tabindex="0" data-scan-market="${r.id}" data-scan-tf="${SCAN.tf}" title="${t('scanClickHint')}">` +
       `<td>${r.label}${r.cached ? ' <span class="muted">(' + t('scanCached') + ')</span>' : ''}</td>` +
-      `<td>${fmtPrice(r.price)}</td><td>${r.rsi != null ? r.rsi.toFixed(1) : '—'}</td>` +
+      `<td>${fmtPrice(r.price, r.id)}</td><td>${r.rsi != null ? r.rsi.toFixed(1) : '—'}</td>` +
       `<td>${divHtml}</td><td>${r.classHtml}</td><td>${r.strength != null ? r.strength.toFixed(0) : '—'}</td></tr>`;
   }).join('');
   const errCount = SCAN.rows.filter(r => r.error).length;
@@ -2970,14 +3077,17 @@ function renderScanner() {
   const progress = SCAN.total
     ? '<div class="scanprogress" role="progressbar" aria-valuemin="0" aria-valuemax="' + SCAN.total +
       '" aria-valuenow="' + Math.min(SCAN.done, SCAN.total) + '" aria-label="' + t('scanProgress') + '">' +
-      '<div class="scanprogress-head"><span>' + (SCAN.running ? t('scanning') : t('scanProgress')) + '</span>' +
+      '<div class="scanprogress-head"><span>' + (SCAN.running ? t('scanning')
+        : (SCAN.done >= SCAN.total && !SCAN.rateLimited ? '✓ ' + t('scanDone') : t('scanProgress')))
+        + ' • ' + t('scanScope') + ' • ' + tfLabel(SCAN.tf) + '</span>' +
       '<span dir="ltr">' + Math.min(SCAN.done, SCAN.total) + '/' + SCAN.total + '</span>' +
       (errCount ? '<span class="down">⚠️ ' + errCount + ' ' + t('scanErrors') + '</span>' : '') + '</div>' +
       '<div class="scanbar"><div class="scanfill' + (SCAN.rateLimited ? ' stopped' : '') + '" style="width:' + pct + '%"></div></div>' +
       (SCAN.rateLimited ? '<p class="down scan429">⛔ ' + t('scan429') + '</p>' : '') + '</div>'
     : '';
   $('scanOut').innerHTML = progress +
-    `<table><tr><th>${t('symbol')}</th><th>${t('priceCol')}</th><th>RSI</th><th>${t('result')}</th><th>${t('gplClass')}</th><th>${t('strengthCol')}</th></tr>${body}</table>`;
+    `<table class="scantable"><tr><th>${t('symbol')}</th><th>${t('priceCol')}</th><th>RSI</th><th>${t('result')}</th><th>${t('gplClass')}</th><th>${t('strengthCol')}</th></tr>${body ||
+      '<tr><td colspan="6" class="muted">' + t('scanNoResults') + '</td></tr>'}</table>`;
   $('scanOut').querySelectorAll('tr[data-scan-market]').forEach(row => {
     const go = () => {
       $('marketSel').value = 'm:' + row.dataset.scanMarket;
@@ -2998,26 +3108,31 @@ $('scanBtn').onclick = async () => {
   const tf = ($('scanTf') || {}).value || '1d';
   SCAN.tf = tf;
   const divType = ($('scanDivType') || {}).value || 'macd';
-  const maxDist = parseFloat(($('scanMaxDist') || {}).value);
+  /* Empty max-distance = no limit (∞), stated in the field itself. */
+  const maxDistRaw = parseFloat(($('scanMaxDist') || {}).value);
+  const maxDist = maxDistRaw > 0 ? maxDistRaw : Infinity;
   const lookback = parseInt(($('scanLookback') || {}).value) || 12;
-  const syms = [['btc', 'BTCUSDT'], ['eth', 'ETHUSDT'], ['sol', 'SOLUSDT'], ['xrp', 'XRPUSDT'],
-                ['doge', 'DOGEUSDT'], ['bnb', 'BNBUSDT'], ['gold', 'PAXGUSDT']];
-  SCAN.total = syms.length; renderScanner(); // progress bar from 0/total
+  /* ALL platform markets, each through its own real source chain
+     (Binance/Kraken/Hyperliquid fallback) — scope stated in the UI. */
+  const ids = Object.keys(MARKETS);
+  SCAN.total = ids.length; renderScanner(); // progress bar from 0/total
   /* Rate-limit aware: strictly sequential fetches with a delay between
      markets, 5-minute candle cache, and a hard stop on HTTP 429 with an
      honest message (partial results stay visible). */
-  for (let i = 0; i < syms.length; i++) {
-    const [id, sym] = syms[i];
-    const label = marketLabel(id, 'binance', sym);
+  for (let i = 0; i < ids.length; i++) {
+    const id = ids[i];
+    let label = marketLabel(id, MARKETS[id].sources[0][0], MARKETS[id].sources[0][1]);
     try {
-      const cacheKey = sym + ':' + tf;
+      const cacheKey = id + ':' + tf;
       const hit = SCAN.cache.get(cacheKey);
       let cs, cached = false;
-      if (hit && Date.now() - hit.at < 300000) { cs = hit.cs; cached = true; }
+      if (hit && Date.now() - hit.at < 300000) { cs = hit.cs; cached = true; label = hit.label || label; }
       else {
-        if (i > 0) await sleep(350); // pace requests, never burst
-        cs = await fetchBinance(sym, tf);
-        SCAN.cache.set(cacheKey, { at: Date.now(), cs });
+        if (i > 0) await sleep(250); // pace requests, never burst
+        const got = await fetchMarketChain({ id, ...MARKETS[id] }, tf, null);
+        cs = got.cs;
+        label = marketLabel(id, got.kind, got.sym); // actual source, honest label
+        SCAN.cache.set(cacheKey, { at: Date.now(), cs, label });
       }
       const rsi = calcRSI(cs), macd = calcMACD(cs), piv = findPivots(cs);
       const divs = findDivergences(cs, rsi, piv, macd)
@@ -3030,8 +3145,8 @@ $('scanBtn').onclick = async () => {
         const atBar = cs[recent.confirmI];
         const cls = classifyGplAt(atBar.c, atBar.t, planet, ppd, 'geo');
         distPct = cls.distPct;
-        const within = !(maxDist > 0) || cls.distPct <= maxDist;
-        classHtml = (within ? '✓ ' : '') + cls.src + ' @ ' + fmtPrice(cls.p) +
+        const within = cls.distPct <= maxDist;
+        classHtml = (within ? '✓ ' : '') + cls.src + ' @ ' + fmtPrice(cls.p, id) +
           ' (' + cls.distPct.toFixed(2) + '%)';
       } else {
         const sr = nearestAstroSR(last.c, last.t, { ppd, planets: [planet], aspects: [0, 60, 90, 120, 180], mirror: true });
@@ -3039,7 +3154,7 @@ $('scanBtn').onclick = async () => {
           .sort((a, b) => Math.abs(a.p - last.c) - Math.abs(b.p - last.c))[0];
         if (near) {
           distPct = Math.abs(near.p - last.c) / last.c * 100;
-          classHtml = near.src + ' @ ' + fmtPrice(near.p) + ' (' + distPct.toFixed(2) + '%)';
+          classHtml = near.src + ' @ ' + fmtPrice(near.p, id) + ' (' + distPct.toFixed(2) + '%)';
         }
       }
       /* Strength 0–100: divergence presence + recency + GPL proximity.
@@ -3065,6 +3180,9 @@ $('scanBtn').onclick = async () => {
   SCAN.running = false;
   $('scanBtn').disabled = false; $('scanBtn').removeAttribute('aria-busy');
   renderScanner();
+  /* Results must be SEEN: bring them into view inside the panel. */
+  const so = $('scanOut');
+  if (so && so.scrollIntoView) { try { so.scrollIntoView({ block: 'start' }); } catch (e) {} }
 };
 if ($('scanDirFilter')) $('scanDirFilter').addEventListener('change', renderScanner);
 if ($('scanSort')) $('scanSort').addEventListener('change', renderScanner);
@@ -3402,8 +3520,11 @@ function buildBrief() {
     if (dv && dv.confirmI >= STATE.candles.length - 15)
       lines.push('  ' + (dv.dir > 0 ? t('bullDiv') : t('bearDiv')) + ' ' + dv.kind + ' — ' +
         t('confirmedAt') + ' ' + fmtDate(STATE.candles[dv.confirmI].t));
-    // Nearest astro S/R always in the brief (reference Daily Report core)
-    const sr = nearestAstroSR(last.c, last.t, {});
+    // Nearest astro S/R always in the brief (reference Daily Report
+    // core) — same GPL settings source as the chart readout.
+    const gs = gplSettings();
+    const sr = nearestAstroSR(last.c, last.t,
+      { ppd: gs.ppd, system: gs.system, planets: gs.planets, aspects: gs.aspects, mirror: gs.mirror });
     if (sr.below || sr.above) lines.push('  ' + t('astroSR') + ': ' +
       (sr.below ? fmtPrice(sr.below.p) + ' (' + sr.below.src + ')' : '—') + ' ← ' + fmtPrice(last.c) + ' → ' +
       (sr.above ? fmtPrice(sr.above.p) + ' (' + sr.above.src + ')' : '—'));
@@ -4103,7 +4224,8 @@ function computeAutoAnalysis() {
   const deg = rev(pivot.price / ppd);
   const crossings = findCrossingsCached(deg, last.t, 730).slice(0, 3);
   panel.innerHTML =
-    '<h4>⚡ ' + t('autoTitle') + ' — ' + STATE.symbol + ' • ' + STATE.tf.toUpperCase() + '</h4>' +
+    '<h4>⚡ ' + t('autoTitle') + ' — ' + STATE.symbol + ' • ' + tfLabel(STATE.tf) +
+    (REPLAY.on ? ' <span class="down">' + t('replayMark') + '</span>' : '') + '</h4>' +
     decisionHtml() +
     '<div class="autogrid">' +
     '<div class="autocell"><span>' + t('autoTrend') + '</span><b class="' + (trend > 0 ? 'up' : trend < 0 ? 'down' : '') + '">' +
@@ -4138,14 +4260,14 @@ function decisionHtml() {
   let params;
   if (!cfg.tradeable) {
     // Honest Wait: no invented params/numbers for this timeframe.
-    params = '<div class="autorow"><span>ℹ️ ' + STATE.tf.toUpperCase() + '</span><span>' +
+    params = '<div class="autorow"><span>ℹ️ ' + tfLabel(STATE.tf) + '</span><span>' +
       t('cfNoConfig') + (cfg.tested ? '' : '<br>' + t('cfUntested')) + '</span></div>' +
       '<div class="autorow"><span>📊 ' + t('cfBacktest') + '</span><span>' + t('cfBtNoConfig') + '</span></div>';
   } else {
     const filterNames = { cciTrend: 'CCI', donchianBreak: 'Donchian', trend: 'SMC trend',
       elliott: t('cfElliott'), classic: t('cfClassic'), gann: t('cfGann'), smc: 'SMC', fib: 'Fibonacci',
       agree4: t('cfAgree4'), agree5: t('cfAgree5') };
-    params = '<div class="autorow"><span>' + t('cfParams') + ' (' + STATE.tf.toUpperCase() + ')</span><span>≥' + cfg.thr + '% • ' +
+    params = '<div class="autorow"><span>' + t('cfParams') + ' (' + tfLabel(STATE.tf) + ')</span><span>≥' + cfg.thr + '% • ' +
       (cfg.filters || []).map(f => filterNames[f] || f).join(' + ') + ' • ' +
       cfg.targetR + 'R / ' + cfg.stopATR + '×ATR • ' + t('cfTimeStop') + ' ' + cfg.timeStop + '</span></div>' +
       '<div class="autorow"><span>✅ ' + t('valLabel') + '</span><span>' + cfg.validation.trades + ' ' + t('cfBtTrades') +
@@ -4211,7 +4333,7 @@ function scheduleBacktest() {
     AUTO.btKey = key;
     /* Signal count + win rate + avg R on the loaded candles, honestly
        labelled; past != future note stays attached to the numbers. */
-    AUTO.btHtml = '<div class="autorow"><span>📊 ' + t('cfBacktest') + ' (' + tf.toUpperCase() + ')</span><span>' +
+    AUTO.btHtml = '<div class="autorow"><span>📊 ' + t('cfBacktest') + ' (' + tfLabel(tf) + ')</span><span>' +
       (trades
         ? trades + ' ' + t('cfBtTrades') + ' • ' + wins + ' ' + t('cfBtWin') + ' • ' + losses + ' ' + t('cfBtLoss') +
           ' • ' + t('cfBtRate') + ' ' + (wins / trades * 100).toFixed(1) + '% • ' + t('cfBtAvgR') + ' ' +
@@ -4352,13 +4474,13 @@ function ensureOptionalControls() {
   if (!$('scanTf') && $('scanBtn')) {
     const box = document.createElement('div'); box.className = 'toolsettings';
     box.innerHTML =
-      '<label class="setlab">الإطار Timeframe<select id="scanTf">' +
+      '<label class="setlab">' + t('scanTf') + '<select id="scanTf">' +
       '<option value="15m">15m</option><option value="1h">1H</option><option value="2h">2H</option><option value="4h">4H</option><option value="12h">12H</option>' +
-      '<option value="1d" selected>1D</option><option value="1w">1W</option></select></label>' +
-      '<label class="setlab">الدايفرجنس Divergence<select id="scanDivType">' +
+      '<option value="1d" selected>1D</option><option value="1w">1W</option><option value="1M">1M</option></select></label>' +
+      '<label class="setlab">' + t('scanDivType') + '<select id="scanDivType">' +
       '<option value="macd" selected>MACD</option><option value="rsi">RSI</option><option value="both">MACD+RSI</option></select></label>' +
-      '<label class="setlab">أقصى بعد عن خط GPL % Max GPL distance %<input type="number" id="scanMaxDist" step="any" min="0" placeholder="∞" style="width:80px"></label>' +
-      '<label class="setlab">نافذة الحداثة Recency (bars)<input type="number" id="scanLookback" step="1" min="1" value="12" style="width:80px"></label>';
+      '<label class="setlab">' + t('scanMaxDist') + '<input type="number" id="scanMaxDist" step="any" min="0" placeholder="∞ ' + t('scanNoLimit') + '" title="∞ = ' + t('scanNoLimit') + '" style="width:80px"></label>' +
+      '<label class="setlab">' + t('scanLookback') + '<input type="number" id="scanLookback" step="1" min="1" value="12" style="width:80px"></label>';
     $('scanBtn').before(box);
   }
   if (!$('fibDir') && $('fibHigh')) {
@@ -4552,7 +4674,7 @@ function openSidePanel(name) {
     b.setAttribute('aria-pressed', String(b.dataset.panel === name));
   });
   if ($('sideTitle')) $('sideTitle').textContent = t(PANEL_TITLES[name]);
-  if (name === 'calendar') renderPositions();
+  if (name === 'calendar') { renderPositions(); computeCalendar(false); }
   if (name === 'alerts') renderAlerts();
   const close = $('sideClose'); if (close) close.focus();
 }
@@ -4733,7 +4855,7 @@ $('chartTypeSel').addEventListener('change', e => { GannChart.setChartType(e.tar
 let logOn = false;
 $('logBtn').onclick = () => { logOn = !logOn; $('logBtn').classList.toggle('active', logOn); $('logBtn').setAttribute('aria-pressed', String(logOn)); GannChart.setLogScale(logOn); savePrefs(); };
 $('fitBtn').onclick = () => GannChart.fit();
-$('rtBtn').onclick = () => GannChart.goToRealtime();
+$('rtBtn').onclick = () => { if (!refitViewport()) GannChart.goToRealtime(); };
 $('shotBtn').onclick = () => GannChart.screenshot();
 LIVE.clockTimer = setInterval(tickClock, 1000);
 /* WebSocket silent-death watchdog + auto-analysis live refresh */
@@ -4830,7 +4952,7 @@ GannChart.init($('tvchart'), {
   onToolChange: tool => syncDrawRail(tool),
   onDrawingDone: () => syncDrawRail(),
   confirmClear: count => confirmClearDialog(count),
-  symbolLabel: () => STATE.symbol + ' • ' + STATE.tf.toUpperCase(),
+  symbolLabel: () => STATE.symbol + ' • ' + tfLabel(STATE.tf),
 });
 syncDrawRail();
 /* Legend local time: chart.js prints UTC; rewrite that one stamp to the
@@ -5410,6 +5532,25 @@ if ($('alertBtn')) $('alertBtn').onclick = () => openAlerts();
    honest labels, loading state, rows built ONCE and updated in place —
    never rebuilt under the user's finger — and tap closes the panel. */
 let watchTimer = null;
+/* v19 lane B watchlist prices: batch first (one Binance call, one Kraken
+   call, ONE Hyperliquid metaAndAssetCtxs for every xyz perp — the old
+   per-coin candleSnapshot fan-out rate-limited into rotating blank
+   subsets), retry once, fall back per-coin only for what is still
+   missing, and CACHE every known price: a failed refresh paints the
+   last known price with a stale marker, never a blank. */
+const _watchCache = {}; // marketId -> {price, chg, at}
+let _watchInflight = null;
+async function watchFetchJson(url, opts) {
+  let lastErr = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await fetchWithTimeout(url, opts);
+      if (!r.ok) throw new Error('http ' + r.status);
+      return await r.json();
+    } catch (e) { lastErr = e; if (attempt === 0) await sleep(500); }
+  }
+  throw lastErr || new Error('watch fetch failed');
+}
 async function fetchWatchPrices() {
   const out = {}; // marketId -> {price, chg}
   const binSyms = [], binIds = {}, krakenPairs = {};
@@ -5420,13 +5561,11 @@ async function fetchWatchPrices() {
   }
   const jobs = [];
   if (binSyms.length) jobs.push((async () => {
-    const r = await fetchWithTimeout(BINANCE_REST + '/api/v3/ticker/24hr?symbols=' + encodeURIComponent(JSON.stringify(binSyms)));
-    const arr = await r.json();
+    const arr = await watchFetchJson(BINANCE_REST + '/api/v3/ticker/24hr?symbols=' + encodeURIComponent(JSON.stringify(binSyms)));
     for (const t of arr) if (binIds[t.symbol]) out[binIds[t.symbol]] = { price: +t.lastPrice, chg: +t.priceChangePercent };
   })());
   if (Object.keys(krakenPairs).length) jobs.push((async () => {
-    const r = await fetchWithTimeout('https://api.kraken.com/0/public/Ticker?pair=' + Object.values(krakenPairs).join(','));
-    const j = await r.json();
+    const j = await watchFetchJson('https://api.kraken.com/0/public/Ticker?pair=' + Object.values(krakenPairs).join(','));
     for (const id in krakenPairs) {
       // Kraken sometimes keys results by its internal pair name, not the
       // requested one: fall back to any key containing the base asset.
@@ -5441,25 +5580,118 @@ async function fetchWatchPrices() {
     }
   })());
   const hlIds = Object.keys(MARKETS).filter(id => MARKETS[id].sources[0][0] === 'hl');
-  jobs.push((async () => {
-    await Promise.all(hlIds.map(async id => {
-      const coin = MARKETS[id].sources[0][1];
-      const now = Date.now();
-      const r = await fetchWithTimeout('https://api.hyperliquid.xyz/info', { method: 'POST',
+  if (hlIds.length) jobs.push((async () => {
+    const byCoin = {};
+    for (const id of hlIds) byCoin[MARKETS[id].sources[0][1]] = id;
+    // Batch 1: metaAndAssetCtxs for the xyz dex (markPx + prevDayPx).
+    try {
+      const j = await watchFetchJson('https://api.hyperliquid.xyz/info', { method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'candleSnapshot', req: { coin: coin, interval: '1d', startTime: now - 3 * 86400000, endTime: now } }) });
-      const arr = await r.json();
-      if (Array.isArray(arr) && arr.length) {
-        const last = arr[arr.length - 1], prev = arr.length > 1 ? arr[arr.length - 2] : last;
-        const price = +last.c, prevClose = +prev.c;
-        out[id] = { price: price, chg: prevClose ? (price - prevClose) / prevClose * 100 : 0 };
-      }
-    }));
+        body: JSON.stringify({ type: 'metaAndAssetCtxs', dex: 'xyz' }) });
+      const universe = (j && j[0] && j[0].universe) || [];
+      const ctxs = (j && j[1]) || [];
+      universe.forEach((u, i) => {
+        const name = u && u.name;
+        const id = byCoin[name] || byCoin['xyz:' + name];
+        const ctx = ctxs[i];
+        if (!id || !ctx) return;
+        const price = +(ctx.markPx != null ? ctx.markPx : ctx.midPx);
+        const prev = +ctx.prevDayPx;
+        if (isFinite(price) && price > 0)
+          out[id] = { price: price, chg: prev > 0 ? (price - prev) / prev * 100 : null };
+      });
+    } catch (e) { /* fall through to allMids / per-coin */ }
+    // Batch 2: allMids for the xyz dex (price only; chg stays unknown
+    // rather than invented — the cached chg is kept by the painter).
+    if (hlIds.some(id => !out[id])) {
+      try {
+        const mids = await watchFetchJson('https://api.hyperliquid.xyz/info', { method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'allMids', dex: 'xyz' }) });
+        for (const id of hlIds) {
+          if (out[id]) continue;
+          const coin = MARKETS[id].sources[0][1];
+          const v = mids && (mids[coin] != null ? mids[coin] : mids[coin.replace(/^xyz:/, '')]);
+          const price = +v;
+          if (isFinite(price) && price > 0) out[id] = { price: price, chg: null };
+        }
+      } catch (e) { /* fall through to per-coin */ }
+    }
+    // Last resort: per-coin daily candles, ONLY for still-missing ids,
+    // chunked 3 at a time (the old all-at-once fan-out is what blanked).
+    const missing = hlIds.filter(id => !out[id]);
+    for (let i = 0; i < missing.length; i += 3) {
+      await Promise.allSettled(missing.slice(i, i + 3).map(async id => {
+        const coin = MARKETS[id].sources[0][1];
+        const now = Date.now();
+        const arr = await watchFetchJson('https://api.hyperliquid.xyz/info', { method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'candleSnapshot', req: { coin: coin, interval: '1d', startTime: now - 3 * 86400000, endTime: now } }) });
+        if (Array.isArray(arr) && arr.length) {
+          const last = arr[arr.length - 1], prev = arr.length > 1 ? arr[arr.length - 2] : last;
+          const price = +last.c, prevClose = +prev.c;
+          if (isFinite(price) && price > 0)
+            out[id] = { price: price, chg: prevClose ? (price - prevClose) / prevClose * 100 : 0 };
+        }
+      }));
+    }
   })());
   await Promise.allSettled(jobs);
+  // Cache every fresh price; a price-only update keeps the last known chg.
+  for (const id in out) {
+    const p = out[id];
+    if (!p || !isFinite(p.price) || p.price <= 0) { delete out[id]; continue; }
+    if (p.chg == null && _watchCache[id]) p.chg = _watchCache[id].chg;
+    _watchCache[id] = { price: p.price, chg: p.chg, at: Date.now() };
+  }
   return out;
 }
 const _watchRows = {};
+/* Highlight the active market IMMEDIATELY (click / loadMarket), never
+   gated on the price fetch finishing. */
+function syncWatchActive() {
+  let rows;
+  try { rows = _watchRows; } catch (e) { return; } // TDZ at boot loadMarket
+  for (const id in rows) {
+    if (id === '_lang') continue;
+    const rowEl = rows[id];
+    const on = STATE.marketId === id;
+    rowEl.classList.toggle('active', on);
+    if (on) rowEl.setAttribute('aria-current', 'true');
+    else rowEl.removeAttribute('aria-current');
+  }
+}
+function paintWatchRows(fresh) {
+  for (const id in MARKETS) {
+    const rowEl = _watchRows[id]; if (!rowEl) continue;
+    const p = (fresh && fresh[id]) || _watchCache[id] || null;
+    // Stale = missing from a completed refresh, or cache older than 90s.
+    // During an in-flight refresh a just-fetched price is not "stale".
+    const stale = !!p && (fresh ? !fresh[id] : (Date.now() - (p.at || 0) > 90000));
+    rowEl.querySelector('.wsym').textContent =
+      marketLabel(id, MARKETS[id].sources[0][0], MARKETS[id].sources[0][1]);
+    const priceEl = rowEl.querySelector('.wprice');
+    // Never blank a known price: stale keeps the number + ◐ marker.
+    priceEl.textContent = p ? fmtPrice(p.price, id) + (stale ? ' ◐' : '') : '—';
+    priceEl.title = stale ? t('watchStale') : '';
+    rowEl.classList.toggle('stale', stale);
+    const chgEl = rowEl.querySelector('.wchg');
+    const chg = p && p.chg != null && isFinite(p.chg) ? p.chg : null;
+    chgEl.textContent = chg != null ? (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%' : '—';
+    chgEl.className = 'wchg ' + (chg == null ? '' : chg >= 0 ? 'up' : 'down');
+    // Honest signal column: direction of today's change only, labelled as
+    // such in the panel note — never dressed up as a trade signal.
+    const sigEl = rowEl.querySelector('.wsig');
+    if (sigEl) {
+      sigEl.textContent = chg == null ? '—' : chg >= 1 ? '▲▲' : chg > 0.1 ? '▲' : chg <= -1 ? '▼▼' : chg < -0.1 ? '▼' : '◆';
+      sigEl.className = 'wsig ' + (chg == null ? '' : chg > 0.1 ? 'up' : chg < -0.1 ? 'down' : '');
+      sigEl.title = t('watchSigNote');
+      sigEl.style.cssText = 'min-width:30px;text-align:center;font-size:12px';
+    }
+    if (fresh && fresh[id]) checkPriceAlerts(id, fresh[id].price);
+  }
+  syncWatchActive();
+}
 function buildWatchRows(box) {
   box.innerHTML = '';
   for (const id in _watchRows) delete _watchRows[id];
@@ -5468,54 +5700,64 @@ function buildWatchRows(box) {
     const rowEl = document.createElement('button');
     rowEl.type = 'button';
     rowEl.className = 'watchrow';
+    rowEl.dataset.market = id;
     rowEl.innerHTML = '<span class="wsym"></span><span class="wsig" title="">…</span><span class="wprice">…</span><span class="wchg">…</span>';
     rowEl.querySelector('.wsym').textContent =
       marketLabel(id, MARKETS[id].sources[0][0], MARKETS[id].sources[0][1]);
     rowEl.onclick = () => {
+      const y = window.scrollY || 0;
       $('marketSel').value = 'm:' + id;
-      if (!isDesktopWatch()) toggleWatchlist(false); // drawer closes on tap; desktop panel is permanent
+      STATE.marketId = id;
+      syncWatchActive(); // highlight sticks to the tapped row instantly
+      if (!isDesktopWatch()) toggleWatchlist(false); // drawer closes on tap
       loadMarket();
+      // No page-scroll jump on a watchlist click: restore if layout
+      // churn (loading state / TF centring) moved the page under us.
+      if (window.requestAnimationFrame) requestAnimationFrame(() => {
+        if (Math.abs((window.scrollY || 0) - y) > 2) window.scrollTo(0, y);
+      });
     };
     box.appendChild(rowEl);
     _watchRows[id] = rowEl;
   }
+  paintWatchRows(null); // cached prices (stale-marked) or honest —
 }
 async function renderWatchlist() {
   const box = $('watchList'); if (!box) return;
   if (!Object.keys(_watchRows).length || _watchRows._lang !== LANG) {
     buildWatchRows(box);
     _watchRows._lang = LANG;
-    const loading = document.createElement('p');
-    loading.className = 'muted watchloading'; loading.textContent = t('watchLoading');
-    box.prepend(loading);
-  }
-  const prices = await fetchWatchPrices();
-  const loadingEl = box.querySelector('.watchloading');
-  if (loadingEl) loadingEl.remove();
-  for (const id in MARKETS) {
-    const rowEl = _watchRows[id]; if (!rowEl) continue;
-    const p = prices[id];
-    rowEl.classList.toggle('active', STATE.marketId === id);
-    rowEl.querySelector('.wsym').textContent =
-      marketLabel(id, MARKETS[id].sources[0][0], MARKETS[id].sources[0][1]);
-    rowEl.querySelector('.wprice').textContent = p ? fmtPrice(p.price) : '—';
-    const chgEl = rowEl.querySelector('.wchg');
-    chgEl.textContent = p ? (p.chg >= 0 ? '+' : '') + p.chg.toFixed(2) + '%' : '—';
-    chgEl.className = 'wchg ' + (!p ? '' : p.chg >= 0 ? 'up' : 'down');
-    // Honest signal column: direction of today's change only, labelled as
-    // such in the panel note — never dressed up as a trade signal.
-    const sigEl = rowEl.querySelector('.wsig');
-    if (sigEl) {
-      sigEl.textContent = !p ? '—' : p.chg >= 1 ? '▲▲' : p.chg > 0.1 ? '▲' : p.chg <= -1 ? '▼▼' : p.chg < -0.1 ? '▼' : '◆';
-      sigEl.className = 'wsig ' + (!p ? '' : p.chg > 0.1 ? 'up' : p.chg < -0.1 ? 'down' : '');
-      sigEl.title = t('watchSigNote');
-      sigEl.style.cssText = 'min-width:30px;text-align:center;font-size:12px';
+    if (!Object.keys(_watchCache).length) {
+      const loading = document.createElement('p');
+      loading.className = 'muted watchloading'; loading.textContent = t('watchLoading');
+      box.prepend(loading);
     }
-    if (p) checkPriceAlerts(id, p.price);
   }
+  syncWatchActive();
+  paintWatchRows(null); // known prices stay up while refreshing
+  if (REPLAY.on) {
+    /* Paused during replay: live prices would leak the future the
+       replay is hiding. Cached rows stay, clearly marked. */
+    const note = $('watchSigNote');
+    if (note) note.textContent = t('watchPausedReplay');
+    return;
+  }
+  const note2 = $('watchSigNote');
+  if (note2) note2.textContent = t('watchSigNote');
+  if (_watchInflight) return _watchInflight;
+  _watchInflight = (async () => {
+    try {
+      const prices = await fetchWatchPrices();
+      const loadingEl = box.querySelector('.watchloading');
+      if (loadingEl) loadingEl.remove();
+      paintWatchRows(prices);
+    } finally { _watchInflight = null; }
+  })();
+  return _watchInflight;
 }
 function isDesktopWatch() { return (window.innerWidth || 0) >= 1100; }
-function toggleWatchlist(force) {
+let _watchUserHidden = false;
+function toggleWatchlist(force, fromResize) {
   const panel = $('watchPanel'); if (!panel) return;
   if (!$('watchSigNote')) {
     const note = document.createElement('p');
@@ -5523,8 +5765,18 @@ function toggleWatchlist(force) {
     panel.appendChild(note);
   }
   $('watchSigNote').textContent = t('watchSigNote');
-  const show = isDesktopWatch() ? true : (force != null ? force : panel.hidden);
+  // Toggle works at EVERY width (desktop used to force-show: dead button).
+  // Desktop still opens by default at boot / on crossing to desktop,
+  // unless the user explicitly hid it.
+  let show;
+  if (force != null) show = !!force;
+  else show = panel.hidden;
+  if (fromResize && show && _watchUserHidden) show = false;
+  if (!fromResize && force != null) _watchUserHidden = !show;
+  if (!fromResize && force == null) _watchUserHidden = !show;
   panel.hidden = !show;
+  const btn = $('watchBtn');
+  if (btn) { btn.classList.toggle('active', show); btn.setAttribute('aria-pressed', String(show)); }
   if (show) { renderWatchlist(); clearInterval(watchTimer); watchTimer = setInterval(renderWatchlist, 60000); }
   else clearInterval(watchTimer);
   setTimeout(() => GannChart.requestOverlay(), 60);
@@ -5931,6 +6183,7 @@ function mountLiquidity() {
   LIQUIDITY.mount(wrap, {
     priceToY: p => (window.GannChart && GannChart.priceToY) ? GannChart.priceToY(p) : null,
     timeToX: ms => (window.GannChart && GannChart.timeToX) ? GannChart.timeToX(ms) : null,
+    plotBounds: () => (window.GannChart && GannChart.plotBounds) ? GannChart.plotBounds() : null,
     getLang: () => LANG,
     onStatus: st => { LIQ.status = (st && (st.text || st.status)) || String(st || ''); syncLiquidityUI(); },
   });
@@ -6032,7 +6285,7 @@ function keyLevelsData() {
     pivotSrc = '1D ' + fmtDate(prevDay.t);
   } else if (cs.length >= 2) {
     prevDay = cs[cs.length - 2];
-    pivotSrc = STATE.tf.toUpperCase() + ' ' + fmtDate(prevDay.t);
+    pivotSrc = tfLabel(STATE.tf) + ' ' + fmtDate(prevDay.t);
   }
   const piv = classicPivots(prevDay);
   const rows = [];
@@ -6047,7 +6300,11 @@ function keyLevelsData() {
   rows.push({ p: Math.max(...win.map(c => c.h)), src: t('keyRange20') + ' ▲' });
   rows.push({ p: Math.min(...win.map(c => c.l)), src: t('keyRange20') + ' ▼' });
   try {
-    const sr = nearestAstroSR(last.c, last.t, {});
+    /* SAME source as the GPL readout (selected planets/system/unit/
+       mirror) — defaults here named a different planet than the chart. */
+    const gs = gplSettings();
+    const sr = nearestAstroSR(last.c, last.t,
+      { ppd: gs.ppd, system: gs.system, planets: gs.planets, aspects: gs.aspects, mirror: gs.mirror });
     if (sr.above) rows.push({ p: sr.above.p, src: t('astroSR') + ' ▲ ' + sr.above.src });
     if (sr.below) rows.push({ p: sr.below.p, src: t('astroSR') + ' ▼ ' + sr.below.src });
   } catch (e) {}
@@ -6055,7 +6312,15 @@ function keyLevelsData() {
   return rows.filter(r => r.p > 0 && isFinite(r.p))
     .filter(r => { const k = r.p.toPrecision(8); if (seen.has(k)) return false; seen.add(k); return true; })
     .sort((a, b) => b.p - a.p)
-    .map(r => ({ ...r, distPct: (r.p - last.c) / last.c * 100, price: last.c }));
+    .map(r => {
+      /* Role by POSITION vs live price: a classic S1 sitting above
+         price is resistance now, whatever its pivot name says. */
+      const role = r.p > last.c ? 'resistance' : r.p < last.c ? 'support' : 'at';
+      return { ...r, role,
+        src: r.src + ' • ' + t(role === 'resistance' ? 'keyResistance'
+          : role === 'support' ? 'keySupport' : 'keyAtPrice'),
+        distPct: (r.p - last.c) / last.c * 100, price: last.c };
+    });
 }
 function mtfRowData(tf, cs) {
   const closes = cs.map(c => c.c);
@@ -6148,7 +6413,7 @@ function renderProPanels() {
           ? '<div class="autorow"><span>🔗</span><span class="down">' + t('sanadConflict') + '</span></div>' : '');
     }
     const waitTxt = setup.wait.map(w => (SANAD_WAIT_TXT[LANG] || SANAD_WAIT_TXT.ar)[w] || w);
-    sp.innerHTML = '<h4>⭐ ' + t('sanadName') + ' — ' + STATE.tf.toUpperCase() + '</h4>' +
+    sp.innerHTML = '<h4>⭐ ' + t('sanadName') + ' — ' + tfLabel(STATE.tf) + '</h4>' +
       '<div class="decision"><span>' + t('sanadScore') + ' ' + setup.score.toFixed(1) + '</span>' +
       '<b class="' + (setup.tradeable ? (setup.dir > 0 ? 'up' : 'down') : '') + '">' +
       (setup.tradeable ? (setup.dir > 0 ? '▲ ' + t('buySig') : '▼ ' + t('sellSig')) : '◆ ' + t('sanadWait')) +
@@ -6169,9 +6434,9 @@ function renderProPanels() {
       (waitTxt.length ? '<div class="autorow"><span>⛔ ' + t('sanadNoTrade') + '</span><span>' +
         waitTxt.join('<br>') + '</span></div>' : '') +
       (bt && bt.trades === 0
-        ? '<div class="autorow"><span>📊 ' + t('sanadBt') + ' (' + STATE.tf.toUpperCase() + ')</span><span>' + t('sanadNoSetups') + '</span></div>'
+        ? '<div class="autorow"><span>📊 ' + t('sanadBt') + ' (' + tfLabel(STATE.tf) + ')</span><span>' + t('sanadNoSetups') + '</span></div>'
         : bt
-        ? '<div class="autorow"><span>📊 ' + t('sanadBt') + ' (' + STATE.tf.toUpperCase() + ')</span><span>' +
+        ? '<div class="autorow"><span>📊 ' + t('sanadBt') + ' (' + tfLabel(STATE.tf) + ')</span><span>' +
           bt.trades + ' ' + t('cfBtTrades') + ' • ' + t('cfBtRate') + ' ' + bt.win + '% • ' +
           t('sanadExp') + ' ' + (bt.expR >= 0 ? '+' : '') + bt.expR + 'R<br>' +
           t('sanadMae') + ' ' + bt.mae + 'R • ' + t('sanadNearZero') + ': ' + bt.nearZero + '%</span></div>'
@@ -6185,9 +6450,9 @@ function renderProPanels() {
   } else {
     const rowsHtml = MTF_TFS.map(tf => {
       const row = PRO.rows[tf];
-      if (!row) return '<tr><td>' + tf.toUpperCase() + '</td><td colspan="3" class="muted">' + t('proLoading') + '</td></tr>';
+      if (!row) return '<tr><td>' + tfLabel(tf) + '</td><td colspan="3" class="muted">' + t('proLoading') + '</td></tr>';
       if (row.error || !row.cs || !row.cs.length)
-        return '<tr><td>' + tf.toUpperCase() + '</td><td colspan="3" class="down">' + t('proErr') + '</td></tr>';
+        return '<tr><td>' + tfLabel(tf) + '</td><td colspan="3" class="down">' + t('proErr') + '</td></tr>';
       const d = mtfRowData(tf, row.cs);
       const trendTxt = d.trend > 0 ? '<span class="up">▲ ' + t('autoUp') + '</span>'
         : d.trend < 0 ? '<span class="down">▼ ' + t('autoDown') + '</span>' : '◆ ' + t('autoRange');
@@ -6197,7 +6462,7 @@ function renderProPanels() {
             (d.decision.dir > 0 ? '▲ ' + t('buySig') : '▼ ' + t('sellSig')) + ' ' + d.decision.strength + '%</b>'
           : '◆ ' + t('cfWait') + ' ' + d.decision.strength + '%')
         : '—';
-      return '<tr' + (tf === STATE.tf ? ' style="font-weight:700"' : '') + '><td>' + tf.toUpperCase() +
+      return '<tr' + (tf === STATE.tf ? ' style="font-weight:700"' : '') + '><td>' + tfLabel(tf) +
         '</td><td>' + trendTxt + '</td><td>' + (d.rsi != null ? d.rsi.toFixed(1) : '—') +
         '</td><td>' + dec + '</td></tr>';
     }).join('');
@@ -6206,20 +6471,26 @@ function renderProPanels() {
       '</th><th>RSI</th><th>' + t('mtfDecision') + '</th></tr>' + rowsHtml + '</table></div>' +
       '<p class="muted">' + t('mtfNote') + '</p>';
   }
-  /* --- Key levels --- */
-  const kp = $('keyPanel');
+  renderKeyLevels();
+}
+/* Key levels alone (cheap): refreshed with live ticks so the header
+   price + distances never go stale while the full pro panel (MTF
+   engine per TF) stays on its slower cadence. */
+function renderKeyLevels() {
+  const kp = $('keyPanel'); if (!kp) return;
   const levels = keyLevelsData();
   if (!levels || !levels.length) {
     kp.innerHTML = '<h4>' + t('keyTitle') + '</h4><p class="muted">' +
       (STATE.loading ? t('proLoading') : t('proEmpty')) + '</p>';
-  } else {
-    kp.innerHTML = '<h4>' + t('keyTitle') + ' — ' + fmtPrice(levels[0].price) + '</h4>' +
-      '<div class="tbl"><table><tr><th>' + t('priceCol') + '</th><th>' + t('level') +
-      '</th><th>' + t('keyDist') + '</th></tr>' +
-      levels.map(l => '<tr><td class="' + (l.distPct >= 0 ? 'up' : 'down') + '">' + fmtPrice(l.p) +
-        '</td><td>' + l.src + '</td><td>' + (l.distPct >= 0 ? '+' : '') + l.distPct.toFixed(2) + '%</td></tr>').join('') +
-      '</table></div>';
+    return;
   }
+  kp.innerHTML = '<h4>' + t('keyTitle') + ' — ' + fmtPrice(levels[0].price) +
+    (REPLAY.on ? ' <span class="down">' + t('replayMark') + '</span>' : '') + '</h4>' +
+    '<div class="tbl"><table><tr><th>' + t('priceCol') + '</th><th>' + t('level') +
+    '</th><th>' + t('keyDist') + '</th></tr>' +
+    levels.map(l => '<tr><td class="' + (l.distPct >= 0 ? 'up' : 'down') + '">' + fmtPrice(l.p) +
+      '</td><td>' + l.src + '</td><td>' + (l.distPct >= 0 ? '+' : '') + l.distPct.toFixed(2) + '%</td></tr>').join('') +
+    '</table></div>';
 }
 
 /* CLEAN OPEN: indicators start OFF on entry too — persisted indicator
@@ -6237,10 +6508,29 @@ renderProPanels();
    v17 Lane C: presets, replay, share link, light theme.
    ============================================================ */
 const PRESETS = {
-  gann:  { tools: ['tGPL', 'tSO9', 'tFan'] },
-  astro: { tools: ['tGPL', 'tEvents', 'tMoon', 'tNatal'] },
-  smc:   { tools: ['tSMC', 'tFib', 'tRSI'] },
+  gann:  { tools: ['tGPL', 'tSO9', 'tFan'], tip: 'presetGannTip', sub: 'GPL · Sq9 · Fan' },
+  // Natal is EXCLUDED from Astro: with no birth date it silently drew
+  // nothing while looking enabled. Enable it manually once a date is set.
+  astro: { tools: ['tGPL', 'tEvents', 'tMoon'], tip: 'presetAstroTip', sub: 'GPL · Events · Moon' },
+  smc:   { tools: ['tSMC', 'tFib', 'tRSI'], tip: 'presetSmcTip', sub: 'BOS/OB/FVG · Fib · RSI' },
 };
+/* Every preset button is labelled with its contents (tooltip + visible
+   subtitle) in the current language — SMC included. */
+function syncPresetLabels() {
+  document.querySelectorAll('[data-preset]').forEach(b => {
+    const preset = PRESETS[b.dataset.preset];
+    if (!preset) return;
+    b.title = t(preset.tip);
+    b.setAttribute('aria-label', t(preset.tip));
+    let sub = b.querySelector('.preset-sub');
+    if (!sub) {
+      sub = document.createElement('span');
+      sub.className = 'preset-sub';
+      b.appendChild(sub);
+    }
+    if (sub.textContent !== preset.sub) sub.textContent = preset.sub;
+  });
+}
 function setToolChecked(id, on) {
   const el = $(id); if (!el) return;
   el.checked = !!on;
@@ -6259,6 +6549,7 @@ function syncPresetButtons() {
     if (want.length === onTools.length && want.every(id => onTools.includes(id))) match = name;
   }
   ACTIVE_PRESET = match;
+  syncPresetLabels();
   document.querySelectorAll('[data-preset]').forEach(b => {
     const on = b.dataset.preset === match;
     b.classList.toggle('active', on);
@@ -6270,6 +6561,7 @@ function syncPresetButtons() {
    preset again restores the clean chart (all tools + indicators off). */
 function applyPreset(name) {
   if (!PRESETS[name]) return;
+  const turningOff = ACTIVE_PRESET === name;
   applyPreset._busy = true;
   try {
     if (ACTIVE_PRESET === name) {
@@ -6286,6 +6578,8 @@ function applyPreset(name) {
   syncPresetButtons();
   savePrefs();
   if (STATE.candles.length) drawChart();
+  if (typeof tvToast === 'function')
+    tvToast(turningOff ? t('presetOff') : '✓ ' + t('presetOn') + ' — ' + t(PRESETS[name].tip));
 }
 document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => applyPreset(b.dataset.preset));
 
@@ -6305,11 +6599,11 @@ function applyReplayIndex() {
   if (window.GannChart && typeof GannChart.setReplayCandles === 'function')
     GannChart.setReplayCandles(REPLAY.all, REPLAY.index);
   else if (window.GannChart) GannChart.setCandles(STATE.candles, { fit: false });
-  drawChart(); updateLastPrice(); replayInfo();
+  drawChart(); updateLastPrice(); replayInfo(); ensureLiveVisible();
   if (AUTO.on) runAutoAnalysis(); // decision recomputed as of the replay bar
 }
 function stopReplayTimer() {
-  if (REPLAY.timer) { clearInterval(REPLAY.timer); REPLAY.timer = null; }
+  if (REPLAY.timer) { clearTimeout(REPLAY.timer); REPLAY.timer = null; }
   REPLAY.playing = false;
   const pb = $('rpPlay');
   if (pb) { pb.textContent = '▶'; pb.classList.remove('active'); pb.setAttribute('aria-pressed', 'false'); }
@@ -6321,12 +6615,17 @@ function enterReplay() {
   }
   REPLAY.all = STATE.candles.slice();
   REPLAY.index = Math.max(30, REPLAY.all.length - 60);
+  REPLAY.savedView = (window.GannChart && GannChart.visibleRange)
+    ? GannChart.visibleRange() : null;
   REPLAY.on = true;
   stopLive(); // live feed paused for the whole replay session
   if (window.GannChart && typeof GannChart.setReplayMode === 'function') GannChart.setReplayMode(true);
   if ($('replayBar')) $('replayBar').hidden = false;
   if ($('replayBtn')) { $('replayBtn').classList.add('active'); $('replayBtn').setAttribute('aria-pressed', 'true'); }
+  setLiveBadge(); tickClock(); // no LIVE label anywhere during replay
   applyReplayIndex();
+  if (typeof renderProPanels === 'function') renderProPanels(); // replay-marked
+  if ($('watchPanel') && !$('watchPanel').hidden) renderWatchlist(); // paused note
   scrollChartIntoView();
 }
 function exitReplay(silent) {
@@ -6337,11 +6636,32 @@ function exitReplay(silent) {
   if ($('replayBar')) $('replayBar').hidden = true;
   if ($('replayBtn')) { $('replayBtn').classList.remove('active'); $('replayBtn').setAttribute('aria-pressed', 'false'); }
   const all = REPLAY.all; REPLAY.all = null;
+  const savedView = REPLAY.savedView; REPLAY.savedView = null;
   if (silent || !all) return; // loadMarket() follows and refetches real data
   STATE.candles = all; STATE.viewEnd = all.length;
   computeIndicators(); fillPivotSelect();
   if (window.GannChart) GannChart.setCandles(all, { fit: false });
   drawChart(); updateLastPrice();
+  if (AUTO.on) runAutoAnalysis(); // un-mark: live reading again
+  if (typeof renderProPanels === 'function') renderProPanels();
+  if ($('watchPanel') && !$('watchPanel').hidden) renderWatchlist(); // resume live
+  /* Restore the exact pre-replay live viewport LAST (auto-analysis
+     framing must not override it); refit only as fallback. The saved
+     view was the user's own live viewport, even if panned back. */
+  if (savedView && isFinite(savedView.from) && isFinite(savedView.to) &&
+      window.GannChart && GannChart.setVisibleRange) {
+    GannChart.setVisibleRange(savedView.from, savedView.to);
+    /* Live-visible sanity WITHOUT destroying the exact restore: a sane
+       panned-back view is the user's own and stays (lane C); only an
+       insane width or a range wholly outside the data (lane B's
+       stranded-live-bar flaw in its extreme form) refits to live. */
+    const vw = ($('tvwrap') && $('tvwrap').clientWidth) || window.innerWidth || 900;
+    const maxW = vw <= 480 ? 110 : 300;
+    const width = savedView.to - savedView.from;
+    if (width < 30 || width > maxW || savedView.to < 0 || savedView.from > all.length)
+      refitViewport();
+  } else refitViewport(); // replay exit lands back on the live bar, sane zoom
+  setLiveBadge(); tickClock();
   // Resume the live feed for the current market.
   if (STATE.kind === 'binance') startBinanceLive(STATE.sourceSym, STATE.tf, LIVE.seq);
   else if (STATE.kind) startAltRefresh(currentMarketDef(), LIVE.seq);
@@ -6359,7 +6679,22 @@ function toggleReplayPlay() {
   REPLAY.playing = true;
   const pb = $('rpPlay');
   if (pb) { pb.textContent = '⏸'; pb.classList.add('active'); pb.setAttribute('aria-pressed', 'true'); }
-  REPLAY.timer = setInterval(() => stepReplay(1), REPLAY.speed);
+  /* Deadline-anchored: 1x = exactly 1 candle/sec over time. A plain
+     setInterval drifts by the step's own compute time every candle;
+     here each deadline is start + n*speed, and a late tick catches
+     up the missed candles instead of silently slowing the rate. */
+  const speed = REPLAY.speed || 1000;
+  let deadline = Date.now() + speed;
+  const tick = () => {
+    if (!REPLAY.playing || !REPLAY.on) return;
+    const now = Date.now();
+    let steps = 1 + Math.floor(Math.max(0, now - deadline) / speed);
+    deadline += steps * speed;
+    while (steps-- > 0 && REPLAY.playing) stepReplay(1);
+    if (!REPLAY.playing || !REPLAY.on) return; // hit the end
+    REPLAY.timer = setTimeout(tick, Math.max(0, deadline - Date.now()));
+  };
+  REPLAY.timer = setTimeout(tick, speed);
 }
 if ($('replayBtn')) $('replayBtn').onclick = () => { if (REPLAY.on) exitReplay(false); else enterReplay(); };
 if ($('rpExit')) $('rpExit').onclick = () => exitReplay(false);
@@ -6376,12 +6711,17 @@ function buildShareHash() {
   const tools = TOOL_IDS.filter(id => $(id) && $(id).checked);
   const inds = window.GannChart && GannChart.getIndicators
     ? Object.keys(GannChart.getIndicators()).filter(k => GannChart.getIndicators()[k]) : [];
+  /* Exact state, always emitted (empty tools/inds and liq=0 too):
+     omitting them left the recipient's own prefs in place, so the
+     link did not round-trip. tf keeps its case (1m != 1M). */
   const parts = ['m=' + encodeURIComponent(STATE.marketId || currentMarketDef().id),
-                 'tf=' + encodeURIComponent($('tfSel').value)];
-  if (tools.length) parts.push('tools=' + tools.join(','));
-  if (inds.length) parts.push('inds=' + inds.join(','));
+                 'tf=' + encodeURIComponent($('tfSel').value),
+                 'tools=' + tools.join(','),
+                 'inds=' + inds.join(','),
+                 'liq=' + (LIQ.on ? '1' : '0'),
+                 'theme=' + THEME,
+                 'lang=' + LANG];
   if (ACTIVE_PRESET) parts.push('preset=' + ACTIVE_PRESET);
-  if (LIQ.on) parts.push('liq=1');
   return '#' + parts.join('&');
 }
 function parseShareHash(hash) {
@@ -6394,10 +6734,12 @@ function parseShareHash(hash) {
     const k = pair.slice(0, eq), v = decodeURIComponent(pair.slice(eq + 1));
     if (k === 'm' && MARKETS[v]) out.market = v;
     else if (k === 'tf' && TF_MS[v]) out.tf = v;
-    else if (k === 'tools') out.tools = v.split(',').filter(id => TOOL_IDS.includes(id));
-    else if (k === 'inds') out.inds = v.split(',').filter(x => /^[a-z0-9]+$/i.test(x));
+    else if (k === 'tools') out.tools = v ? v.split(',').filter(id => TOOL_IDS.includes(id)) : [];
+    else if (k === 'inds') out.inds = v ? v.split(',').filter(x => /^[a-z0-9]+$/i.test(x)) : [];
     else if (k === 'preset' && PRESETS[v]) out.preset = v;
     else if (k === 'liq') out.liq = v === '1';
+    else if (k === 'theme' && (v === 'light' || v === 'dark')) out.theme = v;
+    else if (k === 'lang' && (v === 'ar' || v === 'en')) out.lang = v;
   }
   return Object.keys(out).length ? out : null;
 }
@@ -6415,10 +6757,17 @@ function applyShareState(st) {
     if (STATE.candles.length) drawChart();
   }
   if (st.inds && window.GannChart) {
-    for (const name of st.inds) { GannChart.setIndicator(name, true); syncIndCheckbox(name, true); }
+    /* Exact set: indicators not in the link go OFF. */
+    const all = GannChart.getIndicators ? Object.keys(GannChart.getIndicators()) : st.inds;
+    for (const name of all) {
+      const on = st.inds.includes(name);
+      GannChart.setIndicator(name, on); syncIndCheckbox(name, on);
+    }
     savePrefs();
   }
   if (st.liq != null && st.liq !== LIQ.on) setLiquidityOn(st.liq, true);
+  if (st.theme && st.theme !== THEME) applyTheme(st.theme, true);
+  if (st.lang && st.lang !== LANG) setLang(st.lang);
   if (reload) loadMarket();
   return true;
 }
@@ -6486,14 +6835,15 @@ window.addEventListener('resize', () => {
   const now = isDesktopWatch();
   if (now === _wasDesktopWatch) return;
   _wasDesktopWatch = now;
-  toggleWatchlist(now);
+  toggleWatchlist(now, true);
 });
 
 /* Share-link state on load (after clean-open, so it wins deliberately). */
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+  refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,
   setLiquidityOn, setLiquidityIntensity, syncLiquidityMarket, setSanadVisible, syncSanadChip };

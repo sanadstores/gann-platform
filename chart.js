@@ -68,22 +68,32 @@
   }
 
   function theme() {
+    // v19 lane B: light bg must get dark axis text/borders/crosshair
+    // labels (hardcoded dark-theme colours were unreadable on white).
+    const m = /^#([0-9a-f]{6})$/i.exec(cfg.bg || '');
+    const lum = m ? (0.2126 * parseInt(m[1].slice(0, 2), 16) +
+                     0.7152 * parseInt(m[1].slice(2, 4), 16) +
+                     0.0722 * parseInt(m[1].slice(4, 6), 16)) / 255 : 0;
+    const light = lum > 0.5;
+    const axisText = light ? '#2a3040' : '#d1d4dc';
+    const axisBorder = light ? '#c3ccd9' : '#2a2e39';
+    const crossLabel = light ? '#2a3040' : '#363a45';
     return {
-      layout: { background: { type: 'solid', color: cfg.bg }, textColor: '#d1d4dc', fontFamily: "-apple-system,'Segoe UI',Tahoma,Arial,sans-serif", fontSize: 12 },
+      layout: { background: { type: 'solid', color: cfg.bg }, textColor: axisText, fontFamily: "-apple-system,'Segoe UI',Tahoma,Arial,sans-serif", fontSize: 12 },
       grid: {
         vertLines: { color: cfg.gridColor, visible: cfg.gridVisible },
         horzLines: { color: cfg.gridColor, visible: cfg.gridVisible },
       },
       crosshair: {
         mode: cfg.crosshairMode,
-        vertLine: { color: '#758696', width: 1, style: 3, labelBackgroundColor: '#363a45' },
-        horzLine: { color: '#758696', width: 1, style: 3, labelBackgroundColor: '#363a45' },
+        vertLine: { color: '#758696', width: 1, style: 3, labelBackgroundColor: crossLabel },
+        horzLine: { color: '#758696', width: 1, style: 3, labelBackgroundColor: crossLabel },
       },
-      rightPriceScale: { borderColor: '#2a2e39', scaleMargins: { top: 0.08, bottom: 0.08 }, visible: cfg.scaleSide === 'right', mode: cfg.scaleMode },
-      leftPriceScale: { borderColor: '#2a2e39', scaleMargins: { top: 0.08, bottom: 0.08 }, visible: cfg.scaleSide === 'left', mode: cfg.scaleMode },
+      rightPriceScale: { borderColor: axisBorder, scaleMargins: { top: 0.08, bottom: 0.08 }, visible: cfg.scaleSide === 'right', mode: cfg.scaleMode },
+      leftPriceScale: { borderColor: axisBorder, scaleMargins: { top: 0.08, bottom: 0.08 }, visible: cfg.scaleSide === 'left', mode: cfg.scaleMode },
       // rightOffset + the whitespace future series (below) give Gann
       // projections real timescale room beyond the last candle.
-      timeScale: { borderColor: '#2a2e39', timeVisible: true, secondsVisible: false, rightOffset: 12, barSpacing: 8, minBarSpacing: 0.2 },
+      timeScale: { borderColor: axisBorder, timeVisible: true, secondsVisible: false, rightOffset: 12, barSpacing: 8, minBarSpacing: 0.2 },
       handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true },
       handleScale: {
         axisPressedMouseMove: { time: true, price: true },
@@ -181,7 +191,7 @@
      recompute on the slice, drawings stay time/price anchored. Live
      ticks are ignored while replay is on; an external setCandles()
      exits replay (app took the data back / new market). */
-  let replay = { on: false, all: null, index: -1 };
+  let replay = { on: false, all: null, index: -1, savedRange: null };
   let replayApplying = false;
   let tfMs = 86400000;
 
@@ -339,6 +349,30 @@
   // decimals as positive ones (-500.00, not -500.00000) — mirrors app fmtPrice.
   function fmtP(p) { if (p == null || !isFinite(p)) return '—'; const a = Math.abs(p); return a >= 1000 ? p.toFixed(2) : a >= 10 ? p.toFixed(3) : a >= 1 ? p.toFixed(4) : p.toFixed(5); }
   function precisionFor(p) { const a = Math.abs(p || 0); return a >= 1000 ? 2 : a >= 10 ? 3 : a >= 1 ? 4 : 5; }
+  /* Market-explicit price precision (app sets it per market: EUR/USD and
+     GBP/USD = 5, USD/JPY = 3). Magnitude alone gave EUR/USD 4 decimals
+     and a squeezed, off-step axis. fmtPx = real prices (legend OHLC,
+     axis '+', context menu); fmtP stays magnitude-based for indicator
+     values/deltas, where 5 forced decimals would bury MACD. */
+  let pricePrecision = null;
+  function fmtPx(p) {
+    if (p == null || !isFinite(p)) return '—';
+    return pricePrecision != null ? p.toFixed(pricePrecision) : fmtP(p);
+  }
+  /* Volume: compact + honest. Zero/absent volume is '—', never a bare
+     0; large volumes read 1.23M/4.56K instead of a 9-digit string;
+     sub-1 volumes keep significant digits (0.02 stays 0.02 — it is a
+     real HL-perp volume, just small). */
+  function fmtVol(v) {
+    if (v == null || !isFinite(v) || v <= 0) return '—';
+    const trim = x => x.replace(/\.?0+$/, '');
+    if (v >= 1e9) return trim((v / 1e9).toFixed(2)) + 'B';
+    if (v >= 1e6) return trim((v / 1e6).toFixed(2)) + 'M';
+    if (v >= 1e3) return trim((v / 1e3).toFixed(2)) + 'K';
+    if (v >= 100) return Math.round(v).toLocaleString('en-US');
+    if (v >= 1) return trim(v.toFixed(2));
+    return trim(v.toPrecision(2));
+  }
   const MAX_DRAW_CONTEXTS = 200;   // sym|tf buckets kept in storage
   const MAX_DRAW_PER_CONTEXT = 500;
   let contextOrder = [];           // LRU of context keys (oldest first)
@@ -686,9 +720,9 @@
     const th = theme();
     return TV.createChart(c, Object.assign({}, th, {
       width: c.clientWidth || 800, height: height,
-      rightPriceScale: { borderColor: '#2a2e39', scaleMargins: { top: 0.12, bottom: 0.08 }, visible: cfg.scaleSide === 'right' },
-      leftPriceScale: { borderColor: '#2a2e39', scaleMargins: { top: 0.12, bottom: 0.08 }, visible: cfg.scaleSide === 'left' },
-      timeScale: { borderColor: '#2a2e39', visible: false, rightOffset: 12 },
+      rightPriceScale: { borderColor: th.rightPriceScale.borderColor, scaleMargins: { top: 0.12, bottom: 0.08 }, visible: cfg.scaleSide === 'right' },
+      leftPriceScale: { borderColor: th.leftPriceScale.borderColor, scaleMargins: { top: 0.12, bottom: 0.08 }, visible: cfg.scaleSide === 'left' },
+      timeScale: { borderColor: th.timeScale.borderColor, visible: false, rightOffset: 12 },
       handleScroll: false, handleScale: false,
     }));
   }
@@ -1099,8 +1133,12 @@
         if (d.color && !(d.settings && d.settings.color)) dd.settings.color = d.color;
         if (d.width && !(d.settings && d.settings.width)) dd.settings.width = d.width;
         let prims = DT.geometry(dd, drawEnv(H)) || [];
+        // Selection halo: wider white stroke only — re-painting the
+        // fill under the main fill doubled its opacity (v19: selected
+        // fib/rect read as opaque blocks).
         if (boost) prims = prims.map(q => Object.assign({}, q,
-          { width: (q.width || 1.6) + 1.6, color: q.k === 'text' ? q.color : '#ffffff' }));
+          { width: (q.width || 1.6) + 1.6, fill: null,
+            color: q.k === 'text' ? q.color : '#ffffff' }));
         DT.paint(ctx, prims);
         // Anchor dots for the classic tools (engine labels its own points).
         if (!preview && ['trend','ray','extline','channel','rect','fib','fibext'].includes(d.type))
@@ -1432,7 +1470,7 @@
     }
     if (ind.vwap) chip('vwap', 'VWAP', val(indValues.vwap));
     if (ind.volume) chip('volume', 'VOL',
-      candles[idx] && candles[idx].v ? Number(candles[idx].v).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '—');
+      candles[idx] ? fmtVol(candles[idx].v) : '—');
     if (ind.rsi) {
       const v = indValues.rsi ? indValues.rsi[idx] : null;
       chip('rsi', 'RSI ' + indCfg.rsi.period,
@@ -1476,12 +1514,12 @@
       ' ' + pad2(dt.getUTCHours()) + ':' + pad2(dt.getUTCMinutes());
     const html =
       '<span class="lg-sym">' + sym + '</span> <span class="lg-k">' + dateStr + ' UTC</span><br>' +
-      ' <span class="lg-k">O</span> <span style="color:' + col + '">' + fmtP(c.o) + '</span>' +
-      ' <span class="lg-k">H</span> <span style="color:' + col + '">' + fmtP(c.h) + '</span>' +
-      ' <span class="lg-k">L</span> <span style="color:' + col + '">' + fmtP(c.l) + '</span>' +
-      ' <span class="lg-k">C</span> <span style="color:' + col + '">' + fmtP(c.c) + '</span>' +
+      ' <span class="lg-k">O</span> <span style="color:' + col + '">' + fmtPx(c.o) + '</span>' +
+      ' <span class="lg-k">H</span> <span style="color:' + col + '">' + fmtPx(c.h) + '</span>' +
+      ' <span class="lg-k">L</span> <span style="color:' + col + '">' + fmtPx(c.l) + '</span>' +
+      ' <span class="lg-k">C</span> <span style="color:' + col + '">' + fmtPx(c.c) + '</span>' +
       ' <span style="color:' + col + '">' + (abs >= 0 ? '+' : '') + fmtP(abs) + ' (' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%)</span>' +
-      (c.v ? ' <span class="lg-k">Vol</span> <span>' + Number(c.v).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '</span>' : '') +
+      (c.v ? ' <span class="lg-k">Vol</span> <span>' + fmtVol(c.v) + '</span>' : '') +
       indKey +
       (measureText ? '<br><span class="lg-measure">' + measureText + '</span>' : '');
     // Crosshair/tick storms re-ask for the same legend; write DOM once.
@@ -1684,7 +1722,8 @@
   }
   function applyPriceFormat() {
     if (!candles.length) return;
-    const p = precisionFor(candles[candles.length - 1].c);
+    const p = pricePrecision != null ? pricePrecision
+      : precisionFor(candles[candles.length - 1].c);
     const fmt = { type: 'price', precision: p, minMove: Math.pow(10, -p) };
     candleSeries.applyOptions({ priceFormat: fmt });
     if (barSeries) barSeries.applyOptions({ priceFormat: fmt });
@@ -1715,7 +1754,7 @@
   function setCandles(cs, o) {
     if (!chart || !candleSeries || !volSeries) return;
     o = o || {};
-    if (replay.on && !replayApplying) replay = { on: false, all: null, index: -1 };
+    if (replay.on && !replayApplying) replay = { on: false, all: null, index: -1, savedRange: null };
     // Capture the outgoing view BEFORE replacing data: a same-market TF
     // switch must keep the user's zoom width, and if a drawing is selected
     // (the user is working on it) the new view centres on it instead of
@@ -1727,7 +1766,17 @@
     byTime = new Map(candles.map(c => [sec(c.t), c]));
     barStepCache = 0; indStateLen = -1;
     if (chartType === 'heikin') refreshHaCache(); else haArr = [];
-    if (o.reset) { try { chart.timeScale().resetTimeScale(); } catch (e) {} }
+    if (o.reset) {
+      try { chart.timeScale().resetTimeScale(); } catch (e) {}
+      /* A manual price-axis drag turns autoScale OFF in LWC and it
+         persisted across market switches: BTC's axis left EUR/USD
+         candles squeezed/off-axis. A reset (new market/TF) always
+         re-enables autoscale with sane margins on both scales. */
+      for (const side of ['right', 'left']) {
+        try { chart.priceScale(side).applyOptions({ autoScale: true,
+          scaleMargins: { top: 0.08, bottom: 0.08 } }); } catch (e) {}
+      }
+    }
     applyPriceFormat();
     pushMainData();
     volSeries.setData(volData());
@@ -1853,7 +1902,11 @@
   function setReplayCandles(all, index) {
     if (!chart || !Array.isArray(all) || !all.length) return getReplayState();
     const prevIndex = replay.on ? replay.index : -1;
-    replay = { on: true, all: dedupeSecs(all.slice()),
+    /* First entry: remember the exact live viewport so exit restores
+       IT (not just the live edge at replay zoom). */
+    const savedRange = replay.on ? replay.savedRange
+      : (chart ? chart.timeScale().getVisibleLogicalRange() : null);
+    replay = { on: true, all: dedupeSecs(all.slice()), savedRange: savedRange,
       index: index == null ? all.length - 1 : index };
     applyReplay(prevIndex === replay.index ? prevIndex : -999);
     return getReplayState();
@@ -1874,12 +1927,19 @@
     if (!replay.on) return getReplayState();
     const all = replay.all, prevRange = chart ? chart.timeScale().getVisibleLogicalRange() : null;
     const width = prevRange ? prevRange.to - prevRange.from : defaultViewWidth();
-    replay = { on: false, all: null, index: -1 };
+    const savedRange = replay.savedRange;
+    replay = { on: false, all: null, index: -1, savedRange: null };
     if (all && all.length) {
       setCandles(all, { fit: false });
       if (chart) {
+        /* Restore the exact pre-replay live viewport when we have it;
+           otherwise land on the live edge at the replay zoom width. */
         const to = all.length - 1 + futureOffset();
-        try { chart.timeScale().setVisibleLogicalRange({ from: Math.max(-20, to - width), to: to }); } catch (e) {}
+        const range = (savedRange && isFinite(savedRange.from) && isFinite(savedRange.to)
+            && savedRange.to > savedRange.from)
+          ? savedRange
+          : { from: Math.max(-20, to - width), to: to };
+        try { chart.timeScale().setVisibleLogicalRange(range); } catch (e) {}
       }
     }
     return getReplayState();
@@ -2029,8 +2089,22 @@
       const n = Math.min(pending.length, 5);
       // Name the tool, not just the point: on a phone the active rail
       // button may be in the flyout, the prompt is the visible evidence.
+      // Named points where order carries meaning (v19): a position is
+      // entry -> target -> stop, a channel is base start -> base end
+      // -> width point on the parallel line. Generic "point two"
+      // left users guessing which click was the target.
+      const NAMED = {
+        longpos: ['الدخول', 'الهدف (فوق الدخول)', 'الوقف (تحت الدخول)'],
+        shortpos: ['الدخول', 'الهدف (تحت الدخول)', 'الوقف (فوق الدخول)'],
+        channel: ['بداية الخط الأساسي', 'نهاية الخط الأساسي', 'نقطة على الخط الموازي (العرض)'],
+        fibchannel: ['بداية الخط الأساسي', 'نهاية الخط الأساسي', 'نقطة على الخط الموازي (العرض)'],
+        fibext: ['بداية الموجة', 'نهاية الموجة', 'نقطة الارتداد'],
+        pitchfork: ['المحور', 'القمة/القاع الأول', 'القمة/القاع الثاني'],
+      };
+      const named = NAMED[tool] && NAMED[tool][n];
       text = isFreeTool(tool) ? (TOOL_NAMES[tool] || tool) + ' — اسحب للرسم'
         : isMultiTool(tool) ? (TOOL_NAMES[tool] || tool) + ' — انقر النقاط، ونقرتين للإنهاء'
+        : named ? (TOOL_NAMES[tool] || tool) + ' — انقر ' + named
         : (TOOL_NAMES[tool] || tool) + ' — انقر النقطة ' + (POINT_WORDS[n] || POINT_WORDS[0]);
     }
     const immersive = document.body && document.body.classList.contains('chart-immersive');
@@ -2153,8 +2227,35 @@
     const doneTool = tool;
     pushUndo();
     const d = { id: 'd' + Date.now().toString(36) + Math.floor(Math.random() * 1e4),
-      type: doneTool, pts: points.slice(), sym: symbolKey, tf: tfKey,
+      type: doneTool, pts: points.map(p => ({ time: p.time, price: p.price })),
+      sym: symbolKey, tf: tfKey,
       settings: DT && DT.defaults ? DT.defaults(doneTool) : {} };
+    if ((doneTool === 'longpos' || doneTool === 'shortpos') && d.pts.length >= 2) {
+      /* v19: normalize stored anchors to the tool's direction at
+         placement (short target BELOW entry, stop ABOVE; long the
+         inverse) and replace degenerate clicks with the default
+         2%/1% box, so handles, geometry and saved data all agree.
+         The box extends right from entry: target handle at least
+         12 bars out, stop handle inside the box span. */
+      const lv = DT && DT.positionLevels
+        ? DT.positionLevels(doneTool, d.pts[0].price, d.pts[1].price,
+            d.pts[2] ? d.pts[2].price : null)
+        : null;
+      if (lv) {
+        const step = barStepMs();
+        d.pts[1] = { time: Math.max(d.pts[1].time, d.pts[0].time + 12 * step),
+                     price: lv.target };
+        const stopTime = d.pts[2] ? d.pts[2].time : d.pts[0].time + 6 * step;
+        d.pts[2] = { time: Math.max(d.pts[0].time,
+                       Math.min(stopTime, d.pts[1].time)),
+                     price: lv.stop };
+      }
+    }
+    if (doneTool === 'channel' || doneTool === 'fibchannel') {
+      // Bounded to the placed points unless the user later chooses
+      // extend in settings — never inherit an extend flag at birth.
+      d.settings.extendLeft = false; d.settings.extendRight = false;
+    }
     syncPts(d);
     if (['text', 'note', 'signpost', 'flag'].includes(doneTool) && typeof window.prompt === 'function') {
       const txt = window.prompt('النص / Text', d.settings.text || '');
@@ -2241,7 +2342,7 @@
     if (price == null || !isFinite(price)) return false;
     if (opts.onAddAlert) { try { opts.onAddAlert(price); return true; } catch (e) {} }
     try { document.dispatchEvent(new CustomEvent('gann-add-alert', { detail: { price: price } })); } catch (e) {}
-    showToast('🔔 تنبيه عند ' + fmtP(price));
+    showToast('🔔 تنبيه عند ' + fmtPx(price));
     return true;
   }
   function addHlineAt(price, timeMs) {
@@ -2258,7 +2359,7 @@
     return d;
   }
   function copyPrice(price) {
-    const text = fmtP(price);
+    const text = fmtPx(price);
     const done = () => showToast('تم نسخ السعر ' + text);
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -2361,7 +2462,7 @@
       delBtn.title = locked ? 'الرسم مقفول — افتح القفل أولًا / Locked' : '';
     }
     if (hit) selectDrawing(hit.d.id);
-    menu.querySelector('[data-ctx-price]').textContent = fmtP(price);
+    menu.querySelector('[data-ctx-price]').textContent = fmtPx(price);
     menu.hidden = false;
     const W = el ? el.clientWidth : 800, Hh = el ? el.clientHeight : 540;
     const mw = menu.offsetWidth || 200, mh = menu.offsetHeight || 160;
@@ -2471,6 +2572,25 @@
      events are not stopPropagation'd, so LWC still sees the touches it
      needs for pinch. */
   let downInfo = null;   // {x,y,t,hit,pointerId,pointerType}
+  /* v19 drag-vs-pan: LWC 4.2.3 listens to mouse/touch ONLY, chart.js
+     to pointer events only. Relying on applyOptions(handleScroll)
+     racing the mousedown/touchstart that follows pointerdown let
+     LWC start a pan under a grabbed drawing in real browsers (the
+     drawing shifted in data coords while the chart panned the same
+     amount — on screen it "didn't move"). While a drawing drag or
+     draw gesture owns the (single) pointer, the compatibility
+     mouse/touch events are swallowed in capture phase before LWC
+     sees them. A second finger cancels the gesture first (pointer
+     events arrive before its touchstart), so pinch still works:
+     if the first touchstart was swallowed, chart.js owns the pinch. */
+  let compatSwallowed = false; // first touchstart/mousedown was eaten
+  function swallowCompat(e) {
+    if ((drag || drawGesture) && activePointers.size <= 1 && !pinchActive) {
+      compatSwallowed = true;
+      e.stopPropagation();
+      if (e.cancelable) e.preventDefault();
+    }
+  }
   let longPressTimer = null;
   let ctxLongPressTimer = null; // v17: hold past crosshair -> context menu
   let lastTapInfo = null;       // v17: double-tap -> drawing settings
@@ -2554,6 +2674,13 @@
     const d = hit.d;
     selectDrawing(d.id);
     if (isLocked(d)) return false; // locked: selectable, never draggable
+    /* v19: a position's entry handle moves the WHOLE box (entry +
+       target + stop keep their distances / R:R), TradingView-style.
+       Moving entry alone could cross target/stop and invert the
+       position; target/stop handles still resize individually. */
+    if ((d.type === 'longpos' || d.type === 'shortpos') && hit.part === 'p1')
+      hit = Object.assign({}, hit, { part: 'body' });
+    freezeKinetic(); // a fling still running must not pan under the grab
     // Pixel -> data factors frozen at grab time. RAW conversion, never
     // pointToAnchor: magnet snap there could zero/inflate msPerPx and
     // pricePerPx, making body drags jump or freeze with magnet on.
@@ -2618,13 +2745,18 @@
     // gesture (reverting a half-moved drawing) and zoom by finger spread.
     const pts = [...activePointers.values()];
     const firstMoved = pts.some(q => Math.hypot(q.x - q.startX, q.y - q.startY) > 10);
+    /* v19: if the first finger's touchstart was swallowed (drawing
+       grab), LWC never registered that touch and cannot pinch even
+       from rest — chart.js owns this pinch too. */
+    const ownIt = firstMoved || compatSwallowed;
+    compatSwallowed = false;
     cancelDragGesture();
     if (el && el.releasePointerCapture) {
       for (const id of activePointers.keys()) {
         try { el.releasePointerCapture(id); } catch (err) {}
       }
     }
-    if (firstMoved && pts.length >= 2 && chart) {
+    if (ownIt && pts.length >= 2 && chart) {
       const r = chart.timeScale().getVisibleLogicalRange();
       const cx = (pts[0].x + pts[1].x) / 2;
       if (r && logicalAtX(cx) != null) ownPinch = {
@@ -2637,6 +2769,15 @@
   }
   function trackPointer(e, p) {
     if (e.pointerId == null) return;
+    /* A second mouse pointerdown while one is "active" means the
+       first mouseup was lost (release outside the window): replace
+       the phantom instead of reading it as a pinch that cancels
+       every subsequent drawing grab. */
+    if ((e.pointerType || 'mouse') === 'mouse') {
+      for (const [id, q] of activePointers)
+        if (q.type === 'mouse' && id !== e.pointerId) activePointers.delete(id);
+    }
+    if (!activePointers.size) compatSwallowed = false;
     activePointers.set(e.pointerId, { x: p.x, y: p.y, startX: p.x, startY: p.y, type: e.pointerType || 'mouse' });
     if (activePointers.size >= 2 && !pinchActive) enterPinch();
   }
@@ -2865,6 +3006,17 @@
       const origPt = (drag.orig.pts || [])[oi] || anchor;
       if (d.type === 'hline' || d.type === 'hray') d[drag.part] = { time: origPt.time, price: anchor.price };
       else if (d.type === 'vline') d[drag.part] = { time: anchor.time, price: origPt.price };
+      else if ((d.type === 'longpos' || d.type === 'shortpos') && (oi === 1 || oi === 2)) {
+        /* v19: target/stop handles resize but never cross entry —
+           long target stays above / stop below, short inverse, with
+           a 0.1%-of-entry minimum distance (no degenerate box). */
+        const entry = (drag.orig.pts[0] || {}).price;
+        const dir = d.type === 'longpos' ? 1 : -1;
+        const side = oi === 1 ? dir : -dir; // target side / stop side
+        const minDist = Math.abs(entry) * 0.001;
+        const dist = Math.max(minDist, side * (anchor.price - entry));
+        d[drag.part] = { time: anchor.time, price: entry + side * dist };
+      }
       else d[drag.part] = anchor;
       d.pts = (drag.orig.pts || []).map((q, qi) => qi === oi ? d[drag.part] : q);
       syncPts(d);
@@ -2995,7 +3147,16 @@
       '<button type="button" data-act="lock" title="قفل / Lock" aria-label="قفل / Lock">' + svgIcon('unlock') + '</button>' +
       '<button type="button" data-act="del" title="حذف / Delete" aria-label="حذف / Delete">' + svgIcon('trash') + '</button>' +
       '<button type="button" data-act="close" title="إغلاق / Deselect" aria-label="إغلاق / Deselect">' + svgIcon('close') + '</button>';
-    selBar.addEventListener('pointerdown', e => e.stopPropagation());
+    selBar.addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      /* v19: the bar is 238px wide — on a phone it covers most of
+         the plot width, and a grab starting on its background (the
+         drawing body passing underneath) used to die here: "drag
+         broken". Buttons keep their taps; background grabs forward
+         to the chart pointer engine at the same coordinates. */
+      const btn = e.target.closest ? e.target.closest('button[data-act]') : null;
+      if (!btn) onPointerDown(e);
+    });
     selBar.addEventListener('click', e => {
       const btn = e.target.closest ? e.target.closest('button[data-act]') : null;
       if (!btn) return;
@@ -3253,6 +3414,14 @@
     }
     if (railUndoBtn) railUndoBtn.disabled = !undoStack.length;
     if (railRedoBtn) railRedoBtn.disabled = !redoStack.length;
+    /* v19: the toolbar undo/redo (#undoBtn/#redoBtn, app.js) only
+       synced on a 1200ms interval — right after drawing, undo read
+       disabled. pushUndo/undo/redo all funnel through here, so sync
+       them immediately too. */
+    const ub = document.getElementById('undoBtn');
+    const rb = document.getElementById('redoBtn');
+    if (ub) ub.disabled = !undoStack.length;
+    if (rb) rb.disabled = !redoStack.length;
   }
   function closeRailFlyout() {
     if (railFlyout && !railFlyout.hidden) {
@@ -3384,7 +3553,9 @@
     volSeries = chart.addHistogramSeries({
       priceFormat: { type: 'volume' }, priceScaleId: 'vol', lastValueVisible: false, priceLineVisible: false,
     });
-    chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+    /* visible:false — the volume scale's own labels (0 / 0.02 / …)
+       otherwise sit on top of the price-axis labels. */
+    chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 }, visible: false });
     // Future whitespace series (invisible, overlay scale): extends the
     // timescale FUTURE_BARS past the last candle for Gann projections.
     futureSeries = chart.addLineSeries({ priceScaleId: '', lineVisible: false,
@@ -3464,9 +3635,24 @@
       openDrawingSettings();
     });
     el.addEventListener('pointerleave', () => hideAxisPlus());
+    /* v19: swallow LWC's mouse/touch compat events while a drawing
+       gesture owns the pointer (see swallowCompat). Capture on the
+       container runs before LWC's canvas handlers. mouseup/touchend
+       are NOT swallowed: LWC must see the release to end any state,
+       and our pointerup has already finished the gesture by then. */
+    for (const evName of ['mousedown', 'mousemove', 'touchstart', 'touchmove'])
+      el.addEventListener(evName, swallowCompat, { capture: true, passive: false });
     window.addEventListener('pointermove', onPointerMove, { passive: false, capture: true });
     window.addEventListener('pointerup', onPointerUp, true);
     window.addEventListener('pointercancel', onPointerCancel, true);
+    /* A pointerup lost to alt-tab / release outside the window must
+       not leave a phantom pointer that turns the next grab into a
+       "pinch" and cancels it. */
+    window.addEventListener('blur', () => {
+      activePointers.clear(); pinchActive = false; ownPinch = null;
+      compatSwallowed = false;
+      cancelDragGesture(); applyInteractivity(); requestOverlay();
+    });
     ensureSelBar();
     ensurePrompt();
     updatePrompt();
@@ -3520,6 +3706,24 @@
       return (w && (x < -60 || x > w + 60)) ? null : x;
     },
     requestOverlay: requestOverlay,
+    /* v19: market-explicit price precision (forex 5/3) + plot bounds
+       so overlay layers (liquidity) clip to the plot, never the axis. */
+    setPricePrecision: n => {
+      pricePrecision = (n == null || !isFinite(n)) ? null
+        : Math.max(0, Math.min(8, Math.round(n)));
+      applyPriceFormat();
+      lastLegendKey = null;
+      if (candles.length) updateLegend(candles[candles.length - 1]);
+      requestOverlay();
+      return pricePrecision;
+    },
+    getPricePrecision: () => pricePrecision,
+    plotBounds: () => {
+      if (!chart || !el) return null;
+      const H = helpers();
+      return { x: H.plotX, y: 0, w: H.plotW, h: H.plotH,
+        axisSide: cfg.scaleSide };
+    },
     refreshIndicators: () => refreshIndicators(true),
     setIndicator: (name, on) => { if (!(name in ind)) return; ind[name] = !!on; if (on) indVisible[name] = true; saveIndCfg(); lastLegendKey = null; refreshIndicators(true); },
     /* v17 legend eye/gear */
@@ -3718,6 +3922,14 @@
       if (pts0.length < ((need0 === 'free' || need0 === 'multi') ? 2 : need0) || !pts0.every(validAnchor)) return null;
       pushUndo(); d.id = d.id || 'd' + Date.now().toString(36); d.sym = symbolKey; d.tf = tfKey;
       d.settings = Object.assign({}, DT && DT.defaults ? DT.defaults(d.type) : {}, d.settings || {});
+      d.pts = pts0.map(p => ({ time: p.time, price: p.price }));
+      if ((d.type === 'longpos' || d.type === 'shortpos') && DT && DT.positionLevels) {
+        const lv = DT.positionLevels(d.type, d.pts[0].price, d.pts[1].price,
+          d.pts[2] ? d.pts[2].price : null);
+        d.pts[1].price = lv.target;
+        if (d.pts[2]) d.pts[2].price = lv.stop;
+        else d.pts[2] = { time: d.pts[0].time, price: lv.stop };
+      }
       syncPts(d);
       drawings.push(d); saveDrawings(); requestOverlay(); return d;
     },
