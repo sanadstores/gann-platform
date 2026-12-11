@@ -165,6 +165,33 @@ const I18N = {
     keyResistance: 'مقاومة (فوق السعر)', keySupport: 'دعم (تحت السعر)', keyAtPrice: 'عند السعر',
     scanNoLimit: 'بلا حد', scanScope: 'النطاق: كل الأسواق (20)', scanDone: 'اكتمل الفحص',
     scanNoResults: 'لا نتائج مطابقة للفلتر الحالي',
+    scanSkipped: 'تم تخطي هذا السوق', scanTimeout: 'انتهت مهلة الاتصال',
+    scanDeadline: 'انتهت مهلة الفحص الكلية', scanSkippedCount: 'تم تخطي',
+    loadSlow: 'الاتصال بطيء — ما زلنا نحاول… يمكنك إعادة المحاولة',
+    themeNowLight: 'الوضع الحالي: فاتح — اضغط للتبديل للداكن',
+    themeNowDark: 'الوضع الحالي: داكن — اضغط للتبديل للفاتح',
+    dpCancel: 'إلغاء', dpFinish: 'إنهاء', dpDrag: 'اسحب للرسم',
+    dpMulti: 'انقر النقاط، ونقرتين للإنهاء', dpClick: 'انقر', dpPoint: 'النقطة',
+    dpEraser: 'ممحاة — انقر أو مرّر على رسم لحذفه',
+    dpEntry: 'الدخول', dpTargetAbove: 'الهدف (فوق الدخول)', dpStopBelow: 'الوقف (تحت الدخول)',
+    dpTargetBelow: 'الهدف (تحت الدخول)', dpStopAbove: 'الوقف (فوق الدخول)',
+    dpChanStart: 'بداية الخط الأساسي', dpChanEnd: 'نهاية الخط الأساسي',
+    dpChanWidth: 'نقطة على الخط الموازي (العرض)',
+    dpWaveStart: 'بداية الموجة', dpWaveEnd: 'نهاية الموجة', dpRetrace: 'نقطة الارتداد',
+    dpPivot: 'المحور', dpSwing1: 'القمة/القاع الأول', dpSwing2: 'القمة/القاع الثاني',
+    pointWords: ['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة'],
+    toastAlertAt: 'تنبيه عند', toastPriceCopied: 'تم نسخ السعر',
+    toastWaitData: 'انتظر تحميل بيانات الشارت أولًا',
+    toastLockedAll: 'كل الرسومات مقفولة — افتح قفل الكل من قائمة الأدوات',
+    toastLocked: 'الرسومات مقفولة — لن تتحرك أو تُحذف',
+    toastUnlocked: 'تم فتح قفل الرسومات', toastHidden: 'الرسومات مخفية',
+    toastShown: 'الرسومات ظاهرة',
+    toastMagnetOn: 'المغناطيس يعمل — النقاط تلتصق بالشموع', toastMagnetOff: 'المغناطيس متوقف',
+    toastNoShot: 'لا توجد بيانات لتصويرها بعد', toastShotSaved: 'تم حفظ لقطة الشاشة',
+    toastErased: 'تم حذف الرسم — الممحاة ما زالت فعالة',
+    toastDrawLocked: 'الرسم مقفول — افتح القفل أولًا',
+    toastDrawLocked2: 'الرسم مقفول — افتح القفل من الشريط أو قائمة الأدوات',
+    toastNoDrawHere: 'لا يوجد رسم هنا — الممحاة ما زالت فعالة',
   },
   en: {
     appTitle: 'Free Gann Platform', appTag: 'Gann astro & time tools — educational only',
@@ -321,6 +348,33 @@ const I18N = {
     keyResistance: 'resistance (above price)', keySupport: 'support (below price)', keyAtPrice: 'at price',
     scanNoLimit: 'no limit', scanScope: 'Scope: all markets (20)', scanDone: 'Scan complete',
     scanNoResults: 'No results match the current filter',
+    scanSkipped: 'Skipped this market', scanTimeout: 'connection timed out',
+    scanDeadline: 'overall scan deadline reached', scanSkippedCount: 'skipped',
+    loadSlow: 'Connection is slow — still trying… you can retry',
+    themeNowLight: 'Current theme: Light — tap to switch to Dark',
+    themeNowDark: 'Current theme: Dark — tap to switch to Light',
+    dpCancel: 'Cancel', dpFinish: 'Finish', dpDrag: 'drag to draw',
+    dpMulti: 'click points, double-click to finish', dpClick: 'click', dpPoint: 'point',
+    dpEraser: 'Eraser — click or drag over a drawing to delete it',
+    dpEntry: 'entry', dpTargetAbove: 'target (above entry)', dpStopBelow: 'stop (below entry)',
+    dpTargetBelow: 'target (below entry)', dpStopAbove: 'stop (above entry)',
+    dpChanStart: 'base line start', dpChanEnd: 'base line end',
+    dpChanWidth: 'point on the parallel line (width)',
+    dpWaveStart: 'wave start', dpWaveEnd: 'wave end', dpRetrace: 'retracement point',
+    dpPivot: 'pivot', dpSwing1: 'first swing high/low', dpSwing2: 'second swing high/low',
+    pointWords: ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'],
+    toastAlertAt: 'Alert at', toastPriceCopied: 'Price copied',
+    toastWaitData: 'Wait for the chart data to load first',
+    toastLockedAll: 'All drawings are locked — unlock all from the tools menu',
+    toastLocked: 'Drawings locked — they will not move or delete',
+    toastUnlocked: 'Drawings unlocked', toastHidden: 'Drawings hidden',
+    toastShown: 'Drawings shown',
+    toastMagnetOn: 'Magnet on — points snap to candles', toastMagnetOff: 'Magnet off',
+    toastNoShot: 'No data to screenshot yet', toastShotSaved: 'Screenshot saved',
+    toastErased: 'Drawing deleted — eraser still active',
+    toastDrawLocked: 'Drawing is locked — unlock it first',
+    toastDrawLocked2: 'Drawing is locked — unlock it from the rail or tools menu',
+    toastNoDrawHere: 'No drawing here — eraser still active',
   }
 };
 /* Guarded storage: one corrupted key must never kill the app (audit 35). */
@@ -332,6 +386,63 @@ function safeSet(key, val) { try { localStorage.setItem(key, val); } catch (e) {
 function safeGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 let LANG = safeGet('gannLang') || 'ar'; if (LANG !== 'ar' && LANG !== 'en') LANG = 'ar';
 function t(k) { return (I18N[LANG] && I18N[LANG][k]) || I18N.ar[k] || k; }
+/* v21: drawing prompt/toast strings originate in chart.js (Arabic-first).
+   Localize them here through I18N so an EN UI never shows Arabic-only
+   prompts; if chart.js localizes at source this becomes a no-op. */
+const _CHART_MSG_KEYS = ['dpEraser', 'dpMulti', 'dpDrag', 'dpCancel', 'dpFinish',
+  'dpEntry', 'dpTargetAbove', 'dpStopBelow', 'dpTargetBelow', 'dpStopAbove',
+  'dpChanStart', 'dpChanEnd', 'dpChanWidth', 'dpWaveStart', 'dpWaveEnd',
+  'dpRetrace', 'dpPivot', 'dpSwing1', 'dpSwing2', 'dpClick', 'dpPoint',
+  'toastAlertAt', 'toastPriceCopied', 'toastWaitData', 'toastLockedAll',
+  'toastLocked', 'toastUnlocked', 'toastHidden', 'toastShown', 'toastMagnetOn',
+  'toastMagnetOff', 'toastNoShot', 'toastShotSaved', 'toastErased',
+  'toastDrawLocked2', 'toastDrawLocked', 'toastNoDrawHere'];
+function localizeChartMsg(msg) {
+  if (LANG !== 'en' || typeof msg !== 'string') return msg;
+  const pairs = [];
+  for (const k of _CHART_MSG_KEYS)
+    if (I18N.ar[k] && I18N.en[k]) pairs.push([I18N.ar[k], I18N.en[k]]);
+  (I18N.ar.pointWords || []).forEach((w, i) => pairs.push([w, I18N.en.pointWords[i]]));
+  try {
+    const tools = (window.GannDrawTools && window.GannDrawTools.TOOLS) || [];
+    for (const d of tools) if (d && d.ar && d.en) pairs.push([d.ar, d.en]);
+  } catch (e) { /* registry optional */ }
+  pairs.push(['ممحاة', 'Eraser'], ['النص / Text', 'Text']);
+  pairs.sort((a, b) => b[0].length - a[0].length); // longest first: no partial clobber
+  let out = msg;
+  for (const [ar, en] of pairs) if (ar && out.includes(ar)) out = out.split(ar).join(en);
+  return out;
+}
+let _promptLocalizing = false;
+function localizeDrawPrompt() {
+  const box = document.getElementById('tvDrawPrompt');
+  if (!box) return;
+  _promptLocalizing = true;
+  try {
+    box.querySelectorAll('span,button').forEach(el => {
+      const cur = el.textContent || '';
+      if (/[\u0600-\u06FF]/.test(cur)) el.dataset.origAr = cur;
+      const orig = el.dataset.origAr;
+      if (!orig) return;
+      const want = LANG === 'en' ? localizeChartMsg(orig) : orig;
+      if (el.textContent !== want) el.textContent = want;
+      if (el.tagName === 'BUTTON')
+        el.setAttribute('aria-label', LANG === 'en' ? localizeChartMsg(orig.replace(/^[^\w\u0600-\u06FF]+/, '')) : orig);
+    });
+  } finally { _promptLocalizing = false; }
+}
+function initDrawPromptI18n() {
+  const wrap = $('tvwrap');
+  if (!wrap || typeof MutationObserver === 'undefined' || wrap.dataset.promptI18n) return;
+  wrap.dataset.promptI18n = '1';
+  let queued = false;
+  new MutationObserver(() => {
+    if (_promptLocalizing || queued) return;
+    queued = true;
+    queueMicrotask(() => { queued = false; localizeDrawPrompt(); });
+  }).observe(wrap, { childList: true, subtree: true, characterData: true });
+  localizeDrawPrompt();
+}
 /* Pluto carries its measured error wherever it is labelled (planet lists,
    GPL labels, calendar, positions): v17 measured max error 0.025°. */
 function planetName(b) { const n = t('planets')[b] || b; return b === 'Pluto' ? n + ' ±0.03°' : n; }
@@ -366,7 +477,10 @@ function setLang(lang) {
   try {
     if (typeof renderCalendar === 'function' && CAL.events.length) renderCalendar();
     if (typeof renderScanner === 'function' && SCAN.rows.length) renderScanner();
-    if (typeof syncThemeBtn === 'function') syncThemeBtn();
+  } catch (e) { /* TDZ at boot */ }
+  try { if (typeof syncThemeBtn === 'function') syncThemeBtn(); } catch (e) {}
+  try { localizeDrawPrompt(); } catch (e) {}
+  try {
     if (typeof syncPresetLabels === 'function') syncPresetLabels();
     const pf = $('calPlanetFilter');
     if (pf) [...pf.options].forEach(o => { if (o.value) o.textContent = planetName(o.value); });
@@ -514,13 +628,84 @@ const LIVE = {
 };
 /* Every network call gets a hard timeout (audit 10/27): a hung socket must
    surface as an error state, never as an endless spinner. */
+/* v21: hard race timeout — AbortController alone does not bound a hung
+   response BODY (r.json() after headers), which left markets/scanner
+   stuck forever under rate-limiting. NET_LIMITS is mutable for harnesses. */
+const NET_LIMITS = { attemptMs: 8000, chainMs: 24000 };
+const SCAN_LIMITS = { perMarketMs: 10000, overallMs: 150000, attemptMs: 6000 };
+function timeoutError(ms) {
+  const e = new Error('timeout after ' + ms + 'ms'); e.code = 'timeout'; return e;
+}
 async function fetchWithTimeout(url, opts, ms) {
-  const timeout = ms || 12000;
-  if (typeof AbortController === 'undefined') return fetch(url, opts);
-  const ctl = new AbortController();
-  const timer = setTimeout(() => { try { ctl.abort(); } catch (e) {} }, timeout);
-  try { return await fetch(url, Object.assign({}, opts || {}, { signal: ctl.signal })); }
-  finally { clearTimeout(timer); }
+  const timeout = ms || NET_LIMITS.attemptMs;
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let timer = null;
+  const timedOut = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      if (ctl) { try { ctl.abort(); } catch (e) {} }
+      reject(timeoutError(timeout));
+    }, timeout);
+  });
+  try {
+    return await Promise.race([
+      fetch(url, Object.assign({}, opts || {}, ctl ? { signal: ctl.signal } : {})),
+      timedOut]);
+  } finally { clearTimeout(timer); }
+}
+/* Whole exchange incl. body parse, bounded by ONE deadline. Throws
+   Error('http <status>') so 429 stays detectable by callers. */
+async function fetchJsonWithTimeout(url, opts, ms) {
+  const timeout = ms || NET_LIMITS.attemptMs;
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let timer = null;
+  const timedOut = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      if (ctl) { try { ctl.abort(); } catch (e) {} }
+      reject(timeoutError(timeout));
+    }, timeout);
+  });
+  try {
+    return await Promise.race([(async () => {
+      const r = await fetch(url, Object.assign({}, opts || {}, ctl ? { signal: ctl.signal } : {}));
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.json();
+    })(), timedOut]);
+  } finally { clearTimeout(timer); }
+}
+/* Source-level candle sanity (v21, EUR/USD outlier): drop only absurd,
+   self-reverting spikes / >2.5x single bars and clip absurd wicks whose
+   body sits at the local median. Legit trends/crashes (neighbours move
+   with the bar) are untouched. Chart lane sanitizes again downstream. */
+function sanitizeCandles(cs) {
+  if (!Array.isArray(cs)) return [];
+  const byT = new Map();
+  for (const c of cs) {
+    if (!c || !isFinite(c.t) || ![c.o, c.h, c.l, c.c].every(v => isFinite(v) && v > 0)) continue;
+    byT.set(c.t, { t: c.t, o: c.o, h: Math.max(c.h, c.o, c.c), l: Math.min(c.l, c.o, c.c),
+                   c: c.c, v: isFinite(c.v) ? c.v : 0 });
+  }
+  const rows = [...byT.values()].sort((a, b) => a.t - b.t);
+  if (rows.length < 5) return rows;
+  const median = arr => { const a = arr.slice().sort((x, y) => x - y);
+    return a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2; };
+  const out = [];
+  for (let i = 0; i < rows.length; i++) {
+    const c = rows[i];
+    const win = [];
+    for (let j = Math.max(0, i - 5); j <= Math.min(rows.length - 1, i + 5); j++)
+      if (j !== i) win.push(rows[j].c);
+    const med = median(win);
+    if (!med || med <= 0) { out.push(c); continue; }
+    const dev = Math.abs(Math.log(c.c / med));
+    const next = rows[i + 1], prev = rows[i - 1];
+    const reverts = (next && Math.abs(Math.log(next.c / med)) < 0.08) ||
+                    (!next && prev && Math.abs(Math.log(prev.c / med)) < 0.08);
+    if (dev > Math.log(2.5) || (dev > Math.log(1.3) && reverts)) continue; // absurd spike bar
+    if (c.h > med * 1.6 && Math.max(c.o, c.c) < med * 1.25) c.h = Math.max(c.o, c.c);
+    if (c.l < med / 1.6 && Math.min(c.o, c.c) > med / 1.25) c.l = Math.min(c.o, c.c);
+    out.push(c);
+  }
+  return out;
 }
 /* Merge fresh candles into existing history BY TIMESTAMP: scroll-back
    history and the planted pivot survive polling/alt refresh (audit 10).
@@ -533,7 +718,7 @@ function mergeCandles(existing, fresh) {
   for (const c of existing) if (c && isFinite(c.t) && isFinite(c.c)) byT.set(c.t, c);
   const firstT = existing[0].t;
   let addedBefore = 0;
-  for (const c of fresh) {
+  for (const c of sanitizeCandles(fresh)) {
     if (!c || !isFinite(c.t) || !isFinite(c.c)) continue;
     if (c.t < firstT && !byT.has(c.t)) addedBefore++;
     byT.set(c.t, c);
@@ -638,7 +823,7 @@ function defaultViewportWidth() {
   if (w <= 900) return 130;
   return 180;
 }
-function refitViewport(endIndex) {
+function refitViewport(endIndex, forceDefaultWidth) {
   const n = STATE.candles.length;
   if (!n || !window.GannChart || !GannChart.setVisibleRange) return null;
   const end = endIndex == null ? n - 1 : Math.max(0, Math.min(n - 1, endIndex));
@@ -646,7 +831,8 @@ function refitViewport(endIndex) {
   const maxW = w <= 480 ? 90 : 300;
   const cur = GannChart.visibleRange ? GannChart.visibleRange() : null;
   const curW = cur && isFinite(cur.from) && isFinite(cur.to) ? cur.to - cur.from : 0;
-  const width = (curW >= (w <= 480 ? 55 : 30) && curW <= maxW) ? Math.round(curW) : defaultViewportWidth();
+  const width = (!forceDefaultWidth && curW >= (w <= 480 ? 55 : 30) && curW <= maxW)
+    ? Math.round(curW) : defaultViewportWidth();
   const to = end + (w <= 480 ? 8 : 20);
   const from = to - width;
   GannChart.setVisibleRange(from, to);
@@ -659,10 +845,45 @@ function ensureLiveVisible() {
   const r = GannChart.visibleRange();
   const w = ($('tvwrap') && $('tvwrap').clientWidth) || window.innerWidth || 900;
   const maxW = w <= 480 ? 110 : 300;
-  if (!r || !isFinite(r.from) || !isFinite(r.to) ||
-      end < r.from + 2 || end > r.to - 2 ||
-      (r.to - r.from) < (w <= 480 ? 55 : 30) || (r.to - r.from) > maxW) return refitViewport(end);
+  if (!r || !isFinite(r.from) || !isFinite(r.to)) return refitViewport(end);
+  const widthBars = r.to - r.from;
+  /* Resize/watchlist squeeze: same bar count in a narrower plot crushes
+     candles + price axis (<2.2px/bar). Refit at a readable width,
+     preserving a history pan's centre instead of yanking to live. */
+  let plotW = w - 76; // price-axis reserve
+  try {
+    const pb = GannChart.plotBounds && GannChart.plotBounds();
+    if (pb && isFinite(pb.w) && pb.w > 40) plotW = pb.w;
+  } catch (e) { /* older chart.js */ }
+  const dense = widthBars > 0 && plotW / widthBars < 2.2;
+  if (end < r.from + 2 || end > r.to - 2) {
+    return dense ? refitViewport(Math.round((r.from + r.to) / 2), true)
+                 : refitViewport(end);
+  }
+  if (widthBars < (w <= 480 ? 55 : 30) || widthBars > maxW || dense)
+    return refitViewport(end, dense || widthBars > maxW);
   return null;
+}
+/* v21: after any layout change (watchlist toggle, resize, fullscreen)
+   the chart canvas resizes async (RO in chart.js) — settle, then resize
+   (if the API exists) + ensure the live price is visible. Guarded:
+   the chart lane may add/remove APIs concurrently. */
+let _settleTimers = [];
+function settleChartLayout() {
+  const run = () => {
+    try {
+      if (window.GannChart && typeof GannChart.resize === 'function') GannChart.resize();
+    } catch (e) { /* chart lane owns resize */ }
+    try { ensureLiveVisible(); } catch (e) { /* no candles yet */ }
+    try {
+      if (window.GannChart && typeof GannChart.requestOverlay === 'function')
+        GannChart.requestOverlay();
+    } catch (e) { /* overlay optional */ }
+  };
+  if (window.requestAnimationFrame)
+    requestAnimationFrame(() => requestAnimationFrame(run));
+  _settleTimers.forEach(clearTimeout);
+  _settleTimers = [setTimeout(run, 90), setTimeout(run, 340)];
 }
 function applyCandles(candles) {
   STATE.candles = candles;
@@ -682,13 +903,12 @@ function applyCandles(candles) {
   if (typeof refreshProPanels === 'function') refreshProPanels();
   refitViewport(); // v20: EVERY switch/load lands on live bar (ensure* only checked time range)
 }
-async function fetchBinance(symbol, tf, endTime) {
-  if (tf === '30s') return fetchBinance30s(symbol, endTime);
+async function fetchBinance(symbol, tf, endTime, ms) {
+  if (tf === '30s') return fetchBinance30s(symbol, endTime, null, ms);
   let url = `${BINANCE_REST}/api/v3/klines?symbol=${symbol}&interval=${tf}&limit=1000`;
   if (endTime) url += '&endTime=' + endTime;
-  const r = await fetchWithTimeout(url); if (!r.ok) throw new Error('binance ' + r.status);
-  const j = await r.json();
-  return j.map(k => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
+  const j = await fetchJsonWithTimeout(url, undefined, ms);
+  return sanitizeCandles(j.map(k => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] })));
 }
 /* 30s has no native Binance interval: aggregate REAL 1s klines into 30s bars.
    Initial load pages back ~6×1000s ≈ 200 bars; scroll-back loads more. */
@@ -702,21 +922,20 @@ function aggregate30s(ones) {
   if (cur) out.push(cur);
   return out;
 }
-async function fetchBinance30s(symbol, endTime, pagesOverride) {
+async function fetchBinance30s(symbol, endTime, pagesOverride, ms) {
   const pages = pagesOverride || (endTime ? 4 : 10); // ~333 x 30s bars initially
   let ones = [], end = endTime || null;
   for (let p = 0; p < pages; p++) {
     let url = `${BINANCE_REST}/api/v3/klines?symbol=${symbol}&interval=1s&limit=1000`;
     if (end) url += '&endTime=' + end;
-    const r = await fetchWithTimeout(url); if (!r.ok) throw new Error('binance ' + r.status);
-    const j = await r.json();
+    const j = await fetchJsonWithTimeout(url, undefined, ms);
     if (!j.length) break;
     const page = j.map(k => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
     ones = page.concat(ones);
     end = page[0].t - 1;
     if (page.length < 1000) break;
   }
-  return aggregate30s(ones);
+  return sanitizeCandles(aggregate30s(ones));
 }
 /* Scroll-back: load the next older page of REAL history and prepend it. */
 let loadingOlder = false, olderCooldownUntil = 0;
@@ -804,12 +1023,10 @@ const TF_LABEL = { '30s': '30s', '1m': '1m', '3m': '3m', '5m': '5m', '15m': '15m
   '1h': '1H', '2h': '2H', '4h': '4H', '12h': '12H', '1d': '1D', '1w': '1W', '1M': '1M' };
 function tfLabel(tf) { return TF_LABEL[tf] || String(tf || ''); }
 function sourceSupportsTf(kind, tf) { return kind === 'binance' || tf !== '30s'; }
-async function fetchKraken(sym, tf) {
+async function fetchKraken(sym, tf, ms) {
   const ivMap = { '1m': 1, '3m': 1, '5m': 5, '15m': 15, '30m': 30, '1h': 60, '2h': 60, '4h': 240, '12h': 240, '1d': 1440, '1w': 10080, '1M': 10080 };
   const iv = ivMap[tf]; if (!iv) throw new Error('kraken tf ' + tf);
-  const r = await fetchWithTimeout('https://api.kraken.com/0/public/OHLC?pair=' + encodeURIComponent(sym) + '&interval=' + iv);
-  if (!r.ok) throw new Error('kraken ' + r.status);
-  const j = await r.json();
+  const j = await fetchJsonWithTimeout('https://api.kraken.com/0/public/OHLC?pair=' + encodeURIComponent(sym) + '&interval=' + iv, undefined, ms);
   if (j.error && j.error.length) throw new Error('kraken ' + j.error[0]);
   const key = Object.keys(j.result || {}).find(k => k !== 'last');
   const rows = (key && j.result[key]) || [];
@@ -819,25 +1036,25 @@ async function fetchKraken(sym, tf) {
   if (tf === '2h') out = aggregateBars(out, 7200000);
   if (tf === '12h') out = aggregateBars(out, 43200000);
   if (tf === '1M') out = aggregateMonthly(out);
+  out = sanitizeCandles(out);
   if (out.length < 30) throw new Error('kraken empty');
   return out.slice(-1000);
 }
-async function fetchHL(sym, tf) {
+async function fetchHL(sym, tf, ms) {
   const end = Date.now();
   // 1M: fetch ~5y of real weekly bars and aggregate calendar months.
   const start = tf === '1M' ? end - 604800000 * 280 : end - TF_MS[tf] * 1000;
   const iv = tf === '1M' ? '1w' : tf === '2h' ? '1h' : tf === '12h' ? '4h' : tf;
-  const r = await fetchWithTimeout('https://api.hyperliquid.xyz/info', {
+  const j = await fetchJsonWithTimeout('https://api.hyperliquid.xyz/info', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ type: 'candleSnapshot', req: { coin: sym, interval: iv, startTime: start, endTime: end } }),
-  });
-  if (!r.ok) throw new Error('hyperliquid ' + r.status);
-  const j = await r.json();
+  }, ms);
   let out = (Array.isArray(j) ? j : []).map(k => ({ t: k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v || 0 }))
     .filter(x => isFinite(x.c) && x.c > 0);
   if (tf === '2h') out = aggregateBars(out, 7200000);
   if (tf === '12h') out = aggregateBars(out, 43200000);
   if (tf === '1M') out = aggregateMonthly(out);
+  out = sanitizeCandles(out);
   if (out.length < 12) throw new Error('hyperliquid empty');
   return out.slice(-1000);
 }
@@ -846,17 +1063,15 @@ async function fetchHL(sym, tf) {
 async function fetchHLOlder(sym, tf, endMs) {
   const start = tf === '1M' ? endMs - 604800000 * 280 : endMs - TF_MS[tf] * 1000;
   const iv = tf === '1M' ? '1w' : tf === '2h' ? '1h' : tf === '12h' ? '4h' : tf;
-  const r = await fetchWithTimeout('https://api.hyperliquid.xyz/info', {
+  const j = await fetchJsonWithTimeout('https://api.hyperliquid.xyz/info', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ type: 'candleSnapshot', req: { coin: sym, interval: iv, startTime: start, endTime: endMs } }),
   });
-  if (!r.ok) throw new Error('hyperliquid ' + r.status);
-  const j = await r.json();
   const out = (Array.isArray(j) ? j : []).map(k => ({ t: k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v || 0 }))
     .filter(x => isFinite(x.c) && x.c > 0);
-  if (tf === '2h') return aggregateBars(out, 7200000);
-  if (tf === '12h') return aggregateBars(out, 43200000);
-  return tf === '1M' ? aggregateMonthly(out) : out;
+  if (tf === '2h') return sanitizeCandles(aggregateBars(out, 7200000));
+  if (tf === '12h') return sanitizeCandles(aggregateBars(out, 43200000));
+  return sanitizeCandles(tf === '1M' ? aggregateMonthly(out) : out);
 }
 /* Calendar-month buckets (UTC) from weekly bars — Kraken/Hyperliquid have
    no native monthly interval we rely on, so 1M there is honestly an
@@ -885,25 +1100,45 @@ function aggregateBars(cs, bucketMs) {
   if (cur) out.push(cur);
   return out;
 }
-function fetchFromSource(kind, sym, tf) {
-  if (kind === 'binance') return fetchBinance(sym, tf);
-  if (kind === 'kraken') return fetchKraken(sym, tf);
-  return fetchHL(sym, tf);
+function fetchFromSource(kind, sym, tf, ms) {
+  if (kind === 'binance') return fetchBinance(sym, tf, null, ms);
+  if (kind === 'kraken') return fetchKraken(sym, tf, ms);
+  return fetchHL(sym, tf, ms);
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-/* Try each source in the chain, twice each with a short backoff. */
-async function fetchMarketChain(def, tf, seq) {
+/* v21: bounded chain. Round-robin across sources FIRST (a hung primary
+   must not starve the fallback), then a retry round with backoff+jitter;
+   one overall deadline caps the whole chain (was: 2x12s per source,
+   stacked — gold could spin >70s, ETH >24s, scanner far worse).
+   A 429 source is not retried this chain; other sources still tried. */
+async function fetchMarketChain(def, tf, seq, opts) {
+  const o = opts || {};
+  const deadline = Date.now() + (o.deadlineMs || NET_LIMITS.chainMs);
+  const perAttempt = o.perAttemptMs || NET_LIMITS.attemptMs;
+  const rounds = o.rounds || 2;
+  const sources = def.sources.filter(([kind]) => sourceSupportsTf(kind, tf));
+  const rateLimited = new Set();
   let lastErr = null;
-  for (const [kind, sym] of def.sources) {
-    if (!sourceSupportsTf(kind, tf)) continue;
-    for (let attempt = 0; attempt < 2; attempt++) {
+  for (let round = 0; round < rounds; round++) {
+    for (const [kind, sym] of sources) {
+      if (rateLimited.has(kind + ':' + sym)) continue;
+      const remaining = deadline - Date.now();
+      if (remaining < 200) throw lastErr || timeoutError(o.deadlineMs || NET_LIMITS.chainMs);
       try {
-        const cs = await fetchFromSource(kind, sym, tf);
+        const cs = await fetchFromSource(kind, sym, tf, Math.min(perAttempt, remaining));
         if (seq != null && seq !== LIVE.seq) throw new Error('stale');
         if (cs && cs.length >= 30) return { cs, kind, sym };
         lastErr = new Error(kind + ' empty');
-      } catch (e) { if (e.message === 'stale') throw e; lastErr = e; }
-      if (attempt === 0) await sleep(600);
+      } catch (e) {
+        if (e.message === 'stale') throw e;
+        lastErr = e;
+        if (/429/.test(String(e && e.message))) rateLimited.add(kind + ':' + sym);
+      }
+    }
+    if (round < rounds - 1) {
+      const remaining = deadline - Date.now();
+      if (remaining < 1200) break;
+      await sleep(Math.max(0, Math.min(remaining - 200, 500 * Math.pow(2, round) + Math.random() * 400)));
     }
   }
   throw lastErr || new Error('no source');
@@ -964,7 +1199,18 @@ async function loadMarket(isAutoRetry) {
   stopLive();
   STATE.loading = true;
   const seq = ++LIVE.seq;
+  if (LIVE.retryTimer) { clearTimeout(LIVE.retryTimer); LIVE.retryTimer = null; }
+  if (LIVE.slowTimer) { clearTimeout(LIVE.slowTimer); LIVE.slowTimer = null; }
   hideChartError(); showLoading(true);
+  /* Slow connection: surface error+retry WHILE still trying (never a
+     blank spinner forever); success hides it again. */
+  LIVE.slowTimer = setTimeout(() => {
+    if (seq === LIVE.seq && STATE.loading) {
+      const p = $('chartError') && $('chartError').querySelector('p');
+      if (p) p.textContent = t('loadSlow');
+      showChartError();
+    }
+  }, 6000);
   $('dataBadge').textContent = t('loading'); $('dataBadge').className = 'badge';
   $('chartInfo').textContent = '';
   STATE.candles = []; STATE.rsi = []; STATE.pivots = []; STATE.smc = null; STATE.divergences = []; STATE.signals = []; STATE.gsqPivotIdx = null;
@@ -976,22 +1222,31 @@ async function loadMarket(isAutoRetry) {
     STATE.kind = kind; STATE.sourceSym = sym; STATE.source = SOURCE_NAME[kind];
     STATE.symbol = marketLabel(def.id, kind, sym);
     syncLiquidityMarket(); // ACTUAL source after any fallback
+    if (LIVE.slowTimer) { clearTimeout(LIVE.slowTimer); LIVE.slowTimer = null; }
+    hideChartError();
     STATE.loading = false; showLoading(false); applyCandles(cs); setLiveBadge();
     if (kind === 'binance') startBinanceLive(sym, STATE.tf, seq);
     else startAltRefresh(def, seq);
   } catch (e) {
     if (seq !== LIVE.seq) return;
+    if (LIVE.slowTimer) { clearTimeout(LIVE.slowTimer); LIVE.slowTimer = null; }
     STATE.loading = false; showLoading(false);
     STATE.candles = []; STATE.source = '';
     $('lastPrice').textContent = '';
     $('dataBadge').textContent = t('noConn'); $('dataBadge').className = 'badge err';
     GannChart.setCandles([]); drawChart(); tickClock();
+    const ep = $('chartError') && $('chartError').querySelector('p');
+    if (ep) ep.textContent = t('connErr');
     showChartError();
     if (typeof renderProPanels === 'function') renderProPanels();
-    /* Designed last-resort state + automatic retry (max 3, 15s apart). */
+    /* Designed last-resort state + automatic retry (max 3, backoff). */
     if (autoRetryCount < 3) {
       autoRetryCount++;
-      setTimeout(() => { if (seq === LIVE.seq && !STATE.candles.length) loadMarket(true); }, 15000);
+      const wait = 8000 * Math.pow(2, autoRetryCount - 1) + Math.random() * 1000;
+      LIVE.retryTimer = setTimeout(() => {
+        LIVE.retryTimer = null;
+        if (seq === LIVE.seq && !STATE.candles.length) loadMarket(true);
+      }, wait);
     }
   }
 }
@@ -1012,6 +1267,7 @@ function openWS(sym, tf, seq) {
   ws.onopen = () => {
     if (seq !== LIVE.seq) { try { ws.close(); } catch (e) {} return; }
     LIVE.connected = true; LIVE.mode = 'ws'; LIVE.lastWsMsg = Date.now();
+    LIVE.reconnectAttempts = 0;
     stopPolling();
     if (LIVE.wsTimer) { clearTimeout(LIVE.wsTimer); LIVE.wsTimer = null; }
   };
@@ -1034,11 +1290,14 @@ function openWS(sym, tf, seq) {
 }
 function scheduleReconnect(sym, tf, seq) {
   if (LIVE.reconnectTimer) return;
+  LIVE.reconnectAttempts = (LIVE.reconnectAttempts || 0) + 1;
+  const delay = Math.min(30000, 3000 * Math.pow(2, LIVE.reconnectAttempts - 1)) +
+    Math.random() * 1000; // exponential backoff + jitter
   LIVE.reconnectTimer = setTimeout(() => {
     LIVE.reconnectTimer = null;
     if (seq !== LIVE.seq || STATE.kind !== 'binance') return;
     openWS(sym, tf, seq);
-  }, 10000);
+  }, delay);
 }
 let lastRecompute = 0;
 function applyKline(k) {
@@ -2847,7 +3106,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=20');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=21');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -3069,7 +3328,7 @@ function renderScanner() {
     : (b.strength || 0) - (a.strength || 0));
   const esc = x => String(x).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const body = rows.map(r => {
-    if (r.error) return `<tr><td>${r.label}</td><td colspan="5" class="down">⚠️ ${t('scanFail')}${r.errorMsg ? ' (' + esc(r.errorMsg) + ')' : ''}</td></tr>`;
+    if (r.error) return `<tr><td>${r.label}</td><td colspan="5" class="down">⚠️ ${r.skipped ? t('scanSkipped') : t('scanFail')}${r.errorMsg ? ' (' + esc(r.errorMsg) + ')' : ''}</td></tr>`;
     const divHtml = r.dir
       ? (r.dir > 0 ? '<span class="up">' + t('bullDiv') : '<span class="down">' + t('bearDiv')) +
         ' ' + r.kind + '</span> — ' + t('confirmedAt') + ' ' + fmtDate(r.dateMs)
@@ -3079,7 +3338,8 @@ function renderScanner() {
       `<td>${fmtPrice(r.price, r.id)}</td><td>${r.rsi != null ? r.rsi.toFixed(1) : '—'}</td>` +
       `<td>${divHtml}</td><td>${r.classHtml}</td><td>${r.strength != null ? r.strength.toFixed(0) : '—'}</td></tr>`;
   }).join('');
-  const errCount = SCAN.rows.filter(r => r.error).length;
+  const errCount = SCAN.rows.filter(r => r.error && !r.skipped).length;
+  const skipCount = SCAN.rows.filter(r => r.skipped).length;
   const pct = SCAN.total ? Math.round(Math.min(SCAN.done, SCAN.total) / SCAN.total * 100) : 0;
   const progress = SCAN.total
     ? '<div class="scanprogress" role="progressbar" aria-valuemin="0" aria-valuemax="' + SCAN.total +
@@ -3088,7 +3348,8 @@ function renderScanner() {
         : (SCAN.done >= SCAN.total && !SCAN.rateLimited ? '✓ ' + t('scanDone') : t('scanProgress')))
         + ' • ' + t('scanScope') + ' • ' + tfLabel(SCAN.tf) + '</span>' +
       '<span dir="ltr">' + Math.min(SCAN.done, SCAN.total) + '/' + SCAN.total + '</span>' +
-      (errCount ? '<span class="down">⚠️ ' + errCount + ' ' + t('scanErrors') + '</span>' : '') + '</div>' +
+      (errCount ? '<span class="down">⚠️ ' + errCount + ' ' + t('scanErrors') + '</span>' : '') +
+      (skipCount ? '<span class="down">⏭ ' + skipCount + ' ' + t('scanSkippedCount') + '</span>' : '') + '</div>' +
       '<div class="scanbar"><div class="scanfill' + (SCAN.rateLimited ? ' stopped' : '') + '" style="width:' + pct + '%"></div></div>' +
       (SCAN.rateLimited ? '<p class="down scan429">⛔ ' + t('scan429') + '</p>' : '') + '</div>'
     : '';
@@ -3123,11 +3384,25 @@ $('scanBtn').onclick = async () => {
      (Binance/Kraken/Hyperliquid fallback) — scope stated in the UI. */
   const ids = Object.keys(MARKETS);
   SCAN.total = ids.length; renderScanner(); // progress bar from 0/total
-  /* Rate-limit aware: strictly sequential fetches with a delay between
-     markets, 5-minute candle cache, and a hard stop on HTTP 429 with an
-     honest message (partial results stay visible). */
+  /* v21: per-market deadline + overall deadline. One unreachable market
+     used to stall the whole scan (stuck at 1/20): now it is skipped and
+     reported, progress advances in `finally` whatever happens, and any
+     markets past the overall deadline / a 429 are listed as skipped. */
+  const scanDeadline = Date.now() + SCAN_LIMITS.overallMs;
+  const skipRest = (fromIdx, reason) => {
+    for (let j = fromIdx; j < ids.length; j++) {
+      const sid = ids[j];
+      if (SCAN.rows.some(r => r.id === sid)) continue;
+      SCAN.rows.push({ id: sid,
+        label: marketLabel(sid, MARKETS[sid].sources[0][0], MARKETS[sid].sources[0][1]),
+        error: true, skipped: true, errorMsg: reason, dir: 0, strength: -1, dateMs: 0 });
+    }
+    SCAN.done = SCAN.total;
+  };
+  try {
   for (let i = 0; i < ids.length; i++) {
     const id = ids[i];
+    if (Date.now() > scanDeadline) { skipRest(i, t('scanDeadline')); break; }
     let label = marketLabel(id, MARKETS[id].sources[0][0], MARKETS[id].sources[0][1]);
     try {
       const cacheKey = id + ':' + tf;
@@ -3136,7 +3411,9 @@ $('scanBtn').onclick = async () => {
       if (hit && Date.now() - hit.at < 300000) { cs = hit.cs; cached = true; label = hit.label || label; }
       else {
         if (i > 0) await sleep(250); // pace requests, never burst
-        const got = await fetchMarketChain({ id, ...MARKETS[id] }, tf, null);
+        const got = await fetchMarketChain({ id, ...MARKETS[id] }, tf, null,
+          { deadlineMs: Math.min(SCAN_LIMITS.perMarketMs, Math.max(700, scanDeadline - Date.now())),
+            perAttemptMs: SCAN_LIMITS.attemptMs });
         cs = got.cs;
         label = marketLabel(id, got.kind, got.sym); // actual source, honest label
         SCAN.cache.set(cacheKey, { at: Date.now(), cs, label });
@@ -3178,15 +3455,29 @@ $('scanBtn').onclick = async () => {
         dateMs: recent ? cs[recent.confirmI].t : 0, classHtml, strength,
       });
     } catch (e) {
-      if (/429/.test(String(e && e.message))) { SCAN.rateLimited = true; break; }
-      SCAN.rows.push({ id, label, error: true, errorMsg: String((e && e.message) || e || ''), dir: 0, strength: -1, dateMs: 0 });
+      const msg = String((e && e.message) || e || '');
+      if (/429/.test(msg)) {
+        SCAN.rateLimited = true;
+        SCAN.rows.push({ id, label, error: true, skipped: true,
+          errorMsg: '429', dir: 0, strength: -1, dateMs: 0 });
+        SCAN.done = i + 1; renderScanner();
+        skipRest(i + 1, '429');
+        break;
+      }
+      SCAN.rows.push({ id, label, error: true, skipped: /timeout/.test(msg),
+        errorMsg: /timeout/.test(msg) ? t('scanTimeout') : msg,
+        dir: 0, strength: -1, dateMs: 0 });
+    } finally {
+      if (!SCAN.rateLimited) SCAN.done = Math.max(SCAN.done, i + 1);
+      renderScanner(); // progressive, honest partial results
     }
-    SCAN.done = i + 1;
-    renderScanner(); // progressive, honest partial results
   }
-  SCAN.running = false;
-  $('scanBtn').disabled = false; $('scanBtn').removeAttribute('aria-busy');
-  renderScanner();
+  } finally {
+    SCAN.done = SCAN.total; // progress always completes, never stuck
+    SCAN.running = false;
+    $('scanBtn').disabled = false; $('scanBtn').removeAttribute('aria-busy');
+    renderScanner();
+  }
   /* Results must be SEEN: bring them into view inside the panel. */
   const so = $('scanOut');
   if (so && so.scrollIntoView) { try { so.scrollIntoView({ block: 'start' }); } catch (e) {} }
@@ -4688,6 +4979,7 @@ function openSidePanel(name) {
   });
   if ($('sideTitle')) $('sideTitle').textContent = t(PANEL_TITLES[name]);
   if (name === 'calendar') { renderPositions(); computeCalendar(false); }
+  settleChartLayout();
   if (name === 'alerts') renderAlerts();
   const close = $('sideClose'); if (close) close.focus();
 }
@@ -4698,6 +4990,7 @@ function closeSidePanel() {
   document.querySelectorAll('[data-panel]').forEach(b => {
     b.classList.remove('active'); b.setAttribute('aria-pressed', 'false');
   });
+  settleChartLayout();
 }
 document.querySelectorAll('[data-panel]').forEach(b => b.onclick = () => {
   const panel = $('sidePanel');
@@ -4965,9 +5258,11 @@ GannChart.init($('tvchart'), {
   onToolChange: tool => syncDrawRail(tool),
   onDrawingDone: () => syncDrawRail(),
   confirmClear: count => confirmClearDialog(count),
+  onToast: msg => tvToast(localizeChartMsg(msg)),
   symbolLabel: () => STATE.symbol + ' • ' + tfLabel(STATE.tf),
 });
 syncDrawRail();
+initDrawPromptI18n();
 /* Legend local time: chart.js prints UTC; rewrite that one stamp to the
    user's local time (guarded against observer loops). */
 (function legendLocalTime() {
@@ -5054,7 +5349,7 @@ const tt = k => (TVL[LANG] && TVL[LANG][k]) || TVL.ar[k] || k;
 function tvToast(msg) {
   const el = $('tvToast'); if (!el) return;
   el.style.zIndex = '320'; // above the immersive chart layer (z200)
-  el.textContent = msg; el.hidden = false;
+  el.textContent = localizeChartMsg(msg); el.hidden = false;
   clearTimeout(tvToast._t);
   tvToast._t = setTimeout(() => { el.hidden = true; }, 6000);
 }
@@ -5557,9 +5852,7 @@ async function watchFetchJson(url, opts) {
   let lastErr = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const r = await fetchWithTimeout(url, opts);
-      if (!r.ok) throw new Error('http ' + r.status);
-      return await r.json();
+      return await fetchJsonWithTimeout(url, opts, 9000);
     } catch (e) { lastErr = e; if (attempt === 0) await sleep(500); }
   }
   throw lastErr || new Error('watch fetch failed');
@@ -5792,7 +6085,7 @@ function toggleWatchlist(force, fromResize) {
   if (btn) { btn.classList.toggle('active', show); btn.setAttribute('aria-pressed', String(show)); }
   if (show) { renderWatchlist(); clearInterval(watchTimer); watchTimer = setInterval(renderWatchlist, 60000); }
   else clearInterval(watchTimer);
-  setTimeout(() => GannChart.requestOverlay(), 60);
+  settleChartLayout(); // v21: axis/live price survive the layout change
 }
 if ($('watchBtn')) $('watchBtn').onclick = () => toggleWatchlist();
 if ($('watchClose')) $('watchClose').onclick = () => toggleWatchlist(false);
@@ -6381,7 +6674,8 @@ async function refreshMtf(force) {
         PRO.rows[tf] = { cs: STATE.candles, src: STATE.source };
         return;
       }
-      const { cs, kind } = await fetchMarketChain(def, tf, seq);
+      const { cs, kind } = await fetchMarketChain(def, tf, seq,
+        { deadlineMs: 14000, perAttemptMs: 7000 });
       if (token !== PRO.token) return;
       PRO.rows[tf] = { cs, src: SOURCE_NAME[kind] };
     } catch (e) {
@@ -6805,10 +7099,16 @@ if ($('shareBtn')) $('shareBtn').onclick = async () => {
 /* ---------- light theme (persisted; chart colours adapt) ---------- */
 function syncThemeBtn() {
   const b = $('themeBtn'); if (!b) return;
-  b.innerHTML = (THEME === 'light' ? '🌙 ' : '☀️ ') + '<span>' +
-    (THEME === 'light' ? t('themeDark') : t('themeLight')) + '</span>';
+  /* v21: label/icon show the CURRENT theme (was: target — in light mode
+     it read "🌙 Dark" while pressed/active, looking broken); the title
+     names the action. aria-pressed + active class stay in sync. */
+  b.innerHTML = (THEME === 'light' ? '☀️ ' : '🌙 ') + '<span>' +
+    (THEME === 'light' ? t('themeLight') : t('themeDark')) + '</span>';
+  b.title = THEME === 'light' ? t('themeNowLight') : t('themeNowDark');
+  b.setAttribute('aria-label', b.title);
   b.setAttribute('aria-pressed', String(THEME === 'light'));
   b.classList.toggle('active', THEME === 'light');
+  b.dataset.themeState = THEME;
 }
 function applyTheme(th, touchChart) {
   THEME = th === 'light' ? 'light' : 'dark';
@@ -6847,19 +7147,28 @@ function openIndicatorSettings(name) {
 /* Permanent watchlist on desktop (≥1100px), drawer on phone. */
 let _wasDesktopWatch = isDesktopWatch();
 if (_wasDesktopWatch) toggleWatchlist(true);
+let _resizeDebounce = null;
 window.addEventListener('resize', () => {
   const now = isDesktopWatch();
-  if (now === _wasDesktopWatch) return;
-  _wasDesktopWatch = now;
-  toggleWatchlist(now, true);
+  if (now !== _wasDesktopWatch) {
+    _wasDesktopWatch = now;
+    toggleWatchlist(now, true); // settles layout itself
+    return;
+  }
+  clearTimeout(_resizeDebounce);
+  _resizeDebounce = setTimeout(settleChartLayout, 120);
 });
+window.addEventListener('orientationchange', () => setTimeout(settleChartLayout, 150));
+document.addEventListener('fullscreenchange', () => setTimeout(settleChartLayout, 120));
 
 /* Share-link state on load (after clean-open, so it wins deliberately). */
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,
-  setLiquidityOn, setLiquidityIntensity, syncLiquidityMarket, setSanadVisible, syncSanadChip };
+  setLiquidityOn, setLiquidityIntensity, syncLiquidityMarket, setSanadVisible, syncSanadChip,
+  settleChartLayout, sanitizeCandles, localizeChartMsg, fetchMarketChain,
+  NET_LIMITS, SCAN_LIMITS, syncThemeBtn };

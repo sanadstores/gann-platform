@@ -232,7 +232,8 @@
   function defaults(type) {
     var s = {
       color: COLORS[type] || '#4da3ff', width: 1.6, style: 'solid', fill: 0.12,
-      extendLeft: false, extendRight: false, midline: true, quarters: true,
+      extendLeft: false, extendRight: false, extendExplicit: false,
+      midline: true, quarters: true,
       showLabels: true, reverse: false, text: '', qty: null, account: 10000,
       riskPct: 1, bins: 24, divisions: 8
     };
@@ -544,7 +545,10 @@
               ? X(rc[0].t + i * env.barStepMs) : X(t);
             return { x: xx, y: Y(icept + slope * i + k * sd) };
           }
-          var iL = S.extendLeft ? -n : 0, iR = S.extendRight ? 2 * n - 1 : n - 1;
+          /* v21: regression is channel-like — inherited extend flags
+             from older saves must not widen it; explicit choice only. */
+          var iL = (S.extendLeft && S.extendExplicit) ? -n : 0,
+              iR = (S.extendRight && S.extendExplicit) ? 2 * n - 1 : n - 1;
           poly([regPt(iL, 2), regPt(iR, 2), regPt(iR, -2), regPt(iL, -2)], true, color, 0, null, rgba(color, Math.min(fillA, 0.08)));
           poly([regPt(iL, 1), regPt(iR, 1), regPt(iR, -1), regPt(iL, -1)], true, color, 0, null, rgba(color, Math.min(fillA, 0.12)));
           [[2, '+2σ'], [1, '+1σ'], [0, 'Reg'], [-1, '-1σ'], [-2, '-2σ']].forEach(function (pr) {
@@ -646,14 +650,17 @@
           base = S.reverse ? a.price - b.price : b.price - a.price;
           originP = S.reverse ? b.price : a.price;
           xL = Math.min(a.x, b.x); xR = Math.max(a.x, b.x);
-          if (S.extendRight) xR = plotR;
-          if (S.extendLeft) xL = plotX;
+          /* v21: fib levels bounded to the placed span unless the user
+             explicitly chose extend in settings (legacy saves carried
+             inherited extend=true and painted full-width). */
+          if (S.extendRight && S.extendExplicit) xR = plotR;
+          if (S.extendLeft && S.extendExplicit) xL = plotX;
         } else {
           base = b.price - a.price;
           originP = c.price;
           xL = Math.min(a.x, b.x, c.x);
           xR = Math.max(a.x, b.x, c.x) + Math.abs(b.x - a.x) * 0.4;
-          if (S.extendRight) xR = plotR;
+          if (S.extendRight && S.extendExplicit) xR = plotR;
         }
         var levels = type === 'fib' ? FIB_ALL :
           [0, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.414, 1.618, 2, 2.618];

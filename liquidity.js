@@ -33,6 +33,8 @@
     opts: {}, enabled: false, destroyed: false,
     market: { kind: 'none', symbol: '', label: '' },
     ws: null, wsGen: 0, reconnectTimer: null, reconnectDelay: 1000,
+    reconnectAttempts: 0, lastMsgAt: 0, lastDataAt: 0, lastReadoutAt: 0,
+    watchdogTimer: null, syncTimer: null, collapsed: false,
     pingTimer: null, sampleTimer: null, renderTimer: null, lastRender: 0,
     bids: new Map(), asks: new Map(),   // price -> qty (absolute)
     synced: false, syncing: false, buffer: [], pendingSnapshot: null,
@@ -91,7 +93,9 @@
       case 'live': return L('مباشر — أوامر معلقة حقيقية منذ فتح الصفحة: ', 'Live — real pending orders since page open: ') + src;
       case 'partial': return L('مباشر (أعلى 20 مستوى) — أوامر معلقة حقيقية منذ فتح الصفحة: ',
                                'Live (top 20 levels) — real pending orders since page open: ') + src;
-      case 'reconnecting': return L('الاتصال وقع — إعادة اتصال… ', 'Connection lost — reconnecting… ') + src;
+      case 'reconnecting': return L('الاتصال وقع — إعادة اتصال… ', 'Connection lost — reconnecting… ') +
+        (S.reconnectAttempts > 1 ? '(' + S.reconnectAttempts + ') ' : '') + src;
+      case 'stale': return L('بيانات قديمة — إعادة اتصال… ', 'Stale data — reconnecting… ') + src;
       default: return src;
     }
   }
@@ -367,7 +371,7 @@
        background and de-overlapped label rows. */
     var walls = computeWalls(currentBinned());
     ctx.font = '11px system-ui, sans-serif';
-    var placed = [];
+    var labelItems = [];
     walls.forEach(function (wl) {
       var y = priceToY(wl.price);
       if (y === null || y < PB.y || y > PB.y + PB.h) return;
@@ -379,18 +383,39 @@
       var txt = (wl.side === 'bid' ? L('جدار شراء ', 'Bid wall ') : L('جدار بيع ', 'Ask wall ')) +
                 fmtPrice(wl.price) + ' · ' + fmtQty(wl.qty);
       var tw = ctx.measureText ? ctx.measureText(txt).width : txt.length * 6;
-      var lx = Math.max(PB.x + 2, PB.x + PB.w - tw - 8);
-      var ly = Math.max(PB.y + 12, Math.min(PB.y + PB.h - 4, y - 8));
-      for (var i = 0; i < placed.length; i++)
-        if (Math.abs(ly - placed[i]) < 14) ly = placed[i] + 14;
-      ly = Math.min(ly, PB.y + PB.h - 4);
-      placed.push(ly);
+      if (tw > PB.w - 16) { /* narrow plot: price only, never over the axis */
+        txt = fmtPrice(wl.price);
+        tw = ctx.measureText ? ctx.measureText(txt).width : txt.length * 6;
+      }
+      labelItems.push({ y: y, txt: txt, tw: tw, col: col });
+    });
+    layoutWallLabels(labelItems, PB, 15).forEach(function (it) {
       ctx.fillStyle = 'rgba(19,23,34,0.82)';
-      ctx.fillRect(lx - 3, ly - 10, tw + 6, 14);
-      ctx.fillStyle = col;
-      if (ctx.fillText) ctx.fillText(txt, lx, ly);
+      ctx.fillRect(it.lx - 3, it.ly - 10, it.tw + 6, 14);
+      ctx.fillStyle = it.col;
+      if (ctx.fillText) ctx.fillText(it.txt, it.lx, it.ly);
     });
     ctx.restore();
+  }
+  /* v21 wall-label layout: sort by y, enforce min spacing with a
+     forward+backward pass (never pushed past the plot bottom), clamp x
+     inside the plot (left of the price axis). Pure — harness-tested. */
+  function layoutWallLabels(items, PB, minGap) {
+    minGap = minGap || 15;
+    var sorted = items.slice().sort(function (a, b) { return a.y - b.y; });
+    var top = PB.y + 12, bottom = PB.y + PB.h - 4;
+    sorted.forEach(function (it, i) {
+      it.ly = Math.max(top, Math.min(bottom, it.y - 8));
+      if (i > 0 && it.ly < sorted[i - 1].ly + minGap) it.ly = sorted[i - 1].ly + minGap;
+      it.lx = Math.max(PB.x + 2, Math.min(PB.x + PB.w - it.tw - 8, PB.x + PB.w - it.tw - 8));
+      if (it.tw > PB.w - 12) it.lx = PB.x + 2;
+    });
+    for (var i = sorted.length - 1; i >= 0; i--) {
+      if (sorted[i].ly > bottom) sorted[i].ly = bottom;
+      if (i < sorted.length - 1 && sorted[i].ly > sorted[i + 1].ly - minGap)
+        sorted[i].ly = Math.max(top, sorted[i + 1].ly - minGap);
+    }
+    return sorted;
   }
   function requestRender() {
     if (!S.enabled) return;
@@ -433,7 +458,11 @@
       source: sourceLabel(),
       bestBid: S.bestBid, bestAsk: S.bestAsk, mid: S.mid,
       absorption: absorption(),
-      columns: S.columns.length
+      columns: S.columns.length,
+      lastUpdateAt: S.lastDataAt || null,
+      stale: !!(S.enabled && S.lastDataAt && Date.now() - S.lastDataAt > 20000 &&
+                S.statusCode !== 'replay'),
+      reconnectAttempts: S.reconnectAttempts
     };
   }
   function updateReadout() {
@@ -460,10 +489,25 @@
         ' <span style="color:#8b949e">(' + (ar ? 'ضمن ±1% من السعر' : 'within ±1% of mid') + ')</span></div>' +
         '<div style="height:8px;border-radius:4px;overflow:hidden;background:#ff4757;margin:4px 0">' +
         '<i style="display:block;height:100%;background:#26de81;width:' + r.bidPct.toFixed(1) + '%"></i></div>';
+    var lastTxt = r.lastUpdateAt
+      ? new Date(r.lastUpdateAt).toTimeString().slice(0, 8) : '—';
+    var staleHtml = (r.stale || S.statusCode === 'reconnecting' || S.statusCode === 'stale')
+      ? '<div style="color:#ffb4ae;font-weight:700">⚠ ' +
+        (ar ? 'بيانات قديمة — إعادة اتصال…' : 'Stale — reconnecting…') + '</div>' : '';
+    S.readoutEl.classList.toggle('liq-collapsed', !!S.collapsed);
     S.readoutEl.innerHTML =
-      '<div style="font-weight:700">' + (ar ? 'السيولة — الأوامر المعلقة' : 'Liquidity — pending orders') + '</div>' +
+      '<button type="button" class="liq-head" aria-expanded="' + String(!S.collapsed) + '" ' +
+        'style="pointer-events:auto;display:flex;justify-content:space-between;align-items:center;' +
+        'width:100%;background:none;border:none;color:inherit;font:inherit;font-weight:700;' +
+        'cursor:pointer;padding:2px 0;min-height:44px;text-align:start">' +
+        '<span>' + (ar ? 'السيولة — الأوامر المعلقة' : 'Liquidity — pending orders') + '</span>' +
+        '<span aria-hidden="true">' + (S.collapsed ? '▸' : '▾') + '</span></button>' +
+      '<div class="liq-body"' + (S.collapsed ? ' style="display:none"' : '') + '>' +
       '<div style="color:#d4a017">' + escapeHtml(r.source) + '</div>' +
       '<div style="color:#8b949e">' + escapeHtml(r.status) + '</div>' +
+      staleHtml +
+      '<div style="color:#8b949e">' + (ar ? 'آخر تحديث: ' : 'Last update: ') +
+        '<span dir="ltr">' + lastTxt + '</span></div>' +
       imbHtml +
       '<div style="direction:ltr;text-align:' + (ar ? 'right' : 'left') + '">' +
         'Spread: ' + fmtSpread(r.spread) + ' · CVD: ' +
@@ -474,7 +518,9 @@
       '<div style="color:#8b949e;font-size:11px;line-height:1.6">' +
         (ar ? 'تنبيه تعليمي: الأوامر المعلقة ممكن تتسحب قبل ما السعر يوصلها، وأوامر الوقف مش باينة في الدفتر أصلًا. الخريطة بتتبني منذ فتح الصفحة فقط — دي مش إشارة تداول لوحدها.'
             : 'Educational note: pending orders can be pulled before price reaches them, and stop orders never show in the book. History builds only since page open — not a trading signal by itself.') +
-      '</div>';
+      '</div></div>';
+    var head = S.readoutEl.querySelector('.liq-head');
+    if (head) head.onclick = function () { S.collapsed = !S.collapsed; updateReadout(); };
   }
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -487,6 +533,8 @@
     S.wsGen++;
     if (S.reconnectTimer) { clearTimeout(S.reconnectTimer); S.reconnectTimer = null; }
     if (S.pingTimer) { clearInterval(S.pingTimer); S.pingTimer = null; }
+    if (S.watchdogTimer) { clearInterval(S.watchdogTimer); S.watchdogTimer = null; }
+    if (S.syncTimer) { clearTimeout(S.syncTimer); S.syncTimer = null; }
     if (S.ws) {
       var ws = S.ws; S.ws = null;
       ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
@@ -503,16 +551,45 @@
     resetBook();
     S.columns = []; S.dots.clear(); S.trades = []; S.cvd = 0;
     S.syncFailures = 0; S.fallbackPartial = false; S.reconnectDelay = 1000;
+    S.reconnectAttempts = 0; S.lastMsgAt = 0; S.lastDataAt = 0;
   }
   function scheduleReconnect() {
     if (!S.enabled || S.market.kind === 'none' || S.destroyed) return;
+    if (S.reconnectTimer) return; /* one timer only — no stacked zombies */
+    S.reconnectAttempts++;
     setStatus('reconnecting');
-    var delay = S.reconnectDelay;
+    var base = S.reconnectDelay;
     S.reconnectDelay = Math.min(30000, S.reconnectDelay * 2);
+    var delay = Math.round(base * (0.7 + Math.random() * 0.6)); /* jitter */
     S.reconnectTimer = setTimeout(function () {
       S.reconnectTimer = null;
       if (S.enabled && !S.destroyed) connect();
     }, delay);
+  }
+  /* Silent-death watchdog: a socket that stops talking (rate-limit
+     drop, half-open TCP) must not sit on "syncing/live" forever.
+     Kraken/HL heartbeat+pong regularly (35s); Binance depth on a quiet
+     token (PAXG) can pause longer (90s). */
+  function startWatchdog(gen) {
+    if (S.watchdogTimer) clearInterval(S.watchdogTimer);
+    S.watchdogTimer = setInterval(function () {
+      if (gen !== S.wsGen || !S.enabled || S.destroyed || !S.ws) return;
+      var limit = S.market.kind === 'binance' ? 90000 : 35000;
+      if (S.lastMsgAt && Date.now() - S.lastMsgAt > limit) {
+        var ws = S.ws;
+        setStatus('stale');
+        try { ws.close(); } catch (e) {}
+        if (S.ws === ws) { /* close event may never fire on a dead socket */
+          S.ws = null;
+          if (S.watchdogTimer) { clearInterval(S.watchdogTimer); S.watchdogTimer = null; }
+          if (S.pingTimer) { clearInterval(S.pingTimer); S.pingTimer = null; }
+          scheduleReconnect();
+        }
+      } else if (S.lastDataAt && Date.now() - S.lastDataAt > 20000 &&
+                 (S.statusCode === 'live' || S.statusCode === 'partial')) {
+        updateReadout(); /* surface stale age honestly */
+      }
+    }, 5000);
   }
   function openSocket(url, onOpen, onMsg) {
     closeSocket();
@@ -522,11 +599,13 @@
     S.ws = ws;
     ws.onopen = function () {
       if (gen !== S.wsGen) return;
-      S.reconnectDelay = 1000;
+      S.lastMsgAt = Date.now();
+      startWatchdog(gen);
       if (onOpen) onOpen(ws);
     };
     ws.onmessage = function (ev) {
       if (gen !== S.wsGen) return;
+      S.lastMsgAt = Date.now();
       var msg;
       try { msg = JSON.parse(ev.data); } catch (e) { return; }
       onMsg(msg);
@@ -535,6 +614,9 @@
       if (gen !== S.wsGen) return;
       S.ws = null;
       if (S.pingTimer) { clearInterval(S.pingTimer); S.pingTimer = null; }
+      if (S.watchdogTimer) { clearInterval(S.watchdogTimer); S.watchdogTimer = null; }
+      if (S.syncTimer) { clearTimeout(S.syncTimer); S.syncTimer = null; }
+      S.synced = false;
       if (S.enabled && !S.destroyed && S.market.kind !== 'none') scheduleReconnect();
     };
     ws.onerror = function () { try { ws.close(); } catch (e) {} };
@@ -548,8 +630,17 @@
   }
   function markLive() {
     refreshBest();
-    setStatus(S.fallbackPartial ? 'partial' : 'live');
-    sample();
+    S.lastDataAt = Date.now();
+    S.reconnectDelay = 1000; S.reconnectAttempts = 0;
+    if (S.syncTimer) { clearTimeout(S.syncTimer); S.syncTimer = null; }
+    var code = S.fallbackPartial ? 'partial' : 'live';
+    if (S.statusCode !== code) setStatus(code);
+    else if (Date.now() - S.lastReadoutAt > 1000) {
+      S.lastReadoutAt = Date.now(); updateReadout();
+    }
+    if (Date.now() - (S.lastSampleAt || 0) >= 1000) {
+      S.lastSampleAt = Date.now(); sample();
+    }
     requestRender();
   }
 
@@ -585,7 +676,11 @@
     });
   }
   function binanceDiff(d, sym) {
-    if (!S.synced) { S.buffer.push(d); tryApplyBuffered(sym); return; }
+    if (!S.synced) {
+      S.buffer.push(d);
+      if (S.buffer.length > 5000) { binanceSyncFailed(sym); return; }
+      tryApplyBuffered(sym); return;
+    }
     if (d.u <= S.lastUpdateId) return;               /* stale */
     if (d.U !== S.lastUpdateId + 1) {                /* gap -> resync */
       binanceSyncFailed(sym);
@@ -625,20 +720,39 @@
     if (S.syncing) return;
     S.syncing = true;
     var gen = S.wsGen;
+    /* Sync watchdog: snapshot ok but no covering diff (quiet book) or a
+       hung fetch must not leave "syncing" forever. */
+    if (S.syncTimer) clearTimeout(S.syncTimer);
+    S.syncTimer = setTimeout(function () {
+      S.syncTimer = null;
+      if (gen === S.wsGen && S.enabled && !S.synced) {
+        S.syncing = false;
+        binanceSyncFailed(sym);
+      }
+    }, 10000);
     var url = 'https://data-api.binance.vision/api/v3/depth?symbol=' +
               encodeURIComponent(sym) + '&limit=5000';
     var fetchFn = (typeof window !== 'undefined' && window.fetch) ||
                   (typeof fetch !== 'undefined' ? fetch : null);
     if (!fetchFn) { S.syncing = false; binanceSyncFailed(sym); return; }
-    fetchFn(url).then(function (r) {
+    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var fetchTimer = setTimeout(function () {
+      if (ctl) { try { ctl.abort(); } catch (e) {} }
+    }, 8000);
+    var timedOut = new Promise(function (_, reject) {
+      setTimeout(function () { reject(new Error('depth timeout')); }, 9000);
+    });
+    Promise.race([fetchFn(url, ctl ? { signal: ctl.signal } : undefined).then(function (r) {
       if (!r.ok) throw new Error('depth ' + r.status);
       return r.json();
-    }).then(function (snap) {
+    }), timedOut]).then(function (snap) {
+      clearTimeout(fetchTimer);
       if (gen !== S.wsGen || !S.enabled) return;
       S.syncing = false;
       S.pendingSnapshot = snap;
       tryApplyBuffered(sym);
     }).catch(function () {
+      clearTimeout(fetchTimer);
       if (gen !== S.wsGen || !S.enabled) return;
       S.syncing = false;
       binanceSyncFailed(sym);
@@ -654,6 +768,8 @@
       return;
     }
     setStatus('syncing');
+    /* First resync immediate (gap recovery); the syncing flag + sync
+       watchdog bound any storm, and failure #2 drops to depth20. */
     binanceSnapshot(sym);
   }
 
@@ -763,10 +879,11 @@
       var ro = document.createElement('div');
       ro.className = 'liq-readout';
       ro.dir = lang() === 'ar' ? 'rtl' : 'ltr';
-      ro.style.cssText = 'position:absolute;top:8px;inset-inline-start:8px;z-index:4;' +
+      ro.style.cssText = 'position:absolute;top:64px;left:10px;right:auto;z-index:6;' +
         'background:rgba(19,23,34,0.88);color:#d1d4dc;border:1px solid #2a2e39;' +
         'border-radius:8px;padding:8px 10px;font:12px system-ui,sans-serif;' +
-        'max-width:min(340px,86vw);pointer-events:none;display:none;';
+        'max-width:min(300px,calc(100% - 96px));max-height:calc(100% - 140px);' +
+        'overflow-y:auto;overscroll-behavior:contain;pointer-events:none;display:none;';
       containerEl.appendChild(ro);
       S.readoutEl = ro;
       if (typeof ResizeObserver !== 'undefined') {
@@ -787,17 +904,24 @@
       S.market = next;
       if (S.readoutEl) S.readoutEl.dir = lang() === 'ar' ? 'rtl' : 'ltr';
       if (changed) {
-        closeSocket();
+        closeSocket(); /* kills socket + every timer: no zombies */
         resetAll();
         if (S.ctx && S.canvas) { sizeCanvas(); S.ctx.clearRect(0, 0, S._w || 0, S._h || 0); }
-      }
-      if (S.enabled) connect();
-      else setStatus('off');
+        if (S.enabled) connect();
+        else setStatus('off');
+      } else if (S.enabled && !S.ws && !S.reconnectTimer) connect();
+      else if (!S.enabled) setStatus('off');
+      /* unchanged + already connected/reconnecting: leave it alone
+         (setLang re-calls setMarket; reconnecting there dropped GOLD/BTC) */
       updateReadout();
     },
     setEnabled: function (on) {
       on = !!on;
-      if (on === S.enabled && (on || !S.ws)) { updateReadout(); return; }
+      if (on === S.enabled && on && S.ws) { updateReadout(); return; }
+      if (on === S.enabled && on && S.reconnectTimer) { updateReadout(); return; }
+      if (on === S.enabled && !on && !S.ws) { updateReadout(); return; }
+      /* enabled but socket dead with no reconnect pending: fall through
+         and reconnect instead of sitting on a stale readout */
       S.enabled = on;
       if (on) {
         S.cvd = 0; S.trades = []; /* CVD is "since enable" */
@@ -848,6 +972,7 @@
       binBook: binBook, imbalance: imbalance, computeWalls: computeWalls,
       adaptiveHalf: adaptiveHalf, sourceLabel: sourceLabel, krakenPair: krakenPair,
       fmtPrice: fmtPrice, fmtSpread: fmtSpread, plotBounds: plotBounds,
+      layoutWallLabels: layoutWallLabels, scheduleReconnect: scheduleReconnect,
       sample: sample, render: render
     }
   };

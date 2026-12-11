@@ -268,6 +268,11 @@
   /* A corrupt/hand-edited drawing must never throw per overlay frame:
      keep only drawings with a known type and finite anchors. */
   function validAnchor(p) { return !!p && isFinite(p.time) && isFinite(p.price); }
+  /* Channel-like tools whose geometry honours extend flags. v21: the
+     legacy-extend sanitize covers ALL of them (regression/fib/fibext
+     were missed in v20 and still painted full-width from old saves). */
+  const EXTENDABLE_TYPES = ['channel', 'fibchannel', 'flattop', 'disjoint',
+    'regression', 'fib', 'fibext'];
   function sanitizeDrawings(list) {
     if (!Array.isArray(list)) return [];
     return list.filter(d => {
@@ -275,18 +280,26 @@
       const pts = drawingPts(d);
       const need = toolPoints(d.type);
       const min = (need === 'free' || need === 'multi') ? 2 : need;
-      return pts.length >= min && pts.every(validAnchor);
+      /* v21: drop anchors that cannot be real placements — non-finite,
+         non-positive/absurd prices, epoch/edge sentinel times stored
+         by old versions (time 0 / year-9999 endpoints painted lines
+         across the whole plot). Real anchors are market times/prices. */
+      return pts.length >= min && pts.every(p => validAnchor(p) &&
+        p.price > 0 && p.price < 1e12 &&
+        p.time > 946684800000 && p.time < Date.now() + 10 * 365.25 * 86400000);
     }).map(d => {
       if (!d.settings || typeof d.settings !== 'object') d.settings = {};
-      /* v20: channels saved by older versions carry inherited
+      /* v20/v21: drawings saved by older versions carry inherited
          extendLeft/Right=true and painted to both plot edges (live
          audit FAIL). Bounded to the placed segment by default; only
          an explicit settings-dialog choice (extendExplicit, set in
-         openDrawingSettings) may extend. */
-      if (['channel','fibchannel','flattop','disjoint'].includes(d.type) &&
-          !d.settings.extendExplicit) {
+         openDrawingSettings) may extend. Applied to every type that
+         carries the flags, not just channels. */
+      if (!d.settings.extendExplicit &&
+          (EXTENDABLE_TYPES.includes(d.type) ||
+           d.settings.extendLeft || d.settings.extendRight)) {
         d.settings.extendLeft = false; d.settings.extendRight = false;
-      d.settings.extendExplicit = false;
+        d.settings.extendExplicit = false;
       }
       if (d.color && !d.settings.color) d.settings.color = d.color;
       if (d.width && !d.settings.width) d.settings.width = d.width;
@@ -468,7 +481,7 @@
     if (!undoStack.length) return false;
     redoStack.push(JSON.stringify(drawings));
     drawings = sanitizeDrawings(JSON.parse(undoStack.pop()));
-    selectedId = null; saveDrawings(); requestOverlay(); notifySelection(); syncRailChrome();
+    selectedId = null; saveDrawings(); forceOverlay(); notifySelection(); syncRailChrome();
     if (opts.onDrawingsChange) opts.onDrawingsChange();
     return true;
   }
@@ -476,7 +489,7 @@
     if (!redoStack.length) return false;
     undoStack.push(JSON.stringify(drawings));
     drawings = sanitizeDrawings(JSON.parse(redoStack.pop()));
-    selectedId = null; saveDrawings(); requestOverlay(); notifySelection(); syncRailChrome();
+    selectedId = null; saveDrawings(); forceOverlay(); notifySelection(); syncRailChrome();
     if (opts.onDrawingsChange) opts.onDrawingsChange();
     return true;
   }
@@ -609,7 +622,10 @@
   }
   function ensureLine(name, options) {
     if (!indSeries[name]) {
-      indSeries[name] = [chart.addLineSeries(Object.assign({ lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }, options))];
+      /* v21: indicator lines share the price scale but their
+         autoscale contribution is clamped (clampedAutoscale) and
+         they start on the configured scale side, not always right. */
+      indSeries[name] = [chart.addLineSeries(Object.assign({ lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, priceScaleId: cfg.scaleSide, autoscaleInfoProvider: clampedAutoscale }, options))];
       indSeries[name][0]._optKey = JSON.stringify(options);
     } else if (indSeries[name][0]._optKey !== JSON.stringify(options)) {
       indSeries[name][0]._optKey = JSON.stringify(options);
@@ -691,9 +707,9 @@
         }
       }
       if (indShown('bb') && !indSeries.bb) indSeries.bb = [
-        chart.addLineSeries({ priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }),
-        chart.addLineSeries({ lineStyle: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }),
-        chart.addLineSeries({ priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }),
+        chart.addLineSeries({ priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, priceScaleId: cfg.scaleSide, autoscaleInfoProvider: clampedAutoscale }),
+        chart.addLineSeries({ lineStyle: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, priceScaleId: cfg.scaleSide, autoscaleInfoProvider: clampedAutoscale }),
+        chart.addLineSeries({ priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, priceScaleId: cfg.scaleSide, autoscaleInfoProvider: clampedAutoscale }),
       ];
       indValues.bb = { up: up, mid: mid, dn: dn };
       if (!indShown('bb')) { dropSeries('bb'); }
@@ -738,7 +754,8 @@
   }
   function paneFuture(pane) {
     const s = pane.addLineSeries({ priceScaleId: '', lineVisible: false, crosshairMarkerVisible: false,
-      priceLineVisible: false, lastValueVisible: false, color: 'rgba(0,0,0,0)' });
+      priceLineVisible: false, lastValueVisible: false, color: 'rgba(0,0,0,0)',
+      autoscaleInfoProvider: noAutoscale });
     try { s.setData(futureWhitespace()); } catch (e) {}
     return s;
   }
@@ -1080,25 +1097,50 @@
     updateSelBar(H);
   }
   let lastSig = '';
+  /* v21: drawing mutations bump a revision that is part of the overlay
+     signature. The old signature covered only range/price/size, so the
+     sync loop saw "nothing changed" after a placement/drag-end and the
+     new line stayed invisible between its endpoint dots until a pan
+     changed the range (live audit FAIL). */
+  let overlayRev = 0;
+  function bumpOverlayRev() { overlayRev++; }
   function overlaySig() {
-    if (!chart || !candles.length) return 'empty';
+    if (!chart || !candles.length) return 'empty|' + overlayRev;
     const r = chart.timeScale().getVisibleLogicalRange();
     const ref = candles[candles.length - 1].c;
     const y = candleSeries.priceToCoordinate(ref);
     const y2 = candleSeries.priceToCoordinate(ref * 1.01);
     return [r ? r.from.toFixed(4) : '', r ? r.to.toFixed(4) : '',
       y == null ? '' : y.toFixed(2), y2 == null ? '' : y2.toFixed(2),
-      el.clientWidth, el.clientHeight, candles.length, cfg.scaleSide].join('|');
+      el.clientWidth, el.clientHeight, candles.length, cfg.scaleSide,
+      overlayRev, drawings.length, pending.length, selectedId || '', tool,
+      drawState.hideAll ? 1 : 0].join('|');
   }
   /* Smoothness: ONE overlay repaint per animation frame, however many
      sources ask (range change, drag, tick, crosshair). The signature loop
      runs only while a pointer is down or briefly after wheel — price-axis
-     drags don't fire range-change — never as a perpetual rAF poll. */
-  let overlayQueued = false;
+     drags don't fire range-change — never as a perpetual rAF poll.
+     v21: a request that arrives while a frame is already queued sets
+     overlayAgain, guaranteeing one more paint AFTER the last mutation
+     even if the queued frame was scheduled before it. */
+  let overlayQueued = false, overlayAgain = false;
   function requestOverlay() {
-    if (overlayQueued) return;
+    if (overlayQueued) { overlayAgain = true; return; }
     overlayQueued = true;
-    requestAnimationFrame(() => { overlayQueued = false; drawOverlay(); });
+    requestAnimationFrame(() => {
+      overlayQueued = false;
+      drawOverlay();
+      if (overlayAgain) { overlayAgain = false; requestOverlay(); }
+    });
+  }
+  /* Placement/drag-end invalidation: paint synchronously NOW (the line
+     is on screen in the same task as the pointerup) and once more on
+     the next frame (after LWC's own repaint/layout settles). */
+  function forceOverlay() {
+    bumpOverlayRev();
+    try { drawOverlay(); } catch (e) {}
+    requestOverlay();
+    armSyncLoop(600);
   }
   let syncUntil = 0, syncLoopOn = false;
   function armSyncLoop(ms) {
@@ -1143,6 +1185,34 @@
         if (d.color && !(d.settings && d.settings.color)) dd.settings.color = d.color;
         if (d.width && !(d.settings && d.settings.width)) dd.settings.width = d.width;
         let prims = DT.geometry(dd, drawEnv(H)) || [];
+        /* v21: keep drawing labels INSIDE the plot and de-overlapped.
+           Fib/channel labels anchored at xR+5 ran under the price
+           axis (clipped/invisible, or over axis labels); stacked
+           level labels printed on top of each other. Clamp every
+           text prim into the plot box and enforce a minimum vertical
+           spacing between labels of the same drawing. */
+        {
+          const texts = prims.filter(q => q.k === 'text');
+          if (texts.length) {
+            const minY = 9, maxY = Math.max(minY, H.plotH - 7);
+            for (const q of texts) {
+              const wEst = String(q.str || '').length * (q.size || 11) * 0.62;
+              const right = H.plotX + H.plotW - 3, left = H.plotX + 3;
+              if (q.align === 'right') q.x = Math.max(left + wEst, Math.min(q.x, right));
+              else if (q.align === 'center')
+                q.x = Math.max(left + wEst / 2, Math.min(q.x, right - wEst / 2));
+              else q.x = Math.max(left, Math.min(q.x, Math.max(left, right - wEst)));
+              q.y = Math.max(minY, Math.min(q.y, maxY));
+            }
+            const sorted = texts.slice().sort((p, q) => p.y - q.y);
+            for (let i = 1; i < sorted.length; i++)
+              if (sorted[i].y - sorted[i - 1].y < 13)
+                sorted[i].y = Math.min(maxY, sorted[i - 1].y + 13);
+            for (let i = sorted.length - 2; i >= 0; i--)
+              if (sorted[i + 1].y - sorted[i].y < 13)
+                sorted[i].y = Math.max(minY, sorted[i + 1].y - 13);
+          }
+        }
         // Selection halo: wider white stroke only — re-painting the
         // fill under the main fill doubled its opacity (v19: selected
         // fib/rect read as opaque blocks).
@@ -1669,31 +1739,232 @@
   }
 
   /* ---------- settings application ---------- */
-  /* v20: guarantee the live (or replay-head) price is inside the price
-     scale whenever its bar is in the visible logical range. Root cause
-     of the stranded axis: autoscale was computed from whatever series/
-     range state existed at switch time (stale indicator values, manual
-     axis drag, AUTO framing over old pivots) and nothing ever checked
-     the PRICE axis — ensureLiveVisible only checked the time range.
-     Expanding the provider range to include the last close (only while
-     that bar is visible, so history panning is untouched) makes a
-     below-axis live price impossible. */
+  /* v20/v21 price-axis guarantee. Why v20 still failed LIVE while the
+     jsdom harness passed: the harness only asserted the logical TIME
+     range + a source regex — it never read the price axis. In a real
+     browser the provider is only consulted when (a) the price scale's
+     autoScale is ON (a manual axis drag turns it off and nothing on
+     the resize/watchlist/refit paths turned it back on), (b) the
+     series is visible, and (c) LWC actually invalidates its cached
+     price range — priceScale.applyOptions({autoScale:true}) alone
+     flips the flag WITHOUT invalidating the cached range, so a stale
+     axis survives until the next data/range invalidation. Indicator
+     line series on the same scale also participated unbounded.
+     v21 layers: (1) provider expands to the live price (clamped),
+     (2) indicator/overlay series clamped/excluded, (3) a self-heal
+     watchdog that measures the live price's Y coordinate after
+     load/switch/resize/toggle/ticks and forces a real recalc. */
+  let livePriceOverride = null; // ticker price if app supplies one
+  let livePriceAt = 0;
+  function livePrice() {
+    if (livePriceOverride != null && isFinite(livePriceOverride) &&
+        livePriceOverride > 0 && Date.now() - livePriceAt < 120000)
+      return livePriceOverride;
+    return candles.length ? candles[candles.length - 1].c : null;
+  }
   function liveAutoscale(original) {
     const r = original ? original() : null;
     if (!r || !r.priceRange || !candles.length || !chart) return r;
     let vr = null;
     try { vr = chart.timeScale().getVisibleLogicalRange(); } catch (e) {}
     const end = candles.length - 1;
-    if (vr && (end < vr.from || end > vr.to)) return r; // panned into history
-    const c = candles[end].c;
-    if (!isFinite(c)) return r;
-    const lo = Math.min(r.priceRange.minValue, c);
-    const hi = Math.max(r.priceRange.maxValue, c);
-    if (lo === r.priceRange.minValue && hi === r.priceRange.maxValue) return r;
+    /* Near-edge tolerance: LWC passes integer bar indices to the
+       provider while getVisibleLogicalRange is fractional — the live
+       bar half a bar past the edge must still be included. Panned
+       well into history: untouched. */
+    if (vr && (end < vr.from - 1 || end > vr.to + 1)) return r;
+    const c = livePrice();
+    if (c == null || !isFinite(c)) return r;
+    const lo0 = r.priceRange.minValue, hi0 = r.priceRange.maxValue;
+    if (c >= lo0 && c <= hi0) return r;
+    /* Expand to include live, but cap the expansion at one visible-
+       range width per side: a bad tick 10x away must not squash the
+       axis (sanitizeTick should have caught it; belt and braces).
+       The BTC audit case (live ~33% of range-width below the axis)
+       is well inside the cap. */
+    const width = Math.max(hi0 - lo0, Math.abs(c) * 0.001, 1e-9);
+    const lo = Math.max(Math.min(lo0, c), lo0 - width);
+    const hi = Math.min(Math.max(hi0, c), hi0 + width);
     const pad = (hi - lo) * 0.02 || Math.abs(c) * 0.001 || 1;
     return { priceRange: { minValue: lo - pad, maxValue: hi + pad },
              margins: r.margins };
   }
+  /* Visible candle price range (cached per range/data state) — the
+     clamp reference for indicator series. */
+  let visRangeCache = { key: '', lo: null, hi: null };
+  function visibleCandleRange() {
+    if (!chart || !candles.length) return null;
+    let vr = null;
+    try { vr = chart.timeScale().getVisibleLogicalRange(); } catch (e) {}
+    const from = vr ? Math.max(0, Math.floor(vr.from)) : 0;
+    const to = vr ? Math.min(candles.length - 1, Math.ceil(vr.to))
+                  : candles.length - 1;
+    if (to < from) return null;
+    const key = from + '|' + to + '|' + candles.length + '|' +
+      candles[candles.length - 1].t + '|' + candles[candles.length - 1].c;
+    if (visRangeCache.key === key) return visRangeCache;
+    let lo = Infinity, hi = -Infinity;
+    for (let i = from; i <= to; i++) {
+      if (candles[i].l < lo) lo = candles[i].l;
+      if (candles[i].h > hi) hi = candles[i].h;
+    }
+    visRangeCache = { key: key, lo: lo, hi: hi };
+    return visRangeCache;
+  }
+  /* Indicator lines (EMA200/VWAP/BB...) must not strand or squash the
+     axis: their autoscale contribution is clamped to the visible
+     candle range expanded by 30% of its width per side. The line
+     itself still draws wherever it is; only the axis ignores the
+     far-away part. Drawings/levels are overlay-canvas only and
+     never create series, so they cannot affect autoscale at all. */
+  function clampedAutoscale(original) {
+    const r = original ? original() : null;
+    if (!r || !r.priceRange) return r;
+    const vc = visibleCandleRange();
+    if (!vc || vc.lo == null) return r;
+    const w = Math.max(vc.hi - vc.lo, Math.abs(vc.hi) * 0.001, 1e-9);
+    const lo = Math.max(r.priceRange.minValue, vc.lo - 0.3 * w);
+    const hi = Math.min(r.priceRange.maxValue, vc.hi + 0.3 * w);
+    if (hi < lo) return null; // wholly outside: no axis contribution
+    return { priceRange: { minValue: lo, maxValue: hi }, margins: r.margins };
+  }
+  /* Whitespace/volume overlay series: never any axis contribution. */
+  function noAutoscale() { return null; }
+
+  /* ---------- self-heal watchdog ---------- */
+  let manualScaleUntil = 0;   // explicit price-axis drag cooldown
+  let resizeHandler = null;   // init's doResize, exposed as GannChart.resize
+  let healTimers = [];
+  let lastHealAt = 0, lastHealInfo = null;
+  function noteManualScaleDrag() { manualScaleUntil = Date.now() + 20000; }
+  function forcePriceRecalc() {
+    /* Re-assert autoScale + sane margins on both scales, then force
+       LWC to invalidate its cached price range. applyOptions alone
+       does not invalidate (see above); re-applying the visible range
+       and updating the live point both trigger a real recalc. */
+    for (const side of ['right', 'left']) {
+      try { chart.priceScale(side).applyOptions({ autoScale: true,
+        scaleMargins: { top: 0.08, bottom: 0.08 } }); } catch (e) {}
+    }
+    try {
+      const r = chart.timeScale().getVisibleLogicalRange();
+      if (r) chart.timeScale().setVisibleLogicalRange({ from: r.from, to: r.to });
+    } catch (e) {}
+    try {
+      const last = candles[candles.length - 1];
+      if (last && ['candles', 'hollow'].includes(chartType))
+        candleSeries.update({ time: sec(last.t), open: last.o,
+          high: last.h, low: last.l, close: last.c });
+      else if (last && chartType === 'bars' && barSeries)
+        barSeries.update({ time: sec(last.t), open: last.o,
+          high: last.h, low: last.l, close: last.c });
+      else if (last && lineSeries)
+        lineSeries.update({ time: sec(last.t), value: last.c });
+    } catch (e) {}
+  }
+  /* Measure the live price on the axis; heal if it is off-plot.
+     opts: {force} load/switch/explicit refit — heal regardless of
+     cooldown/history position (time range is re-anchored to live);
+     otherwise heal only the PRICE axis, only when the live bar is
+     in/near the visible time range, and never during the manual
+     axis-drag cooldown. Returns an info object (harness-visible). */
+  function ensureLiveVisible(opts) {
+    opts = opts || {};
+    const info = { healed: false, reason: opts.reason || '', y: null,
+      plotH: null, live: livePrice(), forced: !!opts.force };
+    lastHealInfo = info;
+    if (!chart || !candleSeries || !candles.length || !el) {
+      info.reason += ':no-chart'; return info;
+    }
+    if (!el.clientWidth || !el.clientHeight) {
+      info.reason += ':zero-size'; return info; // settle retry will re-check
+    }
+    const end = candles.length - 1;
+    let vr = null;
+    try { vr = chart.timeScale().getVisibleLogicalRange(); } catch (e) {}
+    const liveInTime = !vr || (end >= vr.from - 2 && end <= vr.to + 2);
+    if (!opts.force && !liveInTime) { info.reason += ':history-pan'; return info; }
+    if (!opts.force && Date.now() < manualScaleUntil) {
+      info.reason += ':manual-cooldown'; return info;
+    }
+    /* Force (load/switch/refit): re-anchor the TIME range to live
+       first if it is outside/insane — even when the live price Y
+       happens to be inside the current axis, a refit that leaves the
+       live bar off-screen in time is not a refit. */
+    if (opts.force && (!liveInTime || !vr ||
+        (vr.to - vr.from) < 20 || (vr.to - vr.from) > 400)) {
+      const phone = el.clientWidth <= 480;
+      const width = defaultViewWidth();
+      const to = end + (phone ? 8 : 20);
+      try { chart.timeScale().setVisibleLogicalRange(
+        { from: Math.max(-20, to - width), to: to }); } catch (e) {}
+      info.reanchored = true;
+    }
+    const H = helpers();
+    info.plotH = H.plotH;
+    const margin = Math.max(16, H.plotH * 0.04);
+    const yOf = () => {
+      try { return candleSeries.priceToCoordinate(info.live); }
+      catch (e) { return null; }
+    };
+    info.y = yOf();
+    const offPlot = info.y == null || !isFinite(info.y) ||
+      info.y < margin || info.y > H.plotH - margin;
+    /* No "squeezed near edge" heal: live in the outer band is normal
+       at trend highs/lows, and recalculating there churns the axis
+       under a panning user (harness14 overlayPanShiftsXNotY). The
+       provider expansion + indicator clamp prevent the huge-empty-
+       band axis; off-plot is the heal trigger. */
+    if (!offPlot) return info;
+    forcePriceRecalc();
+    info.healed = true;
+    lastHealAt = Date.now();
+    info.yAfter = yOf();
+    requestOverlay();
+    return info;
+  }
+  /* Explicit refit (app Fit/Realtime/load): clear the manual cooldown
+     — the user/app asked — re-anchor to live, heal the axis. */
+  function refit(opts) {
+    manualScaleUntil = 0;
+    return ensureLiveVisible(Object.assign({}, opts || {},
+      { force: true, reason: (opts && opts.reason) || 'refit' }));
+  }
+  /* Schedule settle checks: immediately on next frames and again
+     after layout settles (watchlist/resize transitions, container
+     created at 0/small size, data landing before layout). */
+  let healPendingForce = false;
+  function scheduleHeal(opts) {
+    opts = opts || {};
+    /* A later non-force schedule (app refitViewport right after a
+       reset load) must not cancel the pending force heal. */
+    if (healPendingForce && !opts.force)
+      opts = Object.assign({}, opts, { force: true });
+    healPendingForce = !!opts.force;
+    /* Force applies to the FIRST settle run only. Later timer runs
+       are non-force: a user pan in the settle window must not be
+       yanked back to live by a stale load-time force heal
+       (harness14 overlayPanShiftsXNotY). Axis healing still runs. */
+    let runs = 0;
+    const run = () => {
+      healPendingForce = false;
+      const o = runs++ === 0 ? opts
+        : Object.assign({}, opts, { force: false });
+      try { ensureLiveVisible(o); } catch (e) {}
+    };
+    if (typeof requestAnimationFrame === 'function')
+      requestAnimationFrame(() => requestAnimationFrame(run));
+    for (const t of healTimers) clearTimeout(t);
+    healTimers = [setTimeout(run, 120), setTimeout(run, 420)];
+  }
+  let lastTickHealAt = 0;
+  function tickHeal() {
+    const now = Date.now();
+    if (now - lastTickHealAt < 1000) return;
+    lastTickHealAt = now;
+    try { ensureLiveVisible({ reason: 'tick' }); } catch (e) {}
+  }
+
   function candleOptions() {
     const hollow = chartType === 'hollow';
     return {
@@ -1732,6 +2003,9 @@
     if (wrap) wrap.style.background = cfg.bg;
     updateLegend(candles[candles.length - 1]);
     requestOverlay();
+    /* Scale side/mode changes re-home series between scales; settle-
+       check the axis (mode %/log must not strand the live price). */
+    if (candles.length) scheduleHeal({ reason: 'applySettings' });
   }
 
   /* ---------- main series data routing by chart type ---------- */
@@ -1772,6 +2046,127 @@
     }
     return out;
   }
+  /* ---------- candle sanitization (v21, EUR/USD outlier axis) ----------
+     Bad source bars (Kraken EUR/USD wicks >1.12 at price ~1.08, axis
+     1.05-1.24, candles squashed to a band) must never reach the price
+     scale. Pure + exported for tests: input is not mutated.
+     Design (relative, regime-aware — no per-market constants):
+       ref = median close of the ±10 neighbouring bars (excl. self)
+       typ = median neighbour bar range (h-l)/ref — the regime's
+             normal bar size (FX daily ~0.5%, crypto daily ~4%)
+     - Drop bars with non-finite/non-positive OHLC or time.
+     - Repair inverted bars (h<max(o,c), l>min(o,c)).
+     - Wick clip: only when the BODY sits near ref (body is sane) but
+       a wick extends beyond the body by more than
+       max(5*typ, 1.5%) — then clip that wick to
+       body + max(3*typ, 0.6%). EUR/USD daily: typ~0.55% -> trigger
+       2.75% beyond body, clip to +1.65% (1.24 wick -> ~1.098).
+       Crypto daily: typ~4% -> trigger 24%, clip to +12%: legit
+       volatility/crashes are untouched, only absurd prints clip.
+       A calm-regime flash wick beyond the trigger is clipped too —
+       axis readability wins; the body/close (the traded prices)
+       are never altered by the wick rule.
+     - Isolated body outlier: o AND c displaced from ref by more than
+       max(10*typ, 8%) while neighbours on the other side sit near
+       ref (self-reverting spike / decimal error) -> drop the bar.
+       A genuine gap keeps displaced neighbours, so it is kept.
+       The last bar has no confirming neighbour: only an absurd
+       displacement (>max(16*typ, 25%)) is clamped toward ref, so a
+       real news jump on the live bar is not hidden.
+     Flat bars at a sane price are kept (illiquid markets print them). */
+  function medianOf(arr) {
+    if (!arr.length) return null;
+    const a = arr.slice().sort((x, y) => x - y);
+    const m = a.length >> 1;
+    return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+  }
+  function sanitizeCandles(input) {
+    if (!Array.isArray(input)) return [];
+    const rows = [];
+    for (const c of input) {
+      if (!c || !isFinite(c.t) || ![c.o, c.h, c.l, c.c].every(v => isFinite(v) && v > 0)) continue;
+      rows.push({ t: c.t, o: c.o, c: c.c, v: isFinite(c.v) ? c.v : 0,
+        h: Math.max(c.h, c.o, c.c), l: Math.min(c.l, c.o, c.c) });
+    }
+    rows.sort((a, b) => a.t - b.t);
+    if (rows.length < 7) return rows;
+    const out = [];
+    for (let i = 0; i < rows.length; i++) {
+      const c = rows[i];
+      const closes = [], ranges = [];
+      for (let j = Math.max(0, i - 10); j <= Math.min(rows.length - 1, i + 10); j++) {
+        if (j === i) continue;
+        closes.push(rows[j].c);
+        ranges.push((rows[j].h - rows[j].l) / rows[j].c);
+      }
+      const ref = medianOf(closes);
+      if (!ref || ref <= 0) { out.push(c); continue; }
+      const typ = Math.max(0.0002, medianOf(ranges) || 0.001);
+      const bodyHi = Math.max(c.o, c.c), bodyLo = Math.min(c.o, c.c);
+      const bodyDev = Math.max(Math.abs(Math.log(bodyHi / ref)),
+                               Math.abs(Math.log(bodyLo / ref)));
+      const isLast = i === rows.length - 1;
+      if (!isLast && bodyDev > Math.max(10 * typ, 0.08)) {
+        /* Isolated? Neighbours after the bar return near ref (or the
+           bar is a lone spike between two sane bars). A real gap /
+           crash keeps following closes displaced -> keep it. */
+        const after = rows.slice(i + 1, i + 4).map(x => x.c);
+        const afterMed = medianOf(after);
+        if (afterMed && Math.abs(Math.log(afterMed / ref)) < Math.max(4 * typ, 0.03))
+          continue; // drop self-reverting absurd bar
+      }
+      if (isLast && bodyDev > Math.max(16 * typ, 0.25)) {
+        const bound = Math.max(8 * typ, 0.12);
+        const clampP = p => Math.min(ref * Math.exp(bound),
+                                     Math.max(ref * Math.exp(-bound), p));
+        c.o = clampP(c.o); c.c = clampP(c.c);
+        c.h = Math.max(clampP(c.h), c.o, c.c);
+        c.l = Math.min(clampP(c.l), c.o, c.c);
+        out.push(c); continue;
+      }
+      /* Wick clip only when the body itself is sane vs ref. */
+      if (bodyDev <= Math.max(6 * typ, 0.04)) {
+        const trigger = Math.max(5 * typ, 0.015);
+        const clip = Math.max(3 * typ, 0.006);
+        if (c.h > bodyHi * Math.exp(trigger)) c.h = bodyHi * Math.exp(clip);
+        if (c.l < bodyLo * Math.exp(-trigger)) c.l = bodyLo * Math.exp(-clip);
+      }
+      out.push(c);
+    }
+    return out;
+  }
+  /* Single live-tick guard: same wick rule vs the existing history,
+     without re-sanitizing the whole series per tick. */
+  function sanitizeTick(c, history) {
+    if (!c || ![c.o, c.h, c.l, c.c].every(v => isFinite(v) && v > 0)) return null;
+    const out = { t: c.t, o: c.o, c: c.c, v: isFinite(c.v) ? c.v : 0,
+      h: Math.max(c.h, c.o, c.c), l: Math.min(c.l, c.o, c.c) };
+    if (!history || history.length < 7) return out;
+    const tail = history.slice(-21);
+    const ref = medianOf(tail.map(x => x.c));
+    if (!ref) return out;
+    const typ = Math.max(0.0002,
+      medianOf(tail.map(x => (x.h - x.l) / x.c)) || 0.001);
+    const bodyHi = Math.max(out.o, out.c), bodyLo = Math.min(out.o, out.c);
+    const bodyDev = Math.max(Math.abs(Math.log(bodyHi / ref)),
+                             Math.abs(Math.log(bodyLo / ref)));
+    if (bodyDev > Math.max(16 * typ, 0.25)) {
+      const bound = Math.max(8 * typ, 0.12);
+      const clampP = p => Math.min(ref * Math.exp(bound),
+                                   Math.max(ref * Math.exp(-bound), p));
+      out.o = clampP(out.o); out.c = clampP(out.c);
+      out.h = Math.max(clampP(out.h), out.o, out.c);
+      out.l = Math.min(clampP(out.l), out.o, out.c);
+      return out;
+    }
+    if (bodyDev <= Math.max(6 * typ, 0.04)) {
+      const trigger = Math.max(5 * typ, 0.015);
+      const clip = Math.max(3 * typ, 0.006);
+      if (out.h > bodyHi * Math.exp(trigger)) out.h = bodyHi * Math.exp(clip);
+      if (out.l < bodyLo * Math.exp(-trigger)) out.l = bodyLo * Math.exp(-clip);
+    }
+    return out;
+  }
   /* Default visible width. On a phone plot (~210-240px) the old fixed
      180 bars meant ~1.2px/bar: endpoints sat inside each other's touch
      radius and precise drawing was impossible. Phone opens at 60-80 bars
@@ -1797,7 +2192,12 @@
     const prevRange = (chart && candles.length) ? chart.timeScale().getVisibleLogicalRange() : null;
     const prevWidth = prevRange ? prevRange.to - prevRange.from : 0;
     const sel = drawings.find(d => d.id === selectedId && drawingInContext(d));
-    candles = dedupeSecs((cs || []).slice());
+    /* v21: outlier/spike sanitization in the chart data path itself
+       (app fetch path sanitizes coarsely; direct setCandles, poll
+       merges and replay slices all pass through here). */
+    candles = dedupeSecs(o.sanitized ? (cs || []).slice()
+                                     : sanitizeCandles(cs || []));
+    if (o.reset) { manualScaleUntil = 0; livePriceOverride = null; }
     byTime = new Map(candles.map(c => [sec(c.t), c]));
     barStepCache = 0; indStateLen = -1;
     if (chartType === 'heikin') refreshHaCache(); else haArr = [];
@@ -1845,19 +2245,23 @@
     updateLegend(candles[candles.length - 1]);
     refreshIndicators(true);
     requestOverlay();
+    /* v21 self-heal: reset (load/switch) forces; plain data refresh
+       heals the price axis only if live is in/near the time range. */
+    if (candles.length) scheduleHeal({ force: !!o.reset,
+      reason: o.reset ? 'setCandles-reset' : 'setCandles' });
   }
   function prependCandles(all, added) {
     if (!chart || !volSeries) return;
     if (replay.on && !replayApplying) {
       const before = replay.all ? replay.all.length : 0;
-      replay.all = dedupeSecs((all || []).slice());
+      replay.all = dedupeSecs(sanitizeCandles(all || []));
       replay.index += Math.max(0, replay.all.length - before);
       applyReplay(replay.index);
       return;
     }
     const r = chart.timeScale().getVisibleLogicalRange();
     const oldLen = candles.length;
-    candles = dedupeSecs(all.slice());
+    candles = dedupeSecs(sanitizeCandles(all || []));
     added = Math.max(0, candles.length - oldLen);
     byTime = new Map(candles.map(c => [sec(c.t), c]));
     barStepCache = 0; indStateLen = -1;
@@ -1872,10 +2276,13 @@
     }
     refreshIndicators(true);
     requestOverlay();
+    if (candles.length) scheduleHeal({ reason: 'prepend' });
   }
   function updateCandle(c) {
     if (!chart || !candles.length || !c) return;
     if (replay.on) return; // replay owns the slice; live tick would leak future
+    c = sanitizeTick(c, candles); // v21: bad live print cannot squash axis
+    if (!c) return;
     const last = candles[candles.length - 1];
     let newBar = false, trimmed = false;
     if (sec(c.t) === sec(last.t)) candles[candles.length - 1] = c;
@@ -1911,6 +2318,7 @@
     updateLegend(candles[candles.length - 1]);
     refreshIndicators(trimmed);
     requestOverlay();
+    tickHeal(); // v21: throttled axis check on live ticks
   }
   /* ---------- replay (v17) ---------- */
   function applyReplay(prevIndex) {
@@ -1920,7 +2328,8 @@
     const width = prevRange && prevRange.to - prevRange.from >= 20
       ? prevRange.to - prevRange.from : defaultViewWidth();
     replayApplying = true;
-    try { setCandles(replay.all.slice(0, replay.index + 1), { fit: false }); }
+    try { setCandles(replay.all.slice(0, replay.index + 1),
+      { fit: false, sanitized: true }); }
     finally { replayApplying = false; }
     // Follow the replay head only when it actually moved (or on entry):
     // re-applying the same index must not yank a panned-back view.
@@ -1938,7 +2347,7 @@
        IT (not just the live edge at replay zoom). */
     const savedRange = replay.on ? replay.savedRange
       : (chart ? chart.timeScale().getVisibleLogicalRange() : null);
-    replay = { on: true, all: dedupeSecs(all.slice()), savedRange: savedRange,
+    replay = { on: true, all: dedupeSecs(sanitizeCandles(all)), savedRange: savedRange,
       index: index == null ? all.length - 1 : index };
     applyReplay(prevIndex === replay.index ? prevIndex : -999);
     return getReplayState();
@@ -2063,6 +2472,9 @@
     pushMainData();
     applyMarkers();
     requestOverlay();
+    /* A hidden main series is skipped by LWC autoscale entirely;
+       switching type must re-verify the axis with the new series. */
+    scheduleHeal({ reason: 'chartType' });
     return chartType;
   }
 
@@ -2283,10 +2695,11 @@
                      price: lv.stop };
       }
     }
-    if (doneTool === 'channel' || doneTool === 'fibchannel') {
+    if (EXTENDABLE_TYPES.includes(doneTool)) {
       // Bounded to the placed points unless the user later chooses
       // extend in settings — never inherit an extend flag at birth.
       d.settings.extendLeft = false; d.settings.extendRight = false;
+      d.settings.extendExplicit = false;
     }
     syncPts(d);
     if (['text', 'note', 'signpost', 'flag'].includes(doneTool) && typeof window.prompt === 'function') {
@@ -2302,6 +2715,9 @@
       clearMeasure(3000); // readout lingers briefly, then clears itself
     }
     setToolInternal('cursor', 'done');
+    /* v21: paint the finished drawing synchronously + next frame —
+       never leave it invisible until the next pan (live audit FAIL). */
+    forceOverlay();
     notifySelection();
     if (opts.onDrawingsChange) opts.onDrawingsChange();
     if (opts.onDrawingDone) { try { opts.onDrawingDone(doneTool); } catch (e) {} }
@@ -2352,7 +2768,7 @@
       notifySelection();
       if (opts.onDrawingsChange) opts.onDrawingsChange();
       if (!quiet) eraseToast('🧽 تم حذف الرسم — الممحاة ما زالت فعالة');
-      requestOverlay();
+      forceOverlay();
       return 'erased';
     }
     const lockedHit = hitTest(px, py, 1.3);
@@ -2386,7 +2802,7 @@
       settings: DT && DT.defaults ? DT.defaults('hline') : {} };
     syncPts(d);
     drawings.push(d); selectedId = d.id;
-    saveDrawings(); requestOverlay(); notifySelection();
+    saveDrawings(); forceOverlay(); notifySelection();
     if (opts.onDrawingsChange) opts.onDrawingsChange();
     return d;
   }
@@ -2861,7 +3277,13 @@
     }
     hideContextMenu();
     downInfo = { x: p.x, y: p.y, t: Date.now(), pointerId: e.pointerId, pointerType: e.pointerType || 'mouse', hit: null };
-    if (!inPlot(p) && !hitTest(p.x, p.y)) return; // empty price axis: LWC axis scaling
+    if (!inPlot(p) && !hitTest(p.x, p.y)) {
+      /* Empty price axis: LWC axis scaling. v21: remember the grab so
+         a real axis drag arms the manual-scale cooldown — the
+         self-heal watchdog must not fight the user's own scaling. */
+      axisDragCand = { x: p.x, y: p.y, pointerId: e.pointerId, moved: false };
+      return;
+    }
     const hitDrag = hitTest(p.x, p.y, 1, { skipLocked: true });
     if (hitDrag) {
       downInfo.hit = hitDrag;
@@ -2943,8 +3365,15 @@
     const cur = hit ? (hit.part === 'body' ? 'grab' : 'move') : '';
     if (el.style.cursor !== cur) el.style.cursor = cur;
   }
+  let axisDragCand = null;
   function onPointerMove(e) {
     const p = eventPoint(e);
+    if (axisDragCand && (axisDragCand.pointerId == null ||
+        e.pointerId == null || e.pointerId === axisDragCand.pointerId) &&
+        Math.abs(p.y - axisDragCand.y) > 4) {
+      axisDragCand.moved = true;
+      noteManualScaleDrag();
+    }
     if (e.pointerId != null && activePointers.has(e.pointerId)) {
       const q = activePointers.get(e.pointerId);
       q.x = p.x; q.y = p.y; // startX/startY preserved for pinch decision
@@ -3073,6 +3502,10 @@
   function onPointerUp(e) {
     showCrosshairAt._buzzed = false;
     const p = eventPoint(e);
+    if (axisDragCand) {
+      if (axisDragCand.moved) noteManualScaleDrag(); // cooldown from release
+      axisDragCand = null;
+    }
     const wasPinch = pinchActive;
     untrackPointer(e);
     clearTimeout(longPressTimer);
@@ -3130,7 +3563,7 @@
       if (el) el.style.cursor = '';
       if (wasMoved) { saveDrawings(); if (opts.onDrawingsChange) opts.onDrawingsChange(); lastTapInfo = null; }
       else noteTapForDouble(p.x, p.y, selectedId);
-      requestOverlay(); notifySelection();
+      forceOverlay(); notifySelection();
       downInfo = null;
       return;
     }
@@ -3277,7 +3710,7 @@
     if (sel && isLocked(sel)) return false; // locked = protected from delete
     pushUndo();
     drawings = drawings.filter(d => d.id !== selectedId);
-    selectedId = null; saveDrawings(); requestOverlay(); notifySelection();
+    selectedId = null; saveDrawings(); forceOverlay(); notifySelection();
     return true;
   }
   function toggleSelectedLockInternal() {
@@ -3334,7 +3767,7 @@
       else if (k) st[k] = parseFloat(el2.value);
       if (k === 'color') d.color = st.color;
       if (k === 'width') d.width = st.width;
-      saveDrawings(); requestOverlay();
+      saveDrawings(); forceOverlay();
       if (opts.onDrawingsChange) opts.onDrawingsChange();
     });
     setDlg.querySelector('[data-ds="close"]').addEventListener('click', () => { setDlg.remove(); setDlg = null; });
@@ -3354,7 +3787,7 @@
     syncPts(copy);
     drawings.push(copy);
     selectedId = copy.id;
-    saveDrawings(); requestOverlay(); notifySelection();
+    saveDrawings(); forceOverlay(); notifySelection();
     return copy;
   }
 
@@ -3583,6 +4016,8 @@
     if (wrap) { wrap.dir = 'ltr'; wrap.appendChild(countdownEl); }
     chart = TV.createChart(el, Object.assign({}, theme(), { width: el.clientWidth || 800, height: el.clientHeight || 540 }));
     candleSeries = chart.addCandlestickSeries(Object.assign(candleOptions(), { priceScaleId: cfg.scaleSide }));
+    /* Volume keeps its OWN scale autoscale (separate 'vol' scale,
+       invisible) — it cannot affect the price axis. */
     volSeries = chart.addHistogramSeries({
       priceFormat: { type: 'volume' }, priceScaleId: 'vol', lastValueVisible: false, priceLineVisible: false,
     });
@@ -3593,7 +4028,7 @@
     // timescale FUTURE_BARS past the last candle for Gann projections.
     futureSeries = chart.addLineSeries({ priceScaleId: '', lineVisible: false,
       crosshairMarkerVisible: false, priceLineVisible: false, lastValueVisible: false,
-      color: 'rgba(0,0,0,0)' });
+      color: 'rgba(0,0,0,0)', autoscaleInfoProvider: noAutoscale });
     if (el) el.style.touchAction = 'none';
     chart.priceScale('right').applyOptions({ mode: cfg.scaleMode });
     chart.priceScale('left').applyOptions({ mode: cfg.scaleMode });
@@ -3693,17 +4128,54 @@
     if (wrap) wrap.dataset.tool = tool;
     applyInteractivity();
     let lastSize = '';
-    const doResize = () => {
+    const doResize = (force) => {
       const w = el.clientWidth, h = el.clientHeight;
       if (!w || !h) return; // mid-fullscreen-transition zero size: wait
       const key = w + 'x' + h;
       rectCache = null;
-      if (key === lastSize) return; // RO + window resize both fire
+      if (key === lastSize && !force) return; // RO + window resize both fire
+      /* v21 resize/watchlist self-heal: capture whether the live bar
+         was visible before the size change. LWC keeps barSpacing on
+         resize, so opening the watchlist (plot ~262px narrower)
+         pushed the live bar off the right edge / crushed the width,
+         and nothing re-checked the price axis (live audit FAIL). */
+      const prevRange = candles.length
+        ? chart.timeScale().getVisibleLogicalRange() : null;
+      const end = candles.length - 1;
+      const liveWasVisible = !!(prevRange && end >= prevRange.from - 2 &&
+        end <= prevRange.to + 2);
+      const prevWidth = prevRange ? prevRange.to - prevRange.from : 0;
       lastSize = key;
       chart.resize(w, h);
       scaleWidthCache = null; countdownSig = ''; selBarSig = '';
       resizePanes(); requestOverlay();
+      if (candles.length && liveWasVisible) {
+        const r = chart.timeScale().getVisibleLogicalRange();
+        const widthNow = r ? r.to - r.from : 0;
+        const phone = w <= 480;
+        /* Also insane: live was near the right edge and resize left
+           it stranded at the left with a huge empty future band. */
+        const emptyFuture = r && prevRange && (prevRange.to - end) <= 30 &&
+          (r.to - end) > Math.max(30, widthNow * 0.4);
+        const insane = !r || end < r.from - 2 || end > r.to + 2 ||
+          widthNow < (phone ? 40 : 25) || widthNow > (phone ? 140 : 400) ||
+          emptyFuture;
+        if (insane) {
+          /* Restore a sane width anchored on the live bar; a sane
+             pre-resize user zoom width is preserved. */
+          const width = (prevWidth >= (phone ? 40 : 25) &&
+                         prevWidth <= (phone ? 140 : 400))
+            ? Math.round(prevWidth) : defaultViewWidth();
+          const to = end + (phone ? 8 : 20);
+          try { chart.timeScale().setVisibleLogicalRange(
+            { from: Math.max(-20, to - width), to: to }); } catch (e) {}
+        }
+      }
+      /* Price-axis heal after settle (respecting manual-drag
+         cooldown + history pan inside ensureLiveVisible). */
+      if (candles.length) scheduleHeal({ reason: 'resize' });
     };
+    resizeHandler = doResize;
     if (window.ResizeObserver) new ResizeObserver(doResize).observe(el);
     window.addEventListener('resize', doResize);
     window.addEventListener('scroll', () => { rectCache = null; }, { passive: true, capture: true });
@@ -3739,6 +4211,28 @@
       return (w && (x < -60 || x > w + 60)) ? null : x;
     },
     requestOverlay: requestOverlay,
+    /* v21 axis guarantee API (app lane may call these; chart also
+       self-heals internally on load/switch/resize/ticks):
+       refit() = explicit user/app refit (clears manual cooldown,
+       re-anchors to live, forces axis recalc);
+       ensureLiveVisible() = measure + heal only if live is off-plot
+       and in/near the time range (history pan untouched);
+       resize() = force container resize handling + settle heal
+       (watchlist toggle / layout change);
+       setLivePrice(p) = ticker price when it differs from the last
+       candle close (stale/rate-limited candles) so the axis always
+       contains the price the user sees in the header;
+       sanitizeCandles = the pure outlier sanitizer. */
+    refit: refit,
+    ensureLiveVisible: ensureLiveVisible,
+    resize: () => { if (resizeHandler) resizeHandler(true);
+      scheduleHeal({ reason: 'api-resize' }); },
+    setLivePrice: p => {
+      livePriceOverride = (p != null && isFinite(p) && p > 0) ? +p : null;
+      livePriceAt = Date.now();
+      return livePriceOverride;
+    },
+    sanitizeCandles: sanitizeCandles,
     /* v19: market-explicit price precision (forex 5/3) + plot bounds
        so overlay layers (liquidity) clip to the plot, never the axis. */
     setPricePrecision: n => {
@@ -3819,15 +4313,19 @@
     // bars), never the end of the 400-bar whitespace.
     fit: () => {
       if (!chart) return;
+      manualScaleUntil = 0; // explicit user intent
       if (!candles.length) { chart.timeScale().fitContent(); return; }
       chart.timeScale().setVisibleLogicalRange({ from: 0, to: candles.length - 1 + futureOffset() });
+      scheduleHeal({ force: true, reason: 'fit' });
     },
     goToRealtime: () => {
       if (!chart) return;
+      manualScaleUntil = 0;
       const r = chart.timeScale().getVisibleLogicalRange();
       if (!r || !candles.length) { chart.timeScale().scrollToRealTime(); return; }
       const width = r.to - r.from, to = candles.length - 1 + futureOffset();
       chart.timeScale().setVisibleLogicalRange({ from: to - width, to: to });
+      scheduleHeal({ force: true, reason: 'realtime' });
     },
     setFutureBars: n => {
       FUTURE_BARS = Math.max(0, Math.min(2000, Math.round(n) || 0));
@@ -3893,7 +4391,7 @@
         pushUndo();
         drawings = drawings.filter(d => !drawingInContext(d));
         pending = []; drawGesture = null; selectedId = null;
-        saveDrawings(); updatePrompt(); requestOverlay();
+        saveDrawings(); updatePrompt(); forceOverlay();
         if (opts.onDrawingsChange) opts.onDrawingsChange();
         return true;
       };
@@ -3928,7 +4426,7 @@
         d.width = Math.max(0.5, Math.min(5, +patch.width));
       if (patch.settings && typeof patch.settings === 'object')
         d.settings = Object.assign({}, d.settings || {}, patch.settings);
-      saveDrawings(); requestOverlay();
+      saveDrawings(); forceOverlay();
       if (opts.onDrawingsChange) opts.onDrawingsChange();
       return d;
     },
@@ -3955,6 +4453,12 @@
       if (pts0.length < ((need0 === 'free' || need0 === 'multi') ? 2 : need0) || !pts0.every(validAnchor)) return null;
       pushUndo(); d.id = d.id || 'd' + Date.now().toString(36); d.sym = symbolKey; d.tf = tfKey;
       d.settings = Object.assign({}, DT && DT.defaults ? DT.defaults(d.type) : {}, d.settings || {});
+      /* v21: API-added drawings get the same legacy-extend sanitize. */
+      if (!d.settings.extendExplicit &&
+          (EXTENDABLE_TYPES.includes(d.type) || d.settings.extendLeft || d.settings.extendRight)) {
+        d.settings.extendLeft = false; d.settings.extendRight = false;
+        d.settings.extendExplicit = false;
+      }
       d.pts = pts0.map(p => ({ time: p.time, price: p.price }));
       if ((d.type === 'longpos' || d.type === 'shortpos') && DT && DT.positionLevels) {
         const lv = DT.positionLevels(d.type, d.pts[0].price, d.pts[1].price,
@@ -3964,7 +4468,7 @@
         else d.pts[2] = { time: d.pts[0].time, price: lv.stop };
       }
       syncPts(d);
-      drawings.push(d); saveDrawings(); requestOverlay(); return d;
+      drawings.push(d); saveDrawings(); forceOverlay(); return d;
     },
     panBars: n => {
       if (!chart || !isFinite(n)) return;
@@ -4028,6 +4532,9 @@
       const width = Math.min(to - from, 10000);
       const f = Math.max(-20, Math.min(from, maxTo - width));
       try { chart.timeScale().setVisibleLogicalRange({ from: f, to: f + width }); } catch (e) {}
+      /* App refit/AUTO/scanner jumps land here: settle-check the
+         price axis (heals only if live is in/near this range). */
+      scheduleHeal({ reason: 'setVisibleRange' });
     },
     _test: { emaArr, smaArr, rsiArr, vwapArr, heikinAshi, haBar, macdArr, fmtCountdown, hitTest, magnetSnap,
       FIB_LEVELS, FIB_EXT, TOOL_POINTS, TOOL_DEFS, toolPoints, drawingPts, drawEnv,
@@ -4035,7 +4542,18 @@
       getCandles: () => candles, getChart: () => chart,
       drawOverlay: drawOverlay, helpers: helpers, overlaySig: overlaySig,
       getDrawings: () => drawings.slice(), getSymbolKey: () => symbolKey,
-      setDrawingsForTest: ds => { drawings = sanitizeDrawings(ds); selBarSig = ''; requestOverlay(); },
+      setDrawingsForTest: ds => { drawings = sanitizeDrawings(ds); selBarSig = ''; forceOverlay(); },
+      sanitizeCandles: sanitizeCandles, sanitizeTick: sanitizeTick,
+      sanitizeDrawings: sanitizeDrawings, EXTENDABLE_TYPES: EXTENDABLE_TYPES,
+      liveAutoscale: liveAutoscale, clampedAutoscale: clampedAutoscale,
+      noAutoscale: noAutoscale, ensureLiveVisible: ensureLiveVisible,
+      refit: refit, scheduleHeal: scheduleHeal,
+      getHealInfo: () => lastHealInfo,
+      getManualScaleUntil: () => manualScaleUntil,
+      noteManualScaleDrag: noteManualScaleDrag,
+      clearManualScale: () => { manualScaleUntil = 0; },
+      overlayRev: () => overlayRev, forceOverlay: forceOverlay,
+      visibleCandleRange: visibleCandleRange,
       isDragging: () => !!drag, getDrag: () => drag, getSelectedId: () => selectedId,
       HIT_ANCHOR: HIT_ANCHOR, HIT_BODY: HIT_BODY, HIT_LINE: HIT_LINE, HIT_SELECTED: HIT_SELECTED,
       logicalX: logicalX, logicalAtX: logicalAtX, xTimeCoord: xTimeCoord,

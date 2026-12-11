@@ -20,7 +20,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 <a class="skiplink" href="#tvwrap" data-shell-i18n="skipChart">تخطَّ إلى الشارت</a>
@@ -28,7 +28,7 @@
   <div class="brand">
     <img src="icon-192.png" alt="" class="logo">
     <div>
-      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v20</span></h1>
+      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v21</span></h1>
       <p class="tag" data-i18n="appTag">أدوات جان الفلكية والزمنية — تعليمي فقط</p>
     </div>
   </div>
@@ -293,7 +293,7 @@
         <span class="presetsep" aria-hidden="true"></span>
         <button id="replayBtn" class="presetbtn" aria-pressed="false" title="إعادة تشغيل الشموع · Bar replay">⏪ <span data-i18n="replay">إعادة تشغيل</span></button>
         <button id="shareBtn" class="presetbtn" title="نسخ رابط مشاركة · Copy share link">🔗 <span data-i18n="share">مشاركة</span></button>
-        <button id="themeBtn" class="presetbtn" aria-pressed="false" title="الوضع الفاتح/الداكن · Light/dark theme">☀️ <span data-i18n="themeLight">فاتح</span></button>
+        <button id="themeBtn" class="presetbtn" aria-pressed="false" data-theme-state="dark" title="الوضع الحالي: داكن — اضغط للتبديل للفاتح · Current theme: Dark — tap to switch to Light" aria-label="الوضع الحالي: داكن — اضغط للتبديل للفاتح · Current theme: Dark — tap to switch to Light">🌙 <span>داكن</span></button>
         <span class="presetsep" aria-hidden="true"></span>
         <button id="liqBtn" class="presetbtn liqbtn" aria-pressed="false" title="السيولة — الأوامر المعلقة (دفتر أوامر حقيقي) · Liquidity — pending orders (real order book)" aria-label="السيولة · Liquidity"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4v16M4 8h7M4 12h11M4 16h5"/><path d="M20 4v16M20 8h-5M20 12h-9M20 16h-3"/></svg> <span data-i18n="liq">السيولة</span></button>
         <label id="liqCtl" class="liqctl" hidden><span data-i18n="liqIntensity">شدة الخريطة</span><input type="range" id="liqIntensity" min="10" max="100" step="5" value="85" aria-label="شدة خريطة السيولة · Liquidity heatmap intensity"></label>
@@ -548,18 +548,18 @@
   <p class="sigfoot" data-i18n="sigDisclaimer">⚠️ علامات الشراء/البيع على الشارت إشارات تعليمية ناتجة عن التقاء الأدوات (SMC + دايفرجنس RSI + المستويات الكوكبية) لدراسة الأساليب تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.</p>
 </footer>
 
-<script src="lightweight-charts.js?v=20"></script>
-<script src="astro.js?v=20"></script>
-<script src="drawtools.js?v=20"></script>
-<script src="chart.js?v=20"></script>
-<script src="liquidity.js?v=20"></script>
-<script src="app.js?v=20"></script>
+<script src="lightweight-charts.js?v=21"></script>
+<script src="astro.js?v=21"></script>
+<script src="drawtools.js?v=21"></script>
+<script src="chart.js?v=21"></script>
+<script src="liquidity.js?v=21"></script>
+<script src="app.js?v=21"></script>
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').then(reg => { try { reg.update(); } catch (e) {} }).catch(()=>{});
   // When a NEW service worker takes control (new version deployed), reload
   // once so the phone never keeps running the old design/code.
-  const APP_VERSION = '20'; // keep in sync with ?v= assets + sw.js VERSION
+  const APP_VERSION = '21'; // keep in sync with ?v= assets + sw.js VERSION
   let swReloaded = false;
   try { swReloaded = sessionStorage.getItem('gannSwReload') === APP_VERSION; } catch (e) {}
   navigator.serviceWorker.addEventListener('controllerchange', () => {
