@@ -1595,3 +1595,36 @@ html[data-theme="light"] .sanadchip{background:rgba(255,255,255,.88);
 @media(max-width:640px){
   #tvwrap .liq-readout{left:8px!important;inset-inline-start:8px!important}
 }
+
+/* ============================================================
+   v35 SIMPLIFY: gutter/corner cover plates REMOVED (chart.js no
+   longer creates them; these rules only neutralise any legacy
+   DOM). Native LWC axes only. Attribution at native 35x19, no
+   padding/plate, lifted clear of the time-axis row — the padded
+   39x23 plate + reparenting cropped/blackened it (v34 audit).
+   Pane close moves left of the price axis so it never crowds
+   the RSI 100/70 labels. Liquidity panel with panes on docks
+   lower + taller (scrolls with gold scrollbar + fade affordance
+   instead of truncating after the ask walls).
+   ============================================================ */
+#tvGutterCover,#tvAxisCorner,#tvGutterCorner{display:none!important}
+#tvwrap a#tv-attr-logo{left:12px!important;bottom:34px!important;
+  width:35px!important;height:19px!important;padding:0!important;
+  margin:0!important;background:transparent!important;
+  overflow:visible!important;z-index:30!important;line-height:0!important}
+#rsipane a#tv-attr-logo,#macdpane a#tv-attr-logo{
+  left:12px!important;bottom:10px!important;
+  width:35px!important;height:19px!important;padding:0!important;
+  margin:0!important;background:transparent!important;
+  overflow:visible!important;z-index:30!important;line-height:0!important}
+.paneclose{top:4px;right:72px;width:32px;height:32px}
+body[data-panes="1"] #tvwrap .liq-readout,
+body[data-panes="2"] #tvwrap .liq-readout{
+  bottom:40px!important;
+  max-height:min(calc(100% - 124px),max(150px,calc(100dvh - 576px - var(--infoH,0px) - var(--paneTotal,0px))))!important}
+@media(max-width:640px){
+  .paneclose{right:64px}
+  body[data-panes="1"] #tvwrap .liq-readout,
+  body[data-panes="2"] #tvwrap .liq-readout{
+    bottom:36px!important;max-height:calc(100% - 116px)!important}
+}

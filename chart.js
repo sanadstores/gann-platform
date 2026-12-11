@@ -67,44 +67,30 @@
     return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')';
   }
 
-  /* v24: left time-axis gutter. LWC 4.2 has no leftOffset, so the
-     leftmost tick label (centred on its tick) was clipped at the plot
-     edge, hard against the drawing rail. Reserve the left price
-     scale as a gutter (visible, minimumWidth 52) so the plot starts
-     inset and the tick label has room to render inside the canvas,
-     extending into the gutter strip of the time-axis row. LWC paints
-     mirrored price labels on that empty scale (verified in jsdom:
-     left labels duplicate the right axis), so a cover strip
-     (#tvGutterCover, plot height only — the time-axis row stays
-     exposed) blanks them; the screenshot composite blanks it too.
-     Wide charts only (>=720px plot container): on a phone the gutter
-     would squeeze the plot by ~64px. When the user puts the price
-     axis on the left, that axis itself is the gutter. Panes get the
-     same gutter so pane x-mapping stays aligned with the main plot. */
-  function leftGutter() {
-    if (cfg.scaleSide === 'left') return 0;
-    return (el && el.clientWidth && el.clientWidth < 720) ? 0 : 52;
-  }
+  /* v35 SIMPLIFY: the left tick gutter + its opaque cover/corner
+     plates are REMOVED. They caused more harm than the clipped
+     first tick they fixed: panel left-clip (v33/v34), black
+     wrong-theme rectangles at both bottom corners after a theme
+     toggle (v34 audit), clipped TV logo. Native LWC axes only:
+     no gutter (left scale visible only when the user puts the
+     price axis on the left), no cover plates anywhere. LWC
+     clamps time-axis tick labels inside the canvas
+     (needAlignCoordinate), so the first tick stays readable. */
+  function leftGutter() { return 0; }
   let lastGutterApplied = null;
-  /* v27: TV attribution was STILL clipped (top half only) in main +
-     RSI panes despite v26 bottom offsets — the logo lives inside
-     LWC's internal pane widget (overflow-clipped, own stacking
-     context under the gutter cover / overlay), so CSS offsets
-     inside that box cannot guarantee full visibility. Reparent
-     the untouched link+SVG to our own positioned container
-     (#tvwrap / pane box) and pin exact geometry inline with
-     !important: main bottom:36 (whole 23px plate above the 26px
-     time-axis row), panes bottom:10, left:10, 39x23 plate,
-     z-index 30 over overlay/gutter/liquidity. Idempotent; called
-     from syncGutterCover/refreshPanes so an LWC re-create (theme/
-     resize) is re-homed on the next frame. */
-  function themeIsLight() {
-    const m = /^#([0-9a-f]{6})$/i.exec(cfg.bg || '');
-    if (!m) return false;
-    return (0.2126 * parseInt(m[1].slice(0, 2), 16) +
-            0.7152 * parseInt(m[1].slice(2, 4), 16) +
-            0.0722 * parseInt(m[1].slice(4, 6), 16)) / 255 > 0.5;
-  }
+  /* v35: TV attribution — NEVER reparent the logo. LWC recreates
+     it on a theme-variant change via container.removeChild(logo);
+     v27 reparented the main logo to #tvwrap, so removeChild threw,
+     recreation aborted, and the stale-variant logo (undefined
+     --fill/--stroke after its <style> was removed) rendered as a
+     black/clipped block in Light and after toggles (v34 audit:
+     "T" cut, black rectangle bottom-left). Keep the logo in its
+     native parent at native 35x19 geometry with NO padding/plate
+     (the 39x23 padded plate also cropped it); only lift it clear
+     of the 26px time-axis row (main bottom:34, panes bottom:10)
+     and stack it over the overlay. Idempotent; called on overlay
+     paint / settings / pane resize so an LWC re-create (theme
+     toggle) is re-offset on the next frame. */
   function clearCrosshair() {
     for (const c of [chart, rsiChart, macdChart])
       if (c && c.clearCrosshairPosition) { try { c.clearCrosshairPosition(); } catch (e) {} }
@@ -113,125 +99,27 @@
   }
   function syncAttribution() {
     try {
-      const jobs = [['tvwrap', 36], ['rsipane', 10], ['macdpane', 10]];
+      const jobs = [['tvwrap', 34], ['rsipane', 10], ['macdpane', 10]];
       for (const [id, bottom] of jobs) {
         const box = document.getElementById(id);
         if (!box) continue;
         const logo = box.querySelector('a#tv-attr-logo');
         if (!logo) continue;
-        if (logo.parentElement !== box) box.appendChild(logo);
         const st = logo.style;
         const set = (k, v) => { if (st.getPropertyValue(k) !== v) st.setProperty(k, v, 'important'); };
-        set('position', 'absolute'); set('left', '10px');
+        set('position', 'absolute'); set('left', '12px');
         set('bottom', bottom + 'px'); set('top', 'auto'); set('right', 'auto');
-        set('width', '39px'); set('height', '23px');
-        set('padding', '2px'); set('margin', '0');
+        set('width', '35px'); set('height', '19px');
+        set('padding', '0'); set('margin', '0'); set('border', '0');
         set('display', 'block'); set('overflow', 'visible');
         set('line-height', '0'); set('z-index', '30');
-        set('background', themeIsLight() ? 'rgba(255,255,255,.88)' : 'rgba(19,23,34,.88)');
-        set('border-radius', '3px'); set('box-sizing', 'border-box');
+        set('background', 'transparent'); set('box-sizing', 'content-box');
         const svg = logo.querySelector('svg');
         if (svg) { svg.setAttribute('width', '35'); svg.setAttribute('height', '19');
           svg.style.display = 'block'; svg.style.overflow = 'visible';
           svg.style.width = '35px'; svg.style.height = '19px'; }
       }
     } catch (e) { /* attribution cosmetics must never break paint */ }
-  }
-  let gutterCoverEl = null, gutterCoverSig = '';
-  let axisCornerEl = null, axisCornerSig = '';
-  let gutterCornerEl = null;
-  /* v29/v30: LWC's price/time axis corner cell kept the LIGHT
-     theme's white after switching back to dark (corner widget not
-     repainted by layout applyOptions); v29's plate (z2, exact
-     26px x axis width) still left a white bar live — LWC's own
-     canvases sit at z2 and the overlay at z3, and the corner cell
-     is wider/taller than the nominal axis strip. v30 plate sits
-     at z6 (above overlay/countdown, below selbar/fs), overshoots
-     the corner by 2px on the outer/bottom edges and 4px of width,
-     and applySettings re-syncs it in the same task as the theme
-     switch instead of waiting for the next overlay paint. */
-  function syncAxisCorner() {
-    try {
-      const wrap = document.getElementById('tvwrap');
-      if (!wrap || !chart) return;
-      if (!axisCornerEl || !axisCornerEl.isConnected) {
-        axisCornerEl = document.createElement('div');
-        axisCornerEl.id = 'tvAxisCorner';
-        axisCornerEl.setAttribute('aria-hidden', 'true');
-        axisCornerEl.style.cssText = 'position:absolute;bottom:-2px;height:30px;' +
-          'z-index:6;pointer-events:none';
-        wrap.appendChild(axisCornerEl);
-        axisCornerSig = '';
-      }
-      const swd = scaleWidths();
-      /* v34: gutter corner syncs FIRST, outside the sig guard below —
-         it used to sit after the early return, so a theme toggle whose
-         sig was already current left it painted in the OLD theme
-         (wrong-theme rectangle bottom-left beside the TV logo). */
-      if (!gutterCornerEl || !gutterCornerEl.isConnected) {
-        gutterCornerEl = document.createElement('div');
-        gutterCornerEl.id = 'tvGutterCorner';
-        gutterCornerEl.setAttribute('aria-hidden', 'true');
-        gutterCornerEl.style.cssText = 'position:absolute;left:-2px;bottom:-2px;' +
-          'height:30px;z-index:6;pointer-events:none';
-        wrap.appendChild(gutterCornerEl);
-      }
-      const gw = cfg.scaleSide !== 'left' && leftGutter() > 0 ? swd.lw : 0;
-      gutterCornerEl.style.display = gw > 28 ? 'block' : 'none';
-      gutterCornerEl.style.width = Math.max(0, gw - 24) + 'px';
-      gutterCornerEl.style.background = cfg.bg;
-      const wdt = cfg.scaleSide === 'left' ? swd.lw : swd.rw;
-      const sig = cfg.scaleSide + '|' + wdt + '|' + cfg.bg;
-      if (sig === axisCornerSig) return;
-      axisCornerSig = sig;
-      axisCornerEl.style.display = wdt > 1 ? 'block' : 'none';
-      axisCornerEl.style.width = Math.max(0, wdt + 4) + 'px';
-      axisCornerEl.style.left = cfg.scaleSide === 'left' ? '-2px' : 'auto';
-      axisCornerEl.style.right = cfg.scaleSide === 'left' ? 'auto' : '-2px';
-      axisCornerEl.style.background = cfg.bg;
-    } catch (e) { /* corner plate is cosmetic; never break paint */ }
-  }
-  function syncGutterCover() {
-    syncAttribution();
-    syncAxisCorner();
-    try {
-      const wrap = document.getElementById('tvwrap');
-      if (!wrap) return;
-      if (!gutterCoverEl || !gutterCoverEl.isConnected) {
-        gutterCoverEl = document.createElement('div');
-        gutterCoverEl.id = 'tvGutterCover';
-        gutterCoverEl.setAttribute('aria-hidden', 'true');
-        /* v31: MUST be positioned — an unpositioned static block sat
-           in flow and painted as the persistent white block under
-           the TV logo in Dark (its bg only themed on sig change). */
-        /* v32: plot height ONLY (top:0, bottom:26px = above the
-           time-axis row). The v31 bottom 32px strip sat over the
-           first time tick label — black bar in Light. */
-        gutterCoverEl.style.cssText = 'position:absolute;left:-2px;top:-2px;' +
-          'bottom:26px;z-index:4;pointer-events:none';
-        wrap.appendChild(gutterCoverEl);
-        gutterCoverSig = '';
-      }
-      const show = cfg.scaleSide !== 'left' && leftGutter() > 0 && !!chart;
-      const lw = show ? scaleWidths().lw : 0;
-      const sig = show + '|' + lw + '|' + cfg.bg;
-      if (sig === gutterCoverSig) return;
-      gutterCoverSig = sig;
-      gutterCoverEl.style.display = show && lw > 1 ? 'block' : 'none';
-      gutterCoverEl.style.width = Math.max(0, lw - 1) + 'px';
-      gutterCoverEl.style.background = cfg.bg;
-    } catch (e) { /* cover is cosmetic; never break the paint */ }
-  }
-  function applyLeftGutter() {
-    const g = leftGutter();
-    if (g === lastGutterApplied) { syncGutterCover(); return; }
-    lastGutterApplied = g;
-    if (!chart) return;
-    const vis = cfg.scaleSide === 'left' || g > 0;
-    try { chart.priceScale('left').applyOptions({ visible: vis, minimumWidth: g }); } catch (e) {}
-    for (const pane of [rsiChart, macdChart])
-      if (pane) { try { pane.priceScale('left').applyOptions({ visible: vis, minimumWidth: g }); } catch (e) {} }
-    syncGutterCover();
   }
   function theme() {
     // v19 lane B: light bg must get dark axis text/borders/crosshair
@@ -963,7 +851,8 @@
     const paneCount = (rd === 'block' ? 1 : 0) + (md === 'block' ? 1 : 0);
     const paneTotal = (rd === 'block' ? paneHeight('rsi') : 0) + (md === 'block' ? paneHeight('macd') : 0);
     const paneSig = paneCount + '|' + paneTotal;
-    if (document.body && refreshPanes._sig !== paneSig) {
+    const paneSigChanged = refreshPanes._sig !== paneSig;
+    if (document.body && paneSigChanged) {
       refreshPanes._sig = paneSig;
       document.body.dataset.panes = String(paneCount);
       document.body.style.setProperty('--paneTotal', paneTotal + 'px');
@@ -978,6 +867,21 @@
     if (rsiBoxEl && rsiBoxEl.style.height !== paneHeight('rsi') + 'px') rsiBoxEl.style.height = paneHeight('rsi') + 'px';
     if (macdBoxEl && macdBoxEl.style.height !== paneHeight('macd') + 'px') macdBoxEl.style.height = paneHeight('macd') + 'px';
     ensurePaneChrome();
+    /* v35: pane on/off shrinks/grows #tvwrap via --paneTotal, but
+       the main canvas kept its old height until ResizeObserver
+       settled — the time-axis row was clipped away entirely on
+       first RSI enable in Light (v34 audit). Resize the main chart
+       to the new box NOW, preserving the visible range. */
+    if (paneSigChanged && chart && el && el.clientWidth && el.clientHeight) {
+      let vr = null;
+      try { vr = chart.timeScale().getVisibleLogicalRange(); } catch (e) {}
+      try { chart.resize(el.clientWidth, el.clientHeight); } catch (e) {}
+      if (vr && vr.to > vr.from) {
+        try { chart.timeScale().setVisibleLogicalRange({ from: vr.from, to: vr.to }); } catch (e) {}
+      }
+      resizePanes(); syncPane(rsiChart); syncPane(macdChart);
+      syncAttribution(); requestOverlay();
+    }
     if (ind.rsi && candles.length && !indShown('rsi')) {
       lastRsiArr = rsiArr(candles, indCfg.rsi.period); indValues.rsi = lastRsiArr;
     }
@@ -1319,7 +1223,7 @@
     drawDrawings(H);
     octx.restore();
     lastSig = overlaySig();
-    syncGutterCover();
+    syncAttribution();
     positionCountdown(H);
     updateSelBar(H);
   }
@@ -2386,12 +2290,9 @@
       lastValueVisible: true, autoscaleInfoProvider: liveAutoscale,
     };
   }
-  /* v32: LWC canvas repaint after a theme switch can lag seconds
-     (white RSI pane under dark main / black main on light page),
-     despite applyOptions+resize in the same task. Cover every
-     chart surface with the NEW bg until a canvas pixel check
-     confirms the repaint landed (poll 80ms, hard cap 3.5s) —
-     a brief themed blank beats a mismatched black/white block. */
+  /* v35: theme cover capped at ~600ms (was 3.5s — audit: toggle
+     blanked the chart for seconds). Brief themed blank while LWC
+     repaints; after 600ms the chart shows regardless. */
   let lastThemeBg = null, themeCoverEls = [], themeCoverTimer = 0;
   function hexRgb(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
@@ -2433,37 +2334,20 @@
       box.appendChild(cov); themeCoverEls.push(cov); boxes.push(box);
     }
     if (!boxes.length || !rgb) { hideThemeCover(); return; }
-    const deadline = Date.now() + 3500;
+    const deadline = Date.now() + 600; /* v35: cover max ~600ms, never seconds */
     const check = () => {
       if (Date.now() > deadline ||
           boxes.every(b => canvasMatchesBg(b, rgb))) hideThemeCover();
     };
     requestAnimationFrame(() => requestAnimationFrame(check));
-    themeCoverTimer = setInterval(check, 80);
-  }
-  /* v34: same-size chart.resize(w,h) is an LWC no-op, so the small
-     corner/axis canvases kept the old theme after a toggle (wrong-
-     theme rectangle bottom-left, beside the logo, 15s+). On a bg
-     change, resize 1px narrower then restore next frame — under the
-     theme cover, so no visible flicker — forcing every LWC canvas,
-     corner cells included, to repaint in the new theme. */
-  function forceThemeRepaint() {
-    try {
-      const w = el ? (el.clientWidth || 800) : 800;
-      const h = el ? (el.clientHeight || 540) : 540;
-      if (chart && chart.resize) chart.resize(Math.max(1, w - 1), h);
-      if (rsiChart) rsiChart.resize(Math.max(1, w - 1), paneHeight('rsi'));
-      if (macdChart) macdChart.resize(Math.max(1, w - 1), paneHeight('macd'));
-      requestAnimationFrame(() => {
-        try {
-          if (chart && chart.resize) chart.resize(w, h);
-          resizePanes(); syncGutterCover(); syncAttribution();
-        } catch (e) {}
-      });
-    } catch (e) {}
+    themeCoverTimer = setInterval(check, 40);
   }
   function applySettings() {
     sanitizeCfg();
+    /* v35: theme/settings must preserve the visible range/zoom
+       (audit: toggle reset the view). Capture + restore after. */
+    let savedRange = null;
+    try { savedRange = chart ? chart.timeScale().getVisibleLogicalRange() : null; } catch (e) {}
     const bgChanged = lastThemeBg !== null && lastThemeBg !== cfg.bg;
     lastThemeBg = cfg.bg;
     if (bgChanged && chart) showThemeCover(); /* v32: cover before repaint */
@@ -2498,20 +2382,20 @@
     const wrap = document.getElementById('tvwrap');
     if (wrap) wrap.style.background = cfg.bg;
     if (el) el.style.background = cfg.bg;
-    /* v30: theme switch must land everywhere in the same task —
-       corner plate/gutter re-synced now (not next overlay paint),
-       pane boxes themed, and panes resized to force LWC to repaint
-       their canvases (RSI pane stayed white for seconds after
-       Light->Dark because applyOptions alone did not repaint it
-       until the next data update). */
-    axisCornerSig = ''; gutterCoverSig = ''; /* force plate repaint */
-    syncGutterCover(); syncAttribution();
+    syncAttribution();
     for (const box of [rsiBoxEl, macdBoxEl])
       if (box) box.style.background = cfg.bg;
-    if (bgChanged) forceThemeRepaint();
-    else {
-      if (el && chart.resize) { try { chart.resize(el.clientWidth || 800, el.clientHeight || 540); } catch (e) {} }
-      resizePanes();
+    /* v35: NO resize toggle / same-size resize here — the 1px
+       forceThemeRepaint triggered ResizeObserver reframing and
+       zoom resets. applyOptions repaints; the <=600ms cover hides
+       the transient. Restore the captured range now + next frame. */
+    resizePanes();
+    if (savedRange && savedRange.to > savedRange.from) {
+      const restoreRange = () => { try { chart.timeScale().setVisibleLogicalRange(
+        { from: savedRange.from, to: savedRange.to }); } catch (e) {} };
+      restoreRange();
+      if (typeof requestAnimationFrame === 'function')
+        requestAnimationFrame(restoreRange);
     }
     holdCountdown(350); /* reattach under the new axis, never orphan */
     clearCrosshair();
@@ -2730,6 +2614,19 @@
     pushMainData();
     volSeries.setData(volData());
     pushFutureWhitespace();
+    if (!candles.length) {
+      /* v35 market switch: clear EVERY series immediately so no
+         old-market scale/markers/pane data survives the fetch. */
+      lastMarkers = [];
+      for (const s of [candleSeries, barSeries, lineSeries])
+        if (s && s.setMarkers) { try { s.setMarkers([]); } catch (e) {} }
+      for (const s of [rsiSeries, macdLine, macdSignal, macdHist])
+        if (s) { try { s.setData([]); } catch (e) {} }
+      for (const side of ['right', 'left']) {
+        try { chart.priceScale(side).applyOptions({ autoScale: true,
+          scaleMargins: { top: 0.08, bottom: 0.08 } }); } catch (e) {}
+      }
+    }
     if (o.fit !== false && candles.length) {
       const n = candles.length;
       const phone = el && el.clientWidth <= 480;
@@ -2748,13 +2645,13 @@
          A reset always lands on the live bar at a sane width. */
       chart.timeScale().setVisibleLogicalRange({ from: Math.max(-20, to - width), to: to });
     }
-    if (o.reset) {
-      // Re-assert AFTER data+range are in: applying autoScale before
-      // setData left the old market's axis in place in a real browser.
-      for (const side of ['right', 'left']) {
-        try { chart.priceScale(side).applyOptions({ autoScale: true,
-          scaleMargins: { top: 0.08, bottom: 0.08 } }); } catch (e) {}
-      }
+    if (o.reset && candles.length) {
+      /* v35: force a REAL price recalc in the same task — audit:
+         BTC loaded under the old ETH axis for several seconds.
+         autoScale applyOptions alone does not invalidate LWC's
+         cached range; forcePriceRecalc re-applies range + live
+         point, so the new market's axis lands immediately. */
+      forcePriceRecalc();
     }
     updateLegend(candles[candles.length - 1]);
     refreshIndicators(true);
@@ -4716,7 +4613,7 @@
         end <= prevRange.to + 2);
       const prevWidth = prevRange ? prevRange.to - prevRange.from : 0;
       lastSize = key;
-      applyLeftGutter(); /* v24: 40/52px tick gutter across the 640px bucket */
+      syncAttribution();
       clampBoostUntil = Date.now() + 6000; /* v23 axis re-frame window */
       chart.resize(w, h);
       /* v23: preserve price framing across resize. LWC keeps bar
@@ -5110,16 +5007,6 @@
       const cx = cv.getContext('2d');
       cx.fillStyle = cfg.bg; cx.fillRect(0, 0, W, H);
       cx.drawImage(main, 0, 0);
-      /* v24: blank the tick-gutter strip in the composite too (the
-         DOM cover strip is not part of takeScreenshot): mirrored
-         left-axis labels must not appear in the PNG. Time-axis row
-         (bottom ~26 CSS px) stays exposed, like the live cover. */
-      if (cfg.scaleSide !== 'left' && leftGutter() > 0 && el && el.clientWidth) {
-        const k = W / el.clientWidth;
-        cx.fillStyle = cfg.bg;
-        cx.fillRect(0, 0, Math.max(0, (scaleWidths().lw - 1) * k),
-                    Math.max(0, main.height - 26 * k));
-      }
       if (overlay && overlay.width) cx.drawImage(overlay, 0, 0, W, main.height);
       let y = main.height;
       panes.forEach((pn, i) => { cx.drawImage(pn, 0, y, W, paneH[i]); y += paneH[i]; });
