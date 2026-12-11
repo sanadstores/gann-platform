@@ -1503,3 +1503,22 @@ html[data-theme="light"] #tvLegend{background:rgba(255,255,255,.94)}
   border:2px solid transparent;background-clip:padding-box}
 .watchlist::-webkit-scrollbar-thumb:hover{
   background:rgba(201,162,75,.9);background-clip:padding-box}
+
+/* ============================================================
+   v31: v30 audit defects.
+   Indicators dialog: rows were centred/stretched (global label
+   flex column + centred checkbox) — explicit left-aligned rows,
+   full-width search. Pane close clear of RSI 100 plate.
+   ============================================================ */
+.tvdialog-body .dlgsearch{width:100%;box-sizing:border-box}
+.indrow{display:block;text-align:start}
+.indhead{flex-direction:row!important;justify-content:flex-start!important;
+  text-align:start;width:100%}
+.indhead input[type=checkbox]{margin:0}
+.indopts{justify-content:flex-start}
+.indopts label{flex-direction:row!important}
+.paneclose{top:16px;right:2px;width:36px;height:36px;z-index:7;
+  background:rgba(19,23,34,.55)}
+html[data-theme="light"] .paneclose{background:rgba(255,255,255,.65)}
+#tvGutterCover{position:absolute;left:-2px;bottom:-2px;height:32px;
+  z-index:6;pointer-events:none;background:var(--bg)}

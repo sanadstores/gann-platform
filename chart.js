@@ -98,6 +98,19 @@
      z-index 30 over overlay/gutter/liquidity. Idempotent; called
      from syncGutterCover/refreshPanes so an LWC re-create (theme/
      resize) is re-homed on the next frame. */
+  function themeIsLight() {
+    const m = /^#([0-9a-f]{6})$/i.exec(cfg.bg || '');
+    if (!m) return false;
+    return (0.2126 * parseInt(m[1].slice(0, 2), 16) +
+            0.7152 * parseInt(m[1].slice(2, 4), 16) +
+            0.0722 * parseInt(m[1].slice(4, 6), 16)) / 255 > 0.5;
+  }
+  function clearCrosshair() {
+    for (const c of [chart, rsiChart, macdChart])
+      if (c && c.clearCrosshairPosition) { try { c.clearCrosshairPosition(); } catch (e) {} }
+    hoverPt = null; hideAxisPlus();
+    if (candles.length) updateLegend(candles[candles.length - 1]);
+  }
   function syncAttribution() {
     try {
       const jobs = [['tvwrap', 36], ['rsipane', 10], ['macdpane', 10]];
@@ -115,7 +128,7 @@
         set('padding', '2px'); set('margin', '0');
         set('display', 'block'); set('overflow', 'visible');
         set('line-height', '0'); set('z-index', '30');
-        set('background', 'rgba(19,23,34,.88)');
+        set('background', themeIsLight() ? 'rgba(255,255,255,.88)' : 'rgba(19,23,34,.88)');
         set('border-radius', '3px'); set('box-sizing', 'border-box');
         const svg = logo.querySelector('svg');
         if (svg) { svg.setAttribute('width', '35'); svg.setAttribute('height', '19');
@@ -170,6 +183,11 @@
         gutterCoverEl = document.createElement('div');
         gutterCoverEl.id = 'tvGutterCover';
         gutterCoverEl.setAttribute('aria-hidden', 'true');
+        /* v31: MUST be positioned — an unpositioned static block sat
+           in flow and painted as the persistent white block under
+           the TV logo in Dark (its bg only themed on sig change). */
+        gutterCoverEl.style.cssText = 'position:absolute;left:-2px;bottom:-2px;' +
+          'height:32px;z-index:6;pointer-events:none';
         wrap.appendChild(gutterCoverEl);
         gutterCoverSig = '';
       }
@@ -891,6 +909,9 @@
     if (!c) return null;
     const th = theme();
     return TV.createChart(c, Object.assign({}, th, {
+      /* v31: smaller pane axis font — guide plates (70 covering 50,
+         crosshair covering 30) were oversized at 12px in 110px. */
+      layout: Object.assign({}, th.layout, { fontSize: 10 }),
       width: c.clientWidth || 800, height: height,
       rightPriceScale: { borderColor: th.rightPriceScale.borderColor, scaleMargins: PANE_SCALE_MARGINS, visible: cfg.scaleSide === 'right' },
       leftPriceScale: { borderColor: th.leftPriceScale.borderColor, scaleMargins: PANE_SCALE_MARGINS, visible: cfg.scaleSide === 'left' || leftGutter() > 0, minimumWidth: leftGutter() },
@@ -1048,6 +1069,7 @@
   function subscribePaneCrosshair(pane) {
     if (!pane || !pane.subscribeCrosshairMove) return;
     pane.subscribeCrosshairMove(param => {
+      if (!syncing && (!param || param.time == null)) { clearCrosshair(); return; }
       if (syncing || !param || param.time == null || !candles.length) return;
       const c = byTime.get(param.time);
       if (!c) return;
@@ -1967,17 +1989,25 @@
     return pad2(Math.floor(s / 60)) + ':' + pad2(s % 60);
   }
   let countdownSig = '';
+  let countdownHoldUntil = 0; /* v31: hide during axis transients */
+  function holdCountdown(ms) {
+    countdownHoldUntil = Date.now() + (ms || 1200);
+    countdownSig = '';
+    if (countdownEl) countdownEl.style.display = 'none';
+  }
   function positionCountdown(H) {
     if (!countdownEl) return;
     const hide = () => {
       if (countdownSig !== 'hidden') { countdownSig = 'hidden'; countdownEl.style.display = 'none'; }
     };
-    if (!cfg.countdown || !candles.length || !candleSeries) { hide(); return; }
+    if (!cfg.countdown || !candles.length || !candleSeries || replay.on ||
+        Date.now() < countdownHoldUntil) { hide(); return; }
     const last = candles[candles.length - 1];
     const remain = last.t + tfMs - Date.now();
     if (remain <= 0 || remain > tfMs * 1.02) { hide(); return; }
     const y = candleSeries.priceToCoordinate(last.c);
-    if (y == null) { hide(); return; }
+    const plotH = el ? el.clientHeight : 540;
+    if (y == null || !isFinite(y) || y < -40 || y > plotH - 26) { hide(); return; }
     const sw = H ? { lw: H.plotX, rw: Math.max(0, H.w - H.plotX - H.plotW) } : scaleWidths();
     const text = fmtCountdown(remain);
     /* v30: plate contained in the axis strip — width is the axis
@@ -2331,6 +2361,7 @@
       wickUpColor: cfg.upColor, wickDownColor: cfg.downColor,
       wickVisible: cfg.wickVisible,
       priceLineColor: '#758696', priceLineVisible: cfg.lastPriceLine,
+      crosshairMarkerRadius: 3,
       lastValueVisible: true, autoscaleInfoProvider: liveAutoscale,
     };
   }
@@ -2339,8 +2370,13 @@
     if (!chart) return;
     countdownSig = ''; selBarSig = '';
     const th = theme();
+    /* v31: FULL synchronous retheme — time scale + crosshair too,
+       then a forced resize below so every LWC canvas repaints in
+       this task (canvas stayed white seconds / RSI pane black in
+       Light / white time-axis strip between panes). */
     chart.applyOptions({ layout: th.layout, grid: th.grid, crosshair: th.crosshair,
-      rightPriceScale: th.rightPriceScale, leftPriceScale: th.leftPriceScale });
+      rightPriceScale: th.rightPriceScale, leftPriceScale: th.leftPriceScale,
+      timeScale: { borderColor: th.timeScale.borderColor } });
     chart.priceScale('right').applyOptions({ mode: cfg.scaleMode, visible: cfg.scaleSide === 'right' });
     chart.priceScale('left').applyOptions({ mode: cfg.scaleMode, visible: cfg.scaleSide === 'left' || leftGutter() > 0, minimumWidth: leftGutter() });
     lastGutterApplied = leftGutter();
@@ -2350,7 +2386,8 @@
     if (lineSeries) lineSeries.applyOptions({ priceScaleId: side, priceLineVisible: cfg.lastPriceLine });
     for (const name in indSeries) for (const s of indSeries[name]) { try { s.applyOptions({ priceScaleId: side }); } catch (e) {} }
     for (const pane of [rsiChart, macdChart]) if (pane) pane.applyOptions({
-      layout: th.layout, grid: th.grid,
+      layout: th.layout, grid: th.grid, crosshair: th.crosshair,
+      timeScale: { borderColor: th.timeScale.borderColor, visible: false },
       /* v25: re-assert pane label padding — a settings/theme pass must
          never restore the main-chart 0.08 bottom margin on panes. */
       rightPriceScale: { visible: side === 'right', scaleMargins: PANE_SCALE_MARGINS },
@@ -2367,10 +2404,14 @@
        their canvases (RSI pane stayed white for seconds after
        Light->Dark because applyOptions alone did not repaint it
        until the next data update). */
-    syncGutterCover();
+    axisCornerSig = ''; gutterCoverSig = ''; /* force plate repaint */
+    syncGutterCover(); syncAttribution();
     for (const box of [rsiBoxEl, macdBoxEl])
       if (box) box.style.background = cfg.bg;
+    if (el && chart.resize) { try { chart.resize(el.clientWidth || 800, el.clientHeight || 540); } catch (e) {} }
     resizePanes();
+    holdCountdown(350); /* reattach under the new axis, never orphan */
+    clearCrosshair();
     updateLegend(candles[candles.length - 1]);
     requestOverlay();
     /* Scale side/mode changes re-home series between scales; settle-
@@ -2615,6 +2656,7 @@
     updateLegend(candles[candles.length - 1]);
     refreshIndicators(true);
     requestOverlay();
+    if (o.reset || !candles.length) { holdCountdown(1200); clearCrosshair(); }
     /* v21 self-heal: reset (load/switch) forces; plain data refresh
        heals the price axis only if live is in/near the time range. */
     if (candles.length) scheduleHeal({ force: !!o.reset,
@@ -4461,6 +4503,10 @@
       maybeNeedOlder(r);
     });
     chart.subscribeCrosshairMove(param => {
+      if (!param || !param.point) {
+        for (const c of [rsiChart, macdChart])
+          if (c && c.clearCrosshairPosition) { try { c.clearCrosshairPosition(); } catch (e) {} }
+      }
       if (param && param.point) {
         const price = candleSeries.coordinateToPrice(param.point.y);
         hoverPt = { x: param.point.x, y: param.point.y, time: param.time ? param.time * 1000 : null, price: price };
@@ -4523,7 +4569,7 @@
       selectDrawing(hit.d.id);
       openDrawingSettings();
     });
-    el.addEventListener('pointerleave', () => hideAxisPlus());
+    el.addEventListener('pointerleave', () => clearCrosshair());
     /* v19: swallow LWC's mouse/touch compat events while a drawing
        gesture owns the pointer (see swallowCompat). Capture on the
        container runs before LWC's canvas handlers. mouseup/touchend
@@ -4622,6 +4668,7 @@
   window.GannChart = {
     init: init,
     setCandles: setCandles,
+    holdCountdown: holdCountdown,
     prependCandles: prependCandles,
     updateCandle: updateCandle,
     setMarkers: setMarkers,
@@ -4751,6 +4798,7 @@
         timeVisible: tf !== '1d' && tf !== '1w',
         secondsVisible: tf === '30s',
       });
+      holdCountdown(1200); /* TF switch: old-axis plate must not linger */
       positionCountdown();
     },
     setLang: lang => { if (chart) chart.applyOptions({ localization: { locale: lang === 'ar' ? 'ar-EG' : 'en-US' } }); },

@@ -161,10 +161,12 @@ const I18N = {
     sanadHide: 'إخفاء مؤشر سند', sanadShow: 'إظهار مؤشر سند',
     sanadSettings: 'إعدادات مؤشر سند', sanadRemove: 'حذف مؤشر سند',
     replayMark: '⏪ إعادة تشغيل — القراءة كما عند هذه الشمعة، مش حية',
-    watchPausedReplay: 'قائمة المراقبة متوقفة أثناء الإعادة — الأسعار الحية مخفية عمدًا',
+    watchPausedReplay: 'قائمة المراقبة متوقفة أثناء الإعادة — الأسعار المعروضة آخر قيم معروفة قبل الإعادة، ولا تُحدَّث حتى الخروج منها',
     keyResistance: 'مقاومة (فوق السعر)', keySupport: 'دعم (تحت السعر)', keyAtPrice: 'عند السعر',
     scanNoLimit: 'بلا حد', scanScope: 'النطاق: كل الأسواق (20)', scanDone: 'اكتمل الفحص',
     scanNoResults: 'لا نتائج مطابقة للفلتر الحالي',
+    scanIdle: 'اضغط «ابدأ الفحص» — الفحص لا يعمل تلقائيًا عند فتح اللوحة.',
+    gplDistAt: 'البعد عند التأكيد', gplDistNow: 'البعد الآن',
     scanSkipped: 'تم تخطي هذا السوق', scanTimeout: 'انتهت مهلة الاتصال',
     scanDeadline: 'انتهت مهلة الفحص الكلية', scanSkippedCount: 'تم تخطي',
     loadSlow: 'الاتصال بطيء — ما زلنا نحاول… يمكنك إعادة المحاولة',
@@ -344,10 +346,12 @@ const I18N = {
     sanadHide: 'Hide Sanad Pro', sanadShow: 'Show Sanad Pro',
     sanadSettings: 'Sanad Pro settings', sanadRemove: 'Remove Sanad Pro',
     replayMark: '⏪ REPLAY — reading as of this bar, not live',
-    watchPausedReplay: 'Watchlist paused during replay — live prices hidden on purpose',
+    watchPausedReplay: 'Watchlist paused during replay — prices shown are the last known before replay and do not update until you exit',
     keyResistance: 'resistance (above price)', keySupport: 'support (below price)', keyAtPrice: 'at price',
     scanNoLimit: 'no limit', scanScope: 'Scope: all markets (20)', scanDone: 'Scan complete',
     scanNoResults: 'No results match the current filter',
+    scanIdle: 'Press “Start scan” — nothing computes automatically when the panel opens.',
+    gplDistAt: 'distance at confirmation', gplDistNow: 'distance now',
     scanSkipped: 'Skipped this market', scanTimeout: 'connection timed out',
     scanDeadline: 'overall scan deadline reached', scanSkippedCount: 'skipped',
     loadSlow: 'Connection is slow — still trying… you can retry',
@@ -1259,6 +1263,10 @@ async function loadMarket(isAutoRetry) {
     }
   }, 6000);
   $('dataBadge').textContent = t('loading'); $('dataBadge').className = 'badge';
+  /* v31: never leave the old market's price/panels under the new
+     header while fetching (mixed ETH-under-BTC state). */
+  $('lastPrice').textContent = STATE.symbol + '  …';
+  if (typeof renderProPanels === 'function') renderProPanels();
   $('chartInfo').textContent = ''; syncChartInfoReserve($('chartInfo'));
   STATE.candles = []; STATE.rsi = []; STATE.pivots = []; STATE.smc = null; STATE.divergences = []; STATE.signals = []; STATE.gsqPivotIdx = null;
   GannChart.setCandles([]); drawChart();
@@ -3200,7 +3208,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=30');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=31');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -3450,7 +3458,7 @@ function renderScanner() {
     return `<tr class="clickrow" tabindex="0" data-scan-market="${r.id}" data-scan-tf="${SCAN.tf}" title="${t('scanClickHint')}">` +
       `<td>${marketLabelHtml(r.label, 'scan-name', 'scan-pair')}${r.cached ? ' <span class="muted">(' + t('scanCached') + ')</span>' : ''}</td>` +
       `<td>${fmtPrice(r.price, r.id)}</td><td>${r.rsi != null ? r.rsi.toFixed(1) : '—'}</td>` +
-      `<td>${divHtml}</td><td>${classCell}</td><td>${r.strength != null ? r.strength.toFixed(0) : '—'}</td></tr>`;
+      `<td>${divHtml}</td><td>${classCell}</td><td>${r.dir && r.strength != null ? r.strength.toFixed(0) : '—'}</td></tr>`;
   }).join('');
   const errCount = SCAN.rows.filter(r => r.error && !r.skipped).length;
   const skipCount = SCAN.rows.filter(r => r.skipped).length;
@@ -3471,6 +3479,10 @@ function renderScanner() {
       '<div class="scanbar"><div class="scanfill" style="width:' + pct + '%"></div></div>' +
       (SCAN.rateLimited ? '<p class="down scan429">⛔ ' + t('scan429') + '</p>' : '') + '</div>'
     : '';
+  if (!SCAN.total && !SCAN.rows.length && !SCAN.running) {
+    $('scanOut').innerHTML = '<p class="muted">' + t('scanIdle') + '</p>';
+    return;
+  }
   $('scanOut').innerHTML = progress +
     `<table class="scantable"><colgroup><col style="width:19%"><col style="width:12%"><col style="width:7%"><col style="width:25%"><col style="width:21%"><col style="width:16%"></colgroup><tr><th>${t('symbol')}</th><th>${t('priceCol')}</th><th>RSI</th><th>${t('result')}</th><th>${t('gplClass')}</th><th>${t('strengthCol')}</th></tr>${body ||
       '<tr><td colspan="6" class="muted">' + t('scanNoResults') + '</td></tr>'}</table>`;
@@ -3494,7 +3506,7 @@ $('scanBtn').onclick = async () => {
   const planet = $('scanPlanet').value;
   const tf = ($('scanTf') || {}).value || '1d';
   SCAN.tf = tf;
-  const divType = ($('scanDivType') || {}).value || 'macd';
+  const divType = ($('scanDivType') || {}).value || 'both'; /* v31: matches title MACD+RSI */
   /* Empty max-distance = no limit (∞), stated in the field itself. */
   const maxDistRaw = parseFloat(($('scanMaxDist') || {}).value);
   const maxDist = maxDistRaw > 0 ? maxDistRaw : Infinity;
@@ -3626,14 +3638,14 @@ $('scanBtn').onclick = async () => {
         distPct = cls.distPct;
         const within = cls.distPct <= maxDist;
         classHtml = (within ? '✓ ' : '') + cls.src + ' @ ' + fmtPrice(cls.p, id) +
-          ' (' + cls.distPct.toFixed(2) + '%)';
+          ' (' + t('gplDistAt') + ' ' + cls.distPct.toFixed(2) + '%)';
       } else {
         const sr = nearestAstroSR(last.c, last.t, { ppd, planets: [planet], aspects: [0, 60, 90, 120, 180], mirror: true });
         const near = [sr.above, sr.below].filter(Boolean)
           .sort((a, b) => Math.abs(a.p - last.c) - Math.abs(b.p - last.c))[0];
         if (near) {
           distPct = Math.abs(near.p - last.c) / last.c * 100;
-          classHtml = near.src + ' @ ' + fmtPrice(near.p, id) + ' (' + distPct.toFixed(2) + '%)';
+          classHtml = near.src + ' @ ' + fmtPrice(near.p, id) + ' (' + t('gplDistNow') + ' ' + distPct.toFixed(2) + '%)';
         }
       }
       /* Strength 0–100: divergence presence + recency + GPL proximity.
@@ -3643,7 +3655,7 @@ $('scanBtn').onclick = async () => {
         const age = cs.length - 1 - recent.confirmI;
         strength = 45 + Math.max(0, 25 * (1 - age / Math.max(1, lookback))) +
           (distPct != null ? Math.max(0, 30 * (1 - Math.min(distPct, 5) / 5)) : 0);
-      } else if (distPct != null) strength = Math.max(0, 20 * (1 - Math.min(distPct, 5) / 5));
+      } /* v31: no divergence = no strength (was 18-20 shown) */
       SCAN.rows.push({
         id, label, cached, price: last.c, rsi: rsi[rsi.length - 1],
         dir: recent ? recent.dir : 0, kind: recent ? recent.kind : '',
@@ -3989,18 +4001,23 @@ $('aiBtn').onclick = () => {
   $('aiOut').textContent = lines.join('\n');
 };
 /* ================= Daily brief ================= */
+function fmtLocalDate(ms) { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function buildBrief() {
   const now = new Date();
-  const lines = [t('briefHead') + ' — ' + fmtDate(now.getTime()), ''];
+  /* v31: LOCAL date (UTC fmtDate read yesterday at 01:xx Dubai)
+     and upcoming = from local start-of-today, never past events. */
+  const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const lines = [t('briefHead') + ' — ' + fmtLocalDate(now.getTime()), ''];
   const ph = moonPhase(now);
   lines.push('🌙 ' + t('moonPhases')[moonPhaseKey(ph.elong)] + ' — ' + (ph.illum * 100).toFixed(0) + '%');
   const rets = BODIES.filter(b => isRetrograde(b, now));
   lines.push('⟲ ' + t('activeRetro') + ': ' + (rets.length ? rets.map(planetName).join('، ') : t('none')));
-  const evs = astroEvents(new Date(now.getTime() - 86400000), new Date(now.getTime() + 3 * 86400000), 1.0);
-  const todayAspects = evs.filter(e => e.kind === 'aspect' && Math.abs(e.date - now) < 86400000);
+  const evs = astroEvents(dayStart, new Date(dayStart.getTime() + 4 * 86400000), 1.0)
+    .filter(e => e.date >= dayStart);
+  const todayAspects = evs.filter(e => e.kind === 'aspect' && e.date < new Date(dayStart.getTime() + 86400000));
   lines.push('', '∠ ' + t('todayAspects') + ': ' + (todayAspects.length ? todayAspects.map(eventLabel).join('؛ ') : t('none')));
   lines.push('🗓 ' + t('upcoming') + ':');
-  for (const e of evs.slice(0, 8)) lines.push('  - ' + fmtDate(e.date.getTime()) + ' — ' + eventLabel(e));
+  for (const e of evs.slice(0, 8)) lines.push('  - ' + fmtLocalDate(e.date.getTime()) + ' — ' + eventLabel(e));
   if (STATE.candles.length) {
     const last = STATE.candles[STATE.candles.length - 1];
     const trend = STATE.smc ? STATE.smc.trend : 0;
@@ -7105,6 +7122,7 @@ function applyPreset(name) {
   savePrefs();
   if (STATE.candles.length) drawChart();
   if (restoreFraming) restoreFraming();
+  if (window.GannChart && GannChart.holdCountdown) GannChart.holdCountdown(600);
   if (typeof tvToast === 'function')
     tvToast(turningOff ? t('presetOff') : '✓ ' + t('presetOn') + ' — ' + t(PRESETS[name].tip));
 }
@@ -7127,6 +7145,7 @@ function applyReplayIndex() {
     GannChart.setReplayCandles(REPLAY.all, REPLAY.index);
   else if (window.GannChart) GannChart.setCandles(STATE.candles, { fit: false });
   drawChart(); updateLastPrice(); replayInfo(); ensureLiveVisible();
+  if (typeof renderKeyLevels === 'function') renderKeyLevels(); /* v31: as-of-bar levels */
   if (AUTO.on) runAutoAnalysis(); // decision recomputed as of the replay bar
 }
 function stopReplayTimer() {
@@ -7165,7 +7184,7 @@ function exitReplay(silent) {
   if ($('replayBar')) $('replayBar').hidden = true;
   if ($('replayBtn')) { $('replayBtn').classList.remove('active'); $('replayBtn').setAttribute('aria-pressed', 'false'); }
   const all = REPLAY.all; REPLAY.all = null;
-  const savedView = REPLAY.savedView; REPLAY.savedView = null;
+  REPLAY.savedView = null; /* v31: exit lands on realtime, not a stale saved window */
   if (silent || !all) return; // loadMarket() follows and refetches real data
   STATE.candles = all; STATE.viewEnd = all.length;
   computeIndicators(); fillPivotSelect();
@@ -7174,22 +7193,7 @@ function exitReplay(silent) {
   if (AUTO.on) runAutoAnalysis(); // un-mark: live reading again
   if (typeof renderProPanels === 'function') renderProPanels();
   if ($('watchPanel') && !$('watchPanel').hidden) renderWatchlist(); // resume live
-  /* Restore the exact pre-replay live viewport LAST (auto-analysis
-     framing must not override it); refit only as fallback. The saved
-     view was the user's own live viewport, even if panned back. */
-  if (savedView && isFinite(savedView.from) && isFinite(savedView.to) &&
-      window.GannChart && GannChart.setVisibleRange) {
-    GannChart.setVisibleRange(savedView.from, savedView.to);
-    /* Live-visible sanity WITHOUT destroying the exact restore: a sane
-       panned-back view is the user's own and stays (lane C); only an
-       insane width or a range wholly outside the data (lane B's
-       stranded-live-bar flaw in its extreme form) refits to live. */
-    const vw = ($('tvwrap') && $('tvwrap').clientWidth) || window.innerWidth || 900;
-    const maxW = vw <= 480 ? 110 : 300;
-    const width = savedView.to - savedView.from;
-    if (width < 30 || width > maxW || savedView.to < all.length - 1 || savedView.from > all.length - 1)
-      refitViewport();
-  } else refitViewport(); // replay exit lands back on the live bar, sane zoom
+  refitViewport(); /* v31: realtime window, sane zoom, live bar visible */
   setLiveBadge(); tickClock();
   // Resume the live feed for the current market.
   if (STATE.kind === 'binance') startBinanceLive(STATE.sourceSym, STATE.tf, LIVE.seq);
@@ -7385,7 +7389,7 @@ document.addEventListener('fullscreenchange', () => setTimeout(settleChartLayout
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp30 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp31 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,

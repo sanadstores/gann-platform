@@ -672,7 +672,9 @@
   }
   function fmtQty(q) {
     if (!isFinite(q)) return '—';
-    return Number(q).toLocaleString('en-US', { maximumFractionDigits: q < 1 ? 4 : 2 });
+    /* v31: consistent 2dp (CVD read -503.4188 beside 2dp values) */
+    return Number(q).toLocaleString('en-US',
+      { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
   function getReadout() {
     var imb = imbalance(S.bids, S.asks, S.mid);
