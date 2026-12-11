@@ -1,1 +1,38 @@
-{"background_color": "#0d1017", "description": "منصة تحليل فلكي وزمني بأدوات وليام جان — مجانية وتعليمية", "dir": "rtl", "display": "standalone", "icons": [{"purpose": "any", "sizes": "192x192", "src": "icon-192.png", "type": "image/png"}, {"purpose": "any", "sizes": "512x512", "src": "icon-512.png", "type": "image/png"}, {"purpose": "maskable", "sizes": "512x512", "src": "icon-maskable-512.png", "type": "image/png"}], "lang": "ar", "name": "منصة جان المجانية — أدوات جان الفلكية", "scope": "./", "short_name": "جان المجانية", "start_url": "./index.html", "theme_color": "#0d1017", "categories": ["finance", "education"]}
+{
+  "name": "منصة جان المجانية — أدوات جان الفلكية",
+  "short_name": "جان المجانية",
+  "id": "./index.html",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "dir": "rtl",
+  "lang": "ar",
+  "theme_color": "#131722",
+  "background_color": "#131722",
+  "description": "منصة تحليل فلكي وزمني بأدوات وليام جان — مجانية وتعليمية / Free Gann astro-timing platform, educational only",
+  "categories": [
+    "finance",
+    "education"
+  ],
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "icon-maskable-512.png",
+      "type": "image/png"
+    }
+  ]
+}

@@ -2,8 +2,8 @@
    ONE version constant drives everything: asset ?v=, cache name, and
    (mirrored as APP_VERSION in index.html) the reload guard. Bump
    VERSION here + APP_VERSION/?v= in index.html together. */
-const VERSION = '13';
-const CACHE = 'gann-free-v18';
+const VERSION = '14';
+const CACHE = 'gann-free-v19';
 const ASSETS = ['./', './index.html',
   './style.css?v=' + VERSION, './astro.js?v=' + VERSION,
   './lightweight-charts.js?v=' + VERSION, './chart.js?v=' + VERSION,

@@ -111,6 +111,24 @@ const I18N = {
     slFanUnit: 'ميل خط التوازن 1×1 (سعر لكل شمعة)', slFanPlanet: 'الكوكب', slFanSystem: 'النظام',
     slFanScale: 'وحدة السعر (سعر كل درجة فلكية °)', slNatalDate: 'تاريخ «ميلاد» السوق (أول تداول/إدراج)',
     searchNone: 'لا سوق مطابق — جرّب اسمًا آخر', moreTools: 'المزيد من أدوات الشارت',
+    proTitle: 'التحليل الاحترافي', mtfTitle: 'ملخص تعدد الأطر الزمنية', keyTitle: 'المستويات الرئيسية',
+    proRefresh: 'تحديث', proLoading: 'جارٍ جلب شموع حقيقية لكل إطار…', proErr: 'تعذر جلب بيانات هذا الإطار — أعد المحاولة',
+    proEmpty: 'لا بيانات بعد — حمّل سوقًا أولًا', mtfTf: 'الإطار', mtfTrend: 'الاتجاه (EMA20/50)', mtfDecision: 'القرار الموحّد',
+    mtfNote: 'الاتجاه من EMA20/50 وRSI على شموع حقيقية لكل إطار؛ القرار هو نفس محرك القرار الموحّد على ذلك الإطار (انتظار على الأطر بلا توليفة رابحة ≥2:1).',
+    keyPivot: 'بيفوت كلاسيكي (يوم سابق)', keySwing: 'قمة/قاع تأرجح أخير', keyRange20: 'مدى آخر 20 شمعة',
+    keyDist: 'البعد', watchSigNote: 'السهم = اتجاه تغيّر اليوم فقط (ليس إشارة تداول)',
+    sanadName: 'مؤشر سند الاحترافي', sanadSens: 'الحساسية', sanadStrict: 'صارمة (أقل صفقات)', sanadBalanced: 'متوازنة', sanadSensitive: 'حساسة (أكثر صفقات)',
+    sanadWait: 'انتظار — لا إعداد مكتمل', sanadEntry: 'الدخول', sanadStop: 'وقف الإبطال', sanadTarget: 'الهدف',
+    sanadRisk: 'المخاطرة', sanadScore: 'درجة الالتقاء', sanadLevel: 'مستوى الالتقاء', sanadTrigger: 'محفّز الدخول',
+    sanadInvalid: 'الإبطال: إغلاق خلف الوقف يلغي الفكرة فورًا', sanadBt: 'اختبار تاريخي (خارج العينة)',
+    sanadBtNote: 'أرقام حقيقية من بيانات Binance التاريخية — لا يوجد «صفر انعكاس» حرفيًا؛ الانعكاس القريب من الصفر يُقاس بنسبة الصفقات ذات MAE ≤ 0.1R.',
+    sanadMae: 'متوسط أقصى انعكاس MAE', sanadNearZero: 'انعكاس ≤0.1R', sanadExp: 'التوقع بعد الرسوم',
+    sanadUntested: 'هذا الإطار غير مُختبَر تاريخيًا بعد — الإعداد للدراسة فقط بلا أرقام مستعارة',
+    sanadRelation: 'العلاقة بالقرار الموحّد: القرار الموحّد يحدد الاتجاه العام؛ مؤشر سند يبحث عن دخول دقيق عند مستوى التقاء داخل نفس الاتجاه. عند التعارض: الانتظار.',
+    sanadConfirm: 'يُؤكَّد بإغلاق الشمعة الحالية', sanadAgree: 'متفق مع القرار الموحّد', sanadConflict: 'متعارض مع القرار الموحّد — انتظار',
+    sanadNoTrade: 'فلتر عدم التداول', rearm: 'إعادة تفعيل', alertDup: 'هذا التنبيه موجود بالفعل',
+    badPrice: 'أدخل سعرًا صحيحًا أولًا', staleOut: 'غيّرت اللغة — أعد تشغيل هذا القسم لتحديثه',
+    sanadNoSetups: 'لا إعدادات مكتملة في فترة الاختبار التاريخي على هذا الإطار',
   },
   en: {
     appTitle: 'Free Gann Platform', appTag: 'Gann astro & time tools — educational only',
@@ -213,6 +231,24 @@ const I18N = {
     slFanUnit: '1×1 balance-line slope (price per bar)', slFanPlanet: 'Planet', slFanSystem: 'System',
     slFanScale: 'Price unit (price per astro degree °)', slNatalDate: 'Market "birth" date (first trading/listing)',
     searchNone: 'No matching market — try another name', moreTools: 'More chart tools',
+    proTitle: 'Professional Analysis', mtfTitle: 'Multi-Timeframe Summary', keyTitle: 'Key Levels',
+    proRefresh: 'Refresh', proLoading: 'Fetching real candles for every timeframe…', proErr: 'Could not fetch this timeframe — retry',
+    proEmpty: 'No data yet — load a market first', mtfTf: 'TF', mtfTrend: 'Trend (EMA20/50)', mtfDecision: 'Unified decision',
+    mtfNote: 'Trend from EMA20/50 + RSI on real candles per timeframe; decision is the same unified engine on that timeframe (Wait where no profitable ≥2:1 config exists).',
+    keyPivot: 'Classic pivot (prior day)', keySwing: 'Last swing high/low', keyRange20: 'Last 20-bar range',
+    keyDist: 'Distance', watchSigNote: 'Arrow = today\'s change direction only (not a trade signal)',
+    sanadName: 'Sanad Pro Indicator', sanadSens: 'Sensitivity', sanadStrict: 'Strict (fewer trades)', sanadBalanced: 'Balanced', sanadSensitive: 'Sensitive (more trades)',
+    sanadWait: 'Wait — no complete setup', sanadEntry: 'Entry', sanadStop: 'Invalidation stop', sanadTarget: 'Target',
+    sanadRisk: 'Risk', sanadScore: 'Confluence score', sanadLevel: 'Confluence level', sanadTrigger: 'Entry trigger',
+    sanadInvalid: 'Invalidation: a close beyond the stop cancels the idea immediately', sanadBt: 'Backtest (out-of-sample)',
+    sanadBtNote: 'Real figures from historical Binance data — literal zero drawdown does not exist; near-zero adverse excursion is measured as % of trades with MAE ≤ 0.1R.',
+    sanadMae: 'Avg max adverse excursion (MAE)', sanadNearZero: 'MAE ≤0.1R', sanadExp: 'Expectancy after fees',
+    sanadUntested: 'This timeframe is not backtested yet — setup shown for study only, no borrowed numbers',
+    sanadRelation: 'Relation to the unified decision: the unified decision sets the overall direction; Sanad Pro looks for a precise entry at a confluence level inside that same direction. On conflict: wait.',
+    sanadConfirm: 'Confirmed at the current candle close', sanadAgree: 'Agrees with unified decision', sanadConflict: 'Conflicts with unified decision — wait',
+    sanadNoTrade: 'No-trade filter', rearm: 'Re-arm', alertDup: 'This alert already exists',
+    badPrice: 'Enter a valid price first', staleOut: 'Language changed — re-run this section to refresh it',
+    sanadNoSetups: 'No complete setups in the backtest period on this timeframe',
   }
 };
 /* Guarded storage: one corrupted key must never kill the app (audit 35). */
@@ -240,7 +276,21 @@ function setLang(lang) {
   if (typeof renderSearchResults === 'function' && $('marketSearch') && $('marketSearch').value) renderSearchResults();
   if (window.GannChart) GannChart.setLang(lang);
   if (STATE.candles.length) { setLiveBadge(); tickClock(); drawChart(); fillPivotSelect(); }
-  if (typeof AUTO !== 'undefined' && AUTO.on) { $('autoBtn').textContent = t('autoOn'); runAutoAnalysis(); }
+  else if (STATE.loading) { $('dataBadge').textContent = t('loading'); }
+  else if (!STATE.candles.length && STATE.source === '' && $('dataBadge').className.includes('err')) {
+    $('dataBadge').textContent = t('noConn');
+  }
+  // Dynamic outputs must not stay in the old language (v14 audit):
+  if (typeof renderProPanels === 'function') renderProPanels();
+  try { _watchRows._lang = null; } catch (e) { /* TDZ at boot: watchlist not built yet */ }
+  const wp = $('watchPanel');
+  if (wp && !wp.hidden && typeof renderWatchlist === 'function') renderWatchlist();
+  if ($('briefOut') && $('briefOut').textContent) $('briefOut').textContent = buildBrief();
+  for (const id of ['calOut', 'scanOut', 'aiOut'])
+    if ($(id) && $(id).innerHTML) $(id).innerHTML = '<p class="muted">' + t('staleOut') + '</p>';
+  const immT = $('immTools');
+  if (immT) immT.innerHTML = '🧰<span class="btnlabel">' + (lang === 'ar' ? 'الأدوات' : 'Tools') + '</span>';
+  try { if (AUTO.on) { $('autoBtn').textContent = t('autoOn'); runAutoAnalysis(); } } catch (e) { /* TDZ at boot */ }
 }
 $('langBtn').onclick = () => setLang(LANG === 'ar' ? 'en' : 'ar');
 
@@ -252,7 +302,7 @@ const STATE = {
   rsi: [], macd: null, pivots: [], smc: null, divergences: [], signals: [],
   alerts: (() => { const a = safeJSON('gannAlerts', []); return Array.isArray(a)
     ? a.filter(x => x && typeof x === 'object' && typeof x.type === 'string')
-        .map(x => ({ type: x.type, planet: x.planet || null, fired: (x.fired && typeof x.fired === 'object') ? x.fired : {} }))
+        .map(x => ({ type: x.type, planet: x.planet || null, created: x.created || 0, fired: (x.fired && typeof x.fired === 'object') ? x.fired : {} }))
     : []; })(),
   marketId: 'btc', code: 'BTC/USDT', sourceSym: '', loading: false,
   anchors: {}, // planted tool anchors per marketId:tf — pan/zoom/tick never move them
@@ -260,6 +310,24 @@ const STATE = {
   gsqPivotIdx: null, weekly: [], barWeek: [],
 };
 const PLANET_LIST = [...BODIES, 'Node'];
+/* Sanad Pro + professional panels state (declared early: setLang and
+   restorePrefs run before the pro section at the end of the file). */
+const SANAD_BT = {
+  strict: { '15m': { trades: 0 }, '1h': { trades: 0 }, '4h': { trades: 1, win: 0, expR: -1.13, mae: 1.70, nearZero: 0 },
+            '1d': { trades: 0 }, '1w': { trades: 0 } },
+  balanced: { '15m': { trades: 2, win: 0, expR: -1.22, mae: 1.11, nearZero: 0 },
+              '1h': { trades: 3, win: 0, expR: -1.23, mae: 1.58, nearZero: 0 },
+              '4h': { trades: 6, win: 33.3, expR: -0.15, mae: 1.07, nearZero: 0 },
+              '1d': { trades: 0 }, '1w': { trades: 0 } },
+  sensitive: { '15m': { trades: 27, win: 48.1, expR: 0.04, mae: 0.95, nearZero: 0 },
+               '1h': { trades: 36, win: 30.6, expR: -0.39, mae: 1.07, nearZero: 8.3 },
+               '4h': { trades: 13, win: 53.8, expR: 0.44, mae: 0.70, nearZero: 15.4 },
+               '1d': { trades: 3, win: 66.7, expR: 0.90, mae: 0.67, nearZero: 0 },
+               '1w': { trades: 0 } },
+};
+const SANAD = { on: false, sens: 'balanced', setup: null, setupKey: '', pre: null, preKey: '' };
+const PRO = { marketId: '', at: 0, rows: {}, loading: false, token: 0 };
+const MTF_TFS = ['15m', '1h', '4h', '1d', '1w'];
 function fillPlanetSelects() {
   const defaults = { gplPlanet: 'Jupiter', fanPlanet: 'Saturn', scanPlanet: 'Mars', cycPlanet: 'Jupiter', alertPlanet: 'Mars' };
   for (const id of ['gplPlanet', 'fanPlanet', 'scanPlanet', 'cycPlanet', 'alertPlanet']) {
@@ -271,6 +339,12 @@ function fillPlanetSelects() {
     sel.value = (cur && list.includes(cur)) ? cur : defaults[id];
   }
   const gp = $('gplPlanets');
+  if (gp && gp.children.length) {
+    gp.querySelectorAll('.gplPlanetChk').forEach(c => {
+      const lab = c.closest('label');
+      if (lab) { lab.childNodes.forEach(n => { if (n.nodeType === 3) n.textContent = ' ' + planetName(c.value); }); }
+    });
+  }
   if (gp && !gp.children.length) {
     gp.innerHTML = PLANET_LIST.filter(b => b !== 'Moon').map(b =>
       '<label class="chk mini"><input type="checkbox" class="gplPlanetChk" value="' + b + '"> ' + planetName(b) + '</label>').join('');
@@ -368,6 +442,13 @@ function applyMergedCandles(fresh) {
   computeIndicators(); fillPivotSelect();
   GannChart.setCandles(STATE.candles, { fit: false });
   drawChart(); updateLastPrice(); tickClock();
+  // Live refresh of decision + pro panels, throttled (polling is 5s)
+  const nowMs = Date.now();
+  if (nowMs - (applyMergedCandles._lastPro || 0) > 15000) {
+    applyMergedCandles._lastPro = nowMs;
+    if (AUTO.on) runAutoAnalysis();
+    if (typeof renderProPanels === 'function') renderProPanels();
+  }
 }
 function stopWS() {
   if (LIVE.ws) {
@@ -418,6 +499,7 @@ function applyCandles(candles) {
   GannChart.setCandles(candles, { reset: true });
   drawChart(); updateLastPrice(); tickClock();
   if (AUTO.on) runAutoAnalysis(); // recompute on market/timeframe change
+  if (typeof refreshProPanels === 'function') refreshProPanels();
 }
 async function fetchBinance(symbol, tf, endTime) {
   if (tf === '30s') return fetchBinance30s(symbol, endTime);
@@ -458,12 +540,13 @@ async function fetchBinance30s(symbol, endTime, pagesOverride) {
 /* Scroll-back: load the next older page of REAL history and prepend it. */
 let loadingOlder = false, olderCooldownUntil = 0;
 async function loadOlder() {
-  if (loadingOlder || STATE.loading || STATE.kind !== 'binance' || !STATE.candles.length) return;
+  if (loadingOlder || STATE.loading || (STATE.kind !== 'binance' && STATE.kind !== 'hl') || !STATE.candles.length) return;
   if (STATE.candles.length >= 6000 || Date.now() < olderCooldownUntil) return;
   loadingOlder = true;
   const seq = LIVE.seq, sym0 = STATE.sourceSym, tf0 = STATE.tf; // exchange symbol (BTCUSDT), never the display label
   try {
-    const older = await fetchBinance(sym0, tf0, STATE.candles[0].t - 1);
+    const older = STATE.kind === 'hl' ? await fetchHLOlder(sym0, tf0, STATE.candles[0].t - 1)
+      : await fetchBinance(sym0, tf0, STATE.candles[0].t - 1);
     if (seq !== LIVE.seq || STATE.sourceSym !== sym0 || STATE.tf !== tf0 || STATE.loading || !older.length) { olderCooldownUntil = Date.now() + 30000; return; }
     const firstT = STATE.candles[0].t;
     const fresh = older.filter(c => c.t < firstT);
@@ -548,7 +631,7 @@ async function fetchKraken(sym, tf) {
   return out.slice(-1000);
 }
 async function fetchHL(sym, tf) {
-  const end = Date.now(), start = end - TF_MS[tf] * 520;
+  const end = Date.now(), start = end - TF_MS[tf] * 1000;
   const r = await fetchWithTimeout('https://api.hyperliquid.xyz/info', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ type: 'candleSnapshot', req: { coin: sym, interval: tf, startTime: start, endTime: end } }),
@@ -559,6 +642,19 @@ async function fetchHL(sym, tf) {
     .filter(x => isFinite(x.c) && x.c > 0);
   if (out.length < 30) throw new Error('hyperliquid empty');
   return out.slice(-1000);
+}
+/* Older Hyperliquid history page (scroll-back parity with Binance):
+   candleSnapshot accepts an explicit endTime, so page backwards. */
+async function fetchHLOlder(sym, tf, endMs) {
+  const start = endMs - TF_MS[tf] * 1000;
+  const r = await fetchWithTimeout('https://api.hyperliquid.xyz/info', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type: 'candleSnapshot', req: { coin: sym, interval: tf, startTime: start, endTime: endMs } }),
+  });
+  if (!r.ok) throw new Error('hyperliquid ' + r.status);
+  const j = await r.json();
+  return (Array.isArray(j) ? j : []).map(k => ({ t: k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v || 0 }))
+    .filter(x => isFinite(x.c) && x.c > 0);
 }
 function aggregateBars(cs, bucketMs) {
   const out = []; let cur = null;
@@ -620,7 +716,8 @@ function syncTfButtons() {
   }
 }
 let autoRetryCount = 0;
-async function loadMarket() {
+async function loadMarket(isAutoRetry) {
+  if (isAutoRetry !== true) autoRetryCount = 0; // a manual retry re-arms auto-retry
   const def = currentMarketDef();
   STATE.tf = $('tfSel').value; STATE.marketId = def.id; STATE.code = def.code;
   STATE.symbol = marketLabel(def.id, def.sources[0][0], def.sources[0][1]);
@@ -658,10 +755,11 @@ async function loadMarket() {
     $('dataBadge').textContent = t('noConn'); $('dataBadge').className = 'badge err';
     GannChart.setCandles([]); drawChart(); tickClock();
     showChartError();
+    if (typeof renderProPanels === 'function') renderProPanels();
     /* Designed last-resort state + automatic retry (max 3, 15s apart). */
     if (autoRetryCount < 3) {
       autoRetryCount++;
-      setTimeout(() => { if (seq === LIVE.seq && !STATE.candles.length) loadMarket(); }, 15000);
+      setTimeout(() => { if (seq === LIVE.seq && !STATE.candles.length) loadMarket(true); }, 15000);
     }
   }
 }
@@ -717,8 +815,15 @@ function applyKline(k) {
     // fold the real 1s kline into the current 30s bar
     const bucket = Math.floor(k.t / 30000) * 30000;
     const last = cs[cs.length - 1];
-    if (bucket === last.t) k = { t: bucket, o: last.o, h: Math.max(last.h, k.h), l: Math.min(last.l, k.l), c: k.c, v: last.v + (k.v || 0) };
-    else if (bucket > last.t) k = { t: bucket, o: k.o, h: k.h, l: k.l, c: k.c, v: k.v || 0 };
+    // 1s kline volume is CUMULATIVE within its second: add only the delta
+    // since the last frame of that same second, never the whole amount
+    // per frame (that inflated 30s volume many times over).
+    const secT = Math.floor(k.t / 1000) * 1000;
+    const prevSecVol = (applyKline._secT === secT) ? (applyKline._secVol || 0) : 0;
+    const volDelta = Math.max(0, (k.v || 0) - prevSecVol);
+    applyKline._secT = secT; applyKline._secVol = k.v || 0;
+    if (bucket === last.t) k = { t: bucket, o: last.o, h: Math.max(last.h, k.h), l: Math.min(last.l, k.l), c: k.c, v: last.v + volDelta };
+    else if (bucket > last.t) k = { t: bucket, o: k.o, h: k.h, l: k.l, c: k.c, v: volDelta };
     else return;
   }
   const last = cs[cs.length - 1];
@@ -800,8 +905,8 @@ function calcRSI(cs, period = 14) {
   for (let i = 1; i < cs.length; i++) {
     gl[i] = [gain, loss];
     const ch = cs[i].c - cs[i - 1].c, g = Math.max(ch, 0), l = Math.max(-ch, 0);
-    if (i <= period) { gain += g / period; loss += l / period; if (i === period) out[i] = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss); }
-    else { gain = (gain * (period - 1) + g) / period; loss = (loss * (period - 1) + l) / period; out[i] = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss); }
+    if (i <= period) { gain += g / period; loss += l / period; if (i === period) out[i] = loss === 0 ? (gain === 0 ? 50 : 100) : 100 - 100 / (1 + gain / loss); }
+    else { gain = (gain * (period - 1) + g) / period; loss = (loss * (period - 1) + l) / period; out[i] = loss === 0 ? (gain === 0 ? 50 : 100) : 100 - 100 / (1 + gain / loss); }
   }
   out._gl = gl; out._period = period;
   return out;
@@ -817,7 +922,7 @@ function incrementalLastBar(cs) {
     const ch = cs[i].c - cs[i - 1].c, g = Math.max(ch, 0), l = Math.max(-ch, 0);
     gain = (gain * (period - 1) + g) / period;
     loss = (loss * (period - 1) + l) / period;
-    rsi[i] = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss);
+    rsi[i] = loss === 0 ? (gain === 0 ? 50 : 100) : 100 - 100 / (1 + gain / loss);
   }
   const m = STATE.macd;
   if (m && m._ef && m._ef[i - 1] != null && m._es[i - 1] != null && m.signal[i - 1] != null) {
@@ -2061,6 +2166,41 @@ function paintOverlays(ctx, H) {
         ((paintOverlays._natalLines || []).slice(0, 8).join('\n') || t('none')));
     }
   } });
+  /* --- مؤشر سند الاحترافي: entry/stop/target lines + arrow, no text --- */
+  runTool(ar ? 'مؤشر سند' : 'Sanad Pro', () => {
+    let setup = null;
+    try { if (SANAD.on) setup = sanadCurrentSetup(); } catch (e) {}
+    if (!setup) return;
+    if (setup.level != null && isFinite(setup.level))
+      hline(setup.level, 'rgba(255,209,102,.45)', [2, 4], 1);
+    if (setup.entry != null && setup.stop != null && setup.target != null) {
+      const x0 = X(cs.length - 1), x1 = X(Math.min(endVis - 1, cs.length - 1 + 40));
+      const seg = (price, color, dash, width) => {
+        const y = Y(price);
+        if (!isFinite(y)) return;
+        if (y < 0 || y > plotH) { edgeTickY(price, color); return; }
+        ctx.strokeStyle = color; ctx.lineWidth = width;
+        if (dash) ctx.setLineDash(dash);
+        ctx.beginPath(); ctx.moveTo(Math.max(plotX, x0 - bw), y); ctx.lineTo(x1, y); ctx.stroke();
+        ctx.setLineDash([]);
+      };
+      seg(setup.entry, setup.tradeable ? '#ffd166' : 'rgba(255,209,102,.55)', null, 1.8);
+      seg(setup.stop, '#ef5350', [6, 4], 1.4);
+      seg(setup.target, '#26a69a', [6, 4], 1.4);
+      if (setup.tradeable) {
+        const ey = Y(setup.entry), dirY = setup.dir > 0 ? 1 : -1;
+        ctx.fillStyle = '#ffd166';
+        ctx.beginPath();
+        ctx.moveTo(x0, ey + dirY * 14); ctx.lineTo(x0 - 6, ey + dirY * 24); ctx.lineTo(x0 + 6, ey + dirY * 24);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+    info.push('⭐ ' + t('sanadName') + ': ' + (setup.tradeable
+      ? (setup.dir > 0 ? t('buySig') : t('sellSig')) + ' @ ' + fmtPrice(setup.entry) +
+        ' • SL ' + fmtPrice(setup.stop) + ' • TP ' + fmtPrice(setup.target) + ' (2R)'
+      : t('sanadWait')) + ' • ' + t('sanadScore') + ' ' + setup.score.toFixed(1) +
+      (setup.sources.length ? ' • ' + setup.sources.join(' + ') : ''));
+  });
   ctx.globalAlpha = 1; ctx.setLineDash([]);
   const infoText = info.join('\n');
   const infoEl = elC('chartInfo');
@@ -2070,8 +2210,9 @@ function paintOverlays(ctx, H) {
 function drawChart() {
   // Buy/Sell markers as native series markers (educational confluence signals)
   const sigMin = parseFloat(($('sigMin') || {}).value) || 3;
+  let markers = [];
   if ($('tSignals') && $('tSignals').checked && STATE.signals.length && STATE.candles.length) {
-    window.__lastMarkers = STATE.signals.filter(sg => Math.abs(sg.score) >= sigMin).map(sg => ({
+    markers = STATE.signals.filter(sg => Math.abs(sg.score) >= sigMin).map(sg => ({
       time: STATE.candles[sg.i].t,
       position: sg.dir > 0 ? 'belowBar' : 'aboveBar',
       color: sg.dir > 0 ? '#26a69a' : '#ef5350',
@@ -2079,22 +2220,40 @@ function drawChart() {
       size: 1,
       text: '',
     }));
-    GannChart.setMarkers(window.__lastMarkers);
-  } else if (window.GannChart) { window.__lastMarkers = []; GannChart.setMarkers([]); }
+  }
+  window.__lastMarkers = markers;
   /* Merged-decision arrow at the decision candle (auto mode only) */
   if (AUTO.on && AUTO.decision && decisionTradeable(AUTO.decision) && STATE.candles.length) {
     const d = AUTO.decision;
-    const cur = (window.__lastMarkers || []);
-    GannChart.setMarkers(cur.concat([{
-      time: STATE.candles[STATE.candles.length - 1].t,
-      position: d.dir > 0 ? 'belowBar' : 'aboveBar',
-      color: d.dir > 0 ? '#26a69a' : '#ef5350',
-      shape: d.dir > 0 ? 'arrowUp' : 'arrowDown',
-      size: 2,
-      text: '',
-    }]));
+    const lastT = STATE.candles[STATE.candles.length - 1].t;
+    if (!markers.some(m => m.time === lastT && m.shape === (d.dir > 0 ? 'arrowUp' : 'arrowDown')))
+      markers = markers.concat([{
+        time: lastT,
+        position: d.dir > 0 ? 'belowBar' : 'aboveBar',
+        color: d.dir > 0 ? '#26a69a' : '#ef5350',
+        shape: d.dir > 0 ? 'arrowUp' : 'arrowDown',
+        size: 2,
+        text: '',
+      }]);
   }
-  if (window.GannChart) GannChart.requestOverlay();
+  /* Sanad Pro arrow (gold) when a complete setup is tradeable now */
+  try {
+    if (SANAD.on && STATE.candles.length) {
+      const setup = sanadCurrentSetup();
+      if (setup && setup.tradeable) {
+        const lastT = STATE.candles[STATE.candles.length - 1].t;
+        markers = markers.concat([{
+          time: lastT,
+          position: setup.dir > 0 ? 'belowBar' : 'aboveBar',
+          color: '#ffd166',
+          shape: setup.dir > 0 ? 'arrowUp' : 'arrowDown',
+          size: 2,
+          text: '',
+        }]);
+      }
+    }
+  } catch (e) { /* TDZ before SANAD init at boot */ }
+  if (window.GannChart) { GannChart.setMarkers(markers); GannChart.requestOverlay(); }
 }
 
 /* ================= Astro events engine ================= */
@@ -2627,7 +2786,12 @@ function renderAlerts() {
 }
 window.delAlert = k => { STATE.alerts.splice(k, 1); saveAlerts(); renderAlerts(); };
 $('alertAdd').onclick = () => {
-  STATE.alerts.push({ type: $('alertType').value, planet: $('alertPlanet').value, fired: {} });
+  const type = $('alertType').value, planet = $('alertPlanet').value;
+  if (STATE.alerts.some(a => a.type === type && (type === 'moon' || type === 'div' || a.planet === planet))) {
+    if (typeof tvToast === 'function') tvToast(t('alertDup'));
+    return;
+  }
+  STATE.alerts.push({ type: type, planet: planet, fired: {}, created: Date.now() });
   saveAlerts(); renderAlerts();
   if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
 };
@@ -2653,7 +2817,12 @@ setInterval(() => {
     }
     if (a.type === 'div' && STATE.candles.length) {
       const dv = STATE.divergences[STATE.divergences.length - 1];
-      if (dv && dv.confirmI >= STATE.candles.length - 3) hit = (dv.dir > 0 ? t('bullDiv') : t('bearDiv')) + ' ' + dv.kind + ' — ' + STATE.symbol;
+      // Only divergences confirmed AFTER the alert was created may fire it
+      // (adding an alert must not instantly fire on yesterday's divergence).
+      const confirmCloseMs = dv ? STATE.candles[dv.confirmI].t + (TF_MS[STATE.tf] || 86400000) : 0;
+      if (dv && dv.confirmI >= STATE.candles.length - 3 &&
+          (!a.created || confirmCloseMs > a.created))
+        hit = (dv.dir > 0 ? t('bullDiv') : t('bearDiv')) + ' ' + dv.kind + ' — ' + STATE.symbol;
     }
     if (hit) { a.fired[dayKey] = true; saveAlerts(); fireAlert(hit); }
   }
@@ -2760,7 +2929,7 @@ function confluenceDecisionWindowed() {
     if (d) { d.feat = decisionFeatures(cs, d.dir); d.tf = STATE.tf; }
     return d;
   }
-  const saved = { candles: STATE.candles, rsi: STATE.rsi, macd: STATE.macd, pivots: STATE.pivots, smc: STATE.smc, divergences: STATE.divergences, signals: STATE.signals, weekly: STATE.weekly, barWeek: STATE.barWeek };
+  const saved = { candles: STATE.candles, rsi: STATE.rsi, macd: STATE.macd, pivots: STATE.pivots, smc: STATE.smc, divergences: STATE.divergences, signals: STATE.signals, signalPartials: STATE.signalPartials, weekly: STATE.weekly, barWeek: STATE.barWeek };
   STATE.candles = cs.slice(-400);
   computeIndicators();
   const d = confluenceDecision();
@@ -2934,6 +3103,267 @@ function autoSrLevels(mp) {
   return levels.filter(l => l.p > 0 && isFinite(l.p))
     .filter(l => { const k = l.p.toPrecision(8); if (seen.has(k)) return false; seen.add(k); return true; });
 }
+
+/* ================= مؤشر سند الاحترافي — Sanad Pro Indicator (v14) =================
+   Signature entry indicator, built the way a professional trader thinks
+   about near-zero-drawdown entries: NO trade unless ALL of these line up
+   at the same place and time —
+   (1) trend alignment (EMA20/50), (2) a confluence LEVEL where >=2
+   independent sources meet (swing pivot, SMC order block / FVG,
+   Fibonacci 50/61.8, Square-of-9 level, Gann Square 50% centre, GPL
+   planetary line), (3) price actually reacting at that level NOW
+   (rejection wick / engulfing / CHoCH after a liquidity sweep),
+   (4) momentum confirmation (RSI + MACD histogram turning with the
+   trade), (5) a TIGHT invalidation stop just beyond the level
+   (risk <= ~1xATR) with a clear path to a >=2:1 target.
+   Anything missing = Wait, with the missing pieces named (no-trade
+   filter). Literal zero drawdown does not exist and is never claimed:
+   the panel shows the real out-of-sample MAE statistics.
+   The core is pure (candles + index in, setup out, only information
+   knowable at that bar) so the offline backtest runs the EXACT code
+   the chart runs. */
+/*SANAD-CORE-START*/
+const SANAD_SENS = {
+  strict:    { minScore: 5.5, tolATR: 0.30, maxRiskATR: 0.9, minRiskPct: 0.60, maxDistATR: 1.0, entryDistATR: 0.35, minSrc: 3 },
+  balanced:  { minScore: 5, tolATR: 0.40, maxRiskATR: 1.1, minRiskPct: 0.45, maxDistATR: 1.3, entryDistATR: 0.50, minSrc: 2 },
+  sensitive: { minScore: 4, tolATR: 0.55, maxRiskATR: 1.4, minRiskPct: 0.35, maxDistATR: 1.8, entryDistATR: 0.70, minSrc: 2 },
+};
+function sanadPrecompute(cs) {
+  const pivots = findPivots(cs);
+  const smc = analyzeSMC(cs, pivots);
+  const closes = cs.map(c => c.c);
+  const ema = (vals, period) => {
+    const k = 2 / (period + 1), out = new Array(vals.length).fill(null);
+    let e = null;
+    for (let i = 0; i < vals.length; i++) {
+      e = e === null ? vals[i] : vals[i] * k + e * (1 - k);
+      if (i >= period - 1) out[i] = e;
+    }
+    return out;
+  };
+  const atrArr = new Array(cs.length).fill(null);
+  let trSum = 0;
+  for (let i = 1; i < cs.length; i++) {
+    const tr = Math.max(cs[i].h - cs[i].l, Math.abs(cs[i].h - cs[i - 1].c), Math.abs(cs[i].l - cs[i - 1].c));
+    trSum += tr;
+    if (i > 14) {
+      const j = i - 14;
+      trSum -= Math.max(cs[j].h - cs[j].l, Math.abs(cs[j].h - cs[j - 1].c), Math.abs(cs[j].l - cs[j - 1].c));
+    }
+    if (i >= 14) atrArr[i] = trSum / 14;
+  }
+  const macd = calcMACD(cs);
+  return { pivots, smc, ema20: ema(closes, 20), ema50: ema(closes, 50),
+           rsi: calcRSI(cs), atr: atrArr, macdHist: macd.hist };
+}
+/* Nearest GPL planetary line strictly below/above price at time ms
+   (Mars/Jupiter/Saturn, aspects 0/90/180, signal price-unit scale —
+   the same scale computeSignals uses, so backtest and chart agree). */
+function sanadGplLevels(price, ms) {
+  const ppd = Math.pow(10, Math.round(Math.log10(price / 360))) || 1;
+  let below = null, above = null;
+  for (const planet of ['Mars', 'Jupiter', 'Saturn']) {
+    const lon = geoLongitude(planet, new Date(ms));
+    for (const asp of [0, 90, 180]) {
+      for (const sign of (asp === 0 || asp === 180) ? [1] : [1, -1]) {
+        const base = lon + sign * asp;
+        const k = Math.round((price / ppd - base) / 360);
+        for (const cyc of [-1, 0, 1]) {
+          const p = (base + 360 * (k + cyc)) * ppd;
+          if (!(p > 0)) continue;
+          if (p < price && (!below || p > below.p)) below = { p, planet, asp };
+          if (p > price && (!above || p < above.p)) above = { p, planet, asp };
+        }
+      }
+    }
+  }
+  return { below, above, ppd };
+}
+function sanadAt(cs, i, pre, sensName) {
+  const P = SANAD_SENS[sensName] || SANAD_SENS.balanced;
+  const wait = [];
+  const out = { dir: 0, score: 0, i, sens: sensName || 'balanced', wait,
+                sources: [], trigger: null, sweep: false, level: null };
+  if (!cs || i < 60 || i >= cs.length) { wait.push('history'); return out; }
+  const c = cs[i], atrV = pre.atr[i];
+  if (!atrV || !(atrV > 0)) { wait.push('atr'); return out; }
+  const e20 = pre.ema20[i], e50 = pre.ema50[i];
+  if (e20 == null || e50 == null) { wait.push('trend'); return out; }
+  const dir = e20 > e50 ? 1 : e20 < e50 ? -1 : 0;
+  if (!dir) { wait.push('trend'); return out; }
+  out.dir = dir;
+  const tol = P.tolATR * atrV;
+  const pivots = pre.pivots.filter(p => (p.confirmI != null ? p.confirmI : p.i + 3) <= i && p.i >= i - 260);
+  const hiP = pivots.filter(p => p.type === 'H'), loP = pivots.filter(p => p.type === 'L');
+  const legHi = hiP.length ? hiP.reduce((a, b) => b.price > a.price ? b : a) : null;
+  const legLo = loP.length ? loP.reduce((a, b) => b.price < a.price ? b : a) : null;
+  /* --- candidate confluence levels on the trade side --- */
+  const levels = []; // {p, src, type}
+  const sameSide = (dir > 0 ? loP : hiP).slice(-6);
+  for (const p of sameSide) levels.push({ p: p.price, src: 'Swing', type: 'swing' });
+  const known = z => (z.knownI != null ? z.knownI : z.i) <= i && z.i >= i - 120;
+  for (const ob of pre.smc.obs.filter(z => z.dir === dir && known(z)).slice(-6))
+    levels.push({ p: dir > 0 ? ob.top : ob.bot, src: 'OB', type: 'ob', zoneBot: ob.bot, zoneTop: ob.top });
+  for (const f of pre.smc.fvgs.filter(z => z.dir === dir && known(z)).slice(-6))
+    levels.push({ p: dir > 0 ? f.top : f.bot, src: 'FVG', type: 'fvg', zoneBot: f.bot, zoneTop: f.top });
+  if (legHi && legLo && legHi.price > legLo.price) {
+    const range = legHi.price - legLo.price;
+    for (const fr of [0.5, 0.618]) {
+      const p = dir > 0 ? legHi.price - range * fr : legLo.price + range * fr;
+      levels.push({ p, src: 'Fib ' + (fr * 100).toFixed(1) + '%', type: 'fib' });
+    }
+    // Gann Square 50% centre from the leg origin (unit from the 260-bar
+    // window ENDING at i — knowable then, never from future bars)
+    const origin = legLo.i < legHi.i ? legLo : legHi;
+    const dirS = origin.type === 'L' ? 1 : -1;
+    if (dirS === dir) {
+      let mn = Infinity, mx = -Infinity;
+      for (let j = Math.max(0, i - 259); j <= i; j++) { mn = Math.min(mn, cs[j].l); mx = Math.max(mx, cs[j].h); }
+      const N = 144;
+      const unit = Math.pow(10, Math.round(Math.log10(Math.max(1e-12, (mx - mn) / N))));
+      levels.push({ p: origin.price + dirS * N * unit / 2, src: 'GannSq 50%', type: 'gannsq' });
+    }
+    // Square of 9 levels from the leg origin pivot
+    const sqUnit = Math.pow(10, Math.round(Math.log10(origin.price / 360))) || 1;
+    for (const lv of so9Levels(origin.price, sqUnit, [90, 180, 270, 360])) {
+      const p = dir > 0 ? lv.down : lv.up;
+      if (p != null && p > 0) levels.push({ p, src: 'Sq9 ' + lv.ang + '°', type: 'sq9' });
+    }
+  }
+  const gpl = sanadGplLevels(c.c, c.t);
+  const gplSide = dir > 0 ? gpl.below : gpl.above;
+  if (gplSide) levels.push({ p: gplSide.p, src: 'GPL ' + gplSide.planet + ' ' + gplSide.asp + '°', type: 'gpl' });
+  /* --- cluster: most independent source TYPES within tolerance --- */
+  const near = levels.filter(l => dir > 0
+    ? (l.p <= c.c + tol && l.p >= c.c - P.maxDistATR * atrV)
+    : (l.p >= c.c - tol && l.p <= c.c + P.maxDistATR * atrV));
+  let best = null;
+  for (const anchor of near) {
+    const members = near.filter(l => Math.abs(l.p - anchor.p) <= tol);
+    const types = [...new Set(members.map(m => m.type))];
+    const levelP = members.reduce((s, m) => s + m.p, 0) / members.length;
+    const cand = { members, types, levelP, dist: Math.abs(c.c - levelP) };
+    if (!best || types.length > best.types.length ||
+        (types.length === best.types.length && cand.dist < best.dist)) best = cand;
+  }
+  if (!best || best.types.length < P.minSrc) {
+    wait.push('confluence');
+    if (best) { out.level = best.levelP; out.sources = best.members.map(m => m.src); }
+    return out;
+  }
+  out.level = best.levelP;
+  out.sources = [...new Set(best.members.map(m => m.src))];
+  let score = Math.min(4, best.types.length);
+  /* --- price must be reacting at the level now (touch in last 3 bars,
+         close back on the trade side of the level) --- */
+  // The trigger candle itself must trade at the level (a reaction two
+  // bars ago with price already gone is not a near-zero entry).
+  const touched = dir > 0 ? c.l <= best.levelP + tol * 0.5 : c.h >= best.levelP - tol * 0.5;
+  const backAbove = dir > 0 ? c.c > best.levelP : c.c < best.levelP;
+  if (!touched || !backAbove) { wait.push('touch'); out.score = score; return out; }
+  /* --- liquidity sweep: wick through the prior swing, close back --- */
+  let sweepExtreme = null;
+  const priorSwing = (dir > 0 ? loP : hiP).filter(p => p.i < i - 1).slice(-1)[0];
+  if (priorSwing) {
+    for (let j = Math.max(0, i - 4); j <= i; j++) {
+      if (dir > 0 ? (cs[j].l < priorSwing.price && cs[j].c > priorSwing.price)
+                  : (cs[j].h > priorSwing.price && cs[j].c < priorSwing.price)) {
+        out.sweep = true;
+        sweepExtreme = dir > 0
+          ? Math.min(sweepExtreme == null ? Infinity : sweepExtreme, cs[j].l)
+          : Math.max(sweepExtreme == null ? -Infinity : sweepExtreme, cs[j].h);
+      }
+    }
+  }
+  // Sweep is recorded for the panel/stop placement but earns no score:
+  // in-sample, sweep entries gapped through invalidation most often.
+  /* --- entry trigger on bar i: rejection / engulfing / CHoCH --- */
+  const range = Math.max(1e-12, c.h - c.l);
+  const body = Math.abs(c.c - c.o);
+  const wick = dir > 0 ? Math.min(c.o, c.c) - c.l : c.h - Math.max(c.o, c.c);
+  const closePos = dir > 0 ? (c.c - c.l) / range : (c.h - c.c) / range;
+  const bullBar = dir > 0 ? c.c > c.o : c.c < c.o;
+  const prev = cs[i - 1];
+  const engulf = bullBar && prev && (dir > 0
+    ? (prev.c < prev.o && c.c >= prev.o && c.o <= prev.c)
+    : (prev.c > prev.o && c.c <= prev.o && c.o >= prev.c));
+  const minorSwing = (dir > 0 ? hiP : loP).filter(p => p.i < i).slice(-1)[0];
+  const choch = !!(minorSwing && bullBar &&
+    (dir > 0 ? c.c > minorSwing.price : c.c < minorSwing.price) &&
+    [i - 3, i - 2, i - 1].some(j => j >= 0 &&
+      (dir > 0 ? cs[j].c <= minorSwing.price : cs[j].c >= minorSwing.price)));
+  if (choch && out.sweep) { out.trigger = 'CHoCH'; score += 1.5; }
+  else if (engulf) { out.trigger = 'Engulfing'; score += 1; }
+  else if (bullBar && wick >= 0.55 * range && closePos >= 0.75 && body >= 0.15 * range) {
+    out.trigger = 'Rejection'; score += 1;
+  }
+  if (!out.trigger) { wait.push('trigger'); out.score = score; return out; }
+  /* --- momentum confirmation --- */
+  const rsiV = pre.rsi[i], rsiPrev = pre.rsi[i - 1];
+  const hist = pre.macdHist[i], histPrev = pre.macdHist[i - 1];
+  const rsiOk = rsiV != null && rsiPrev != null &&
+    (dir > 0 ? (rsiV > rsiPrev && rsiV < 72) : (rsiV < rsiPrev && rsiV > 28));
+  const macdOk = hist != null && histPrev != null && (dir > 0 ? hist > histPrev : hist < histPrev);
+  const momentum = rsiOk && macdOk;
+  if (momentum) score += 1; else wait.push('momentum');
+  if (Math.abs(e20 - e50) >= 0.5 * atrV) score += 0.5; // strong trend separation
+  out.score = score;
+  out.rsi = rsiV;
+  /* --- tight invalidation stop just beyond level/sweep/trigger --- */
+  const zoneEdge = best.members.reduce((acc, m) => {
+    const e = dir > 0 ? (m.zoneBot != null ? m.zoneBot : m.p) : (m.zoneTop != null ? m.zoneTop : m.p);
+    return dir > 0 ? Math.min(acc, e) : Math.max(acc, e);
+  }, dir > 0 ? Infinity : -Infinity);
+  const extreme = dir > 0
+    ? Math.min(best.levelP, zoneEdge, sweepExtreme == null ? Infinity : sweepExtreme, c.l)
+    : Math.max(best.levelP, zoneEdge, sweepExtreme == null ? -Infinity : sweepExtreme, c.h);
+  const entry = c.c;
+  const stop = extreme - dir * 0.1 * atrV;
+  const risk = Math.abs(entry - stop);
+  out.entry = entry; out.stop = stop; out.risk = risk;
+  out.riskPct = risk / entry * 100;
+  out.distATR = Math.abs(entry - best.levelP) / atrV;
+  out.riskATR = risk / atrV;
+  out.srcTypes = best.types.length;
+  out.target = entry + dir * 2 * risk;
+  out.rr = 2;
+  if (out.distATR > P.entryDistATR) wait.push('dist');
+  if (!(risk > 0) || risk > P.maxRiskATR * atrV) wait.push('riskWide');
+  if (out.riskPct < P.minRiskPct) wait.push('riskTight');
+  /* --- clear path to 2R: no major opposing level in the way --- */
+  const opposing = [];
+  for (const p of (dir > 0 ? hiP : loP).slice(-6)) opposing.push(p.price);
+  for (const ob of pre.smc.obs.filter(z => z.dir === -dir && known(z)).slice(-6))
+    opposing.push(dir > 0 ? ob.bot : ob.top);
+  const gplOpp = dir > 0 ? gpl.above : gpl.below;
+  if (gplOpp) opposing.push(gplOpp.p);
+  const blocked = opposing.some(p => dir > 0
+    ? (p > entry + 0.3 * atrV && p < out.target - tol * 0.5)
+    : (p < entry - 0.3 * atrV && p > out.target + tol * 0.5));
+  if (blocked) wait.push('blocked');
+  out.tradeable = wait.length === 0 && score >= P.minScore;
+  if (score < P.minScore) wait.push('score');
+  return out;
+}
+/* Trade simulation from a setup at bar i: entry at that close, stop /
+   2R target / 40-bar time stop, both-hit bar = stop first
+   (conservative), MAE in R until exit, fees 0.1% per side. */
+function sanadSimulate(cs, setup) {
+  const dir = setup.dir, entry = setup.entry, risk = setup.risk;
+  const stop = setup.stop, target = setup.target;
+  let mae = 0, exitI = Math.min(cs.length - 1, setup.i + 40), R = null, exitKind = 'time';
+  for (let j = setup.i + 1; j <= exitI; j++) {
+    const adverse = dir > 0 ? (entry - cs[j].l) / risk : (cs[j].h - entry) / risk;
+    if (adverse > mae) mae = adverse;
+    if (dir > 0 ? cs[j].l <= stop : cs[j].h >= stop) { R = -1; exitI = j; exitKind = 'stop'; break; }
+    if (dir > 0 ? cs[j].h >= target : cs[j].l <= target) { R = setup.rr; exitI = j; exitKind = 'target'; break; }
+  }
+  if (R === null) R = dir * (cs[exitI].c - entry) / risk;
+  const feeR = 0.002 * entry / risk; // 0.1% per side, round trip
+  return { R: R - feeR, grossR: R, mae: Math.max(0, mae), exitI, exitKind, feeR };
+}
+/*SANAD-CORE-END*/
+
 function runAutoAnalysis(opts) {
   opts = opts || {};
   if (!AUTO.on) return;
@@ -2959,7 +3389,11 @@ function computeAutoAnalysis() {
   const cs = STATE.candles, panel = $('autoPanel');
   if (!AUTO.on || !cs.length || !panel) return;
   const mp = majorPivot(cs);
-  if (!mp) { panel.innerHTML = ''; panel.hidden = true; return; }
+  if (!mp) {
+    panel.innerHTML = '<h4>⚡ ' + t('autoTitle') + '</h4><p class="muted">' + t('proEmpty') + '</p>';
+    panel.hidden = false; panel.removeAttribute('aria-busy');
+    return;
+  }
   const { pivot, dir, hi, lo } = mp;
   const N = AUTO_N[STATE.tf] || 144;
   AUTO_PARAMS = decisionConfigFor(STATE.tf);
@@ -2979,8 +3413,8 @@ function computeAutoAnalysis() {
   }
   AUTO.decision = confluenceDecisionWindowed();
   drawChart();
-  if (AUTO.frameKey !== applyKey + ':' + pivot.i) {
-    AUTO.frameKey = applyKey + ':' + pivot.i;
+  if (AUTO.frameKey !== applyKey + ':' + cs[pivot.i].t) {
+    AUTO.frameKey = applyKey + ':' + cs[pivot.i].t;
     const lastI = cs.length - 1;
     const from = Math.max(0, pivot.i - 12);
     const to = Math.max(lastI + 10, Math.min(pivot.i + N + 12, lastI + 40));
@@ -3090,7 +3524,7 @@ function scheduleBacktest() {
   let i = 200;
   const step = () => {
     if (AUTO.btRunningKey !== key) return; // superseded by market/tf change
-    const saved = { candles: STATE.candles, rsi: STATE.rsi, macd: STATE.macd, pivots: STATE.pivots, smc: STATE.smc, divergences: STATE.divergences, signals: STATE.signals, weekly: STATE.weekly, barWeek: STATE.barWeek };
+    const saved = { candles: STATE.candles, rsi: STATE.rsi, macd: STATE.macd, pivots: STATE.pivots, smc: STATE.smc, divergences: STATE.divergences, signals: STATE.signals, signalPartials: STATE.signalPartials, weekly: STATE.weekly, barWeek: STATE.barWeek };
     const endI = Math.min(cs.length - 1, i + 25);
     for (; i < endI; i++) {
       STATE.candles = cs.slice(Math.max(0, i - 399), i + 1);
@@ -3175,7 +3609,7 @@ const SETTING_SELECTS = ['gplPlanet', 'gplScale', 'gplSystem', 'gplCycles', 'gpl
   'gsqMode', 'gsqN', 'gsqUnit', 'gsqGrid', 'gsqRepeat', 'so9Unit', 'so9Angles',
   'fanPlanet', 'fanSystem', 'fanScale', 'fanUnitSel', 'fanModeSel',
   'scanPlanet', 'scanTf', 'scanDivType', 'fibDir', 'cycPlanet', 'alertPlanet', 'alertType',
-  'evDensity', 'ellCount', 'fibToolDir', 'rsiDivKind', 'sigMin'];
+  'evDensity', 'ellCount', 'fibToolDir', 'rsiDivKind', 'sigMin', 'sanadSens'];
 const SETTING_INPUTS = ['gsqCustomN', 'fanUnitVal', 'gplScaleCustom', 'so9UnitCustom',
   'natalDate', 'orbInput', 'scanMaxDist', 'scanLookback'];
 const SETTING_CHECKS = ['gplMirror', 'gsqCircle', 'gsqCross', 'ptsHits', 'ptsMoves',
@@ -3187,6 +3621,8 @@ function captureToolSettings() {
   for (const id of SETTING_SELECTS) if ($(id)) out.selects[id] = $(id).value;
   for (const id of SETTING_INPUTS) if ($(id)) out.inputs[id] = $(id).value;
   for (const id of SETTING_CHECKS) if ($(id)) out.checks[id] = !!$(id).checked;
+  out.sanad = { on: !!($('tSanad') && $('tSanad').checked),
+                sens: ($('sanadSens') || {}).value || 'balanced' };
   out.gplAspects = [...document.querySelectorAll('.gplAspect:checked')].map(c => c.value);
   out.gplExtra = [...document.querySelectorAll('.gplPlanetChk:checked')].map(c => c.value);
   return out;
@@ -3203,6 +3639,10 @@ function applyToolSettings(s) {
   if (Array.isArray(s.gplAspects)) document.querySelectorAll('.gplAspect').forEach(c => c.checked = s.gplAspects.includes(c.value));
   if (Array.isArray(s.gplExtra)) document.querySelectorAll('.gplPlanetChk').forEach(c => c.checked = s.gplExtra.includes(c.value));
   if (s.selects && s.selects.fanPlanet && $('fanPlanet')) $('fanPlanet').dataset.userSet = '1';
+  if (s.sanad && typeof setSanadOn === 'function') {
+    if ($('sanadSens') && SANAD_SENS[s.sanad.sens]) $('sanadSens').value = s.sanad.sens;
+    setSanadOn(!!s.sanad.on, true);
+  }
   syncCustomInputs();
 }
 function syncCustomInputs() {
@@ -3216,6 +3656,7 @@ function syncCustomInputs() {
    the v12 report): fractional/custom price units, fan mode, scanner
    settings, fib direction, visible market-search results. */
 function ensureOptionalControls() {
+  if (typeof ensureSanadToggle === 'function') ensureSanadToggle();
   const addOptions = (id, opts) => {
     const sel = $(id); if (!sel) return;
     for (const [v, label] of opts)
@@ -3292,6 +3733,18 @@ function ensureOptionalControls() {
     const lab = cb.closest('label');
     const sub = lab && lab.nextElementSibling;
     if (!sub || !sub.classList.contains('sub')) return;
+    /* The shell i18n pass rewrites textContent of [data-shell-i18n]
+       elements on language change — if the note sub itself carries the
+       attribute, injected setting inputs inside it get wiped. Move the
+       attribute onto a span holding the note text first. */
+    if (sub.hasAttribute('data-shell-i18n')) {
+      const note = document.createElement('span');
+      note.setAttribute('data-shell-i18n', sub.getAttribute('data-shell-i18n'));
+      note.textContent = sub.textContent;
+      sub.removeAttribute('data-shell-i18n');
+      sub.textContent = '';
+      sub.appendChild(note);
+    }
     const box = document.createElement('div');
     box.innerHTML = html;
     sub.appendChild(box);
@@ -3378,9 +3831,10 @@ function restorePrefs() {
   if (p.chartType && [...$('chartTypeSel').options].some(o => o.value === p.chartType)) {
     $('chartTypeSel').value = p.chartType; GannChart.setChartType(p.chartType);
   }
-  if (p.log) { logOn = true; $('logBtn').classList.add('active'); GannChart.setLogScale(true); }
+  if (p.log) { logOn = true; $('logBtn').classList.add('active'); $('logBtn').setAttribute('aria-pressed', 'true'); GannChart.setLogScale(true); }
   /* CLEAN OPEN: tools + indicators OFF on entry, whatever was persisted. */
   for (const id of TOOL_IDS) if ($(id)) $(id).checked = false;
+  if (typeof setSanadOn === 'function') setSanadOn(false, true); // clean open
   document.querySelectorAll('#indGrid input[data-ind]').forEach(cb => {
     cb.checked = false; GannChart.setIndicator(cb.dataset.ind, false);
   });
@@ -3693,7 +4147,8 @@ const TVL = {
     mult: 'المضاعف', fast: 'سريع', slow: 'بطيء', signal: 'إشارة', opacity: 'الشفافية',
     indNone: 'لا مؤشر مطابق — جرّب اسمًا آخر', badVal: 'قيمة غير صالحة — أُعيدت للقيمة الحالية',
     vwapNote: 'المرساة: داخل اليوم يُصفَّر عند منتصف الليل UTC، وعلى اليومي/الأسبوعي من بداية السنة. يحتاج حجمًا — سوق بلا حجم لا يرسم خطًا (القيمة — في الأسطورة).',
-    tplExists: 'يوجد قالب بهذا الاسم — اضغط حفظ مرة أخرى للاستبدال' },
+    tplExists: 'يوجد قالب بهذا الاسم — اضغط حفظ مرة أخرى للاستبدال',
+    drawColor: 'لون الرسم المحدد', drawWidth: 'سُمك الرسم المحدد', noSelDraw: 'حدّد رسمًا على الشارت أولًا' },
   en: { ind: 'Indicators', search: 'Search indicators…', period: 'Period', color: 'Color', width: 'Width',
     settings: 'Chart settings', bg: 'Chart background', grid: 'Grid', gridColor: 'Grid color',
     up: 'Up candle', down: 'Down candle', wick: 'Wicks', border: 'Candle borders',
@@ -3707,7 +4162,8 @@ const TVL = {
     mult: 'Multiplier', fast: 'Fast', slow: 'Slow', signal: 'Signal', opacity: 'Opacity',
     indNone: 'No matching indicator — try another name', badVal: 'Invalid value — restored to current',
     vwapNote: 'Anchor: intraday resets at 00:00 UTC; daily/weekly is year-to-date. Needs volume — a zero-volume market draws no line (legend shows —).',
-    tplExists: 'A template with this name exists — tap Save again to overwrite' },
+    tplExists: 'A template with this name exists — tap Save again to overwrite',
+    drawColor: 'Selected drawing colour', drawWidth: 'Selected drawing width', noSelDraw: 'Select a drawing on the chart first' },
 };
 const tt = k => (TVL[LANG] && TVL[LANG][k]) || TVL.ar[k] || k;
 function tvToast(msg) {
@@ -3881,6 +4337,7 @@ function openIndicators() {
     }
     const filter = () => {
       const q = search.value.trim().toLowerCase();
+      sRow.style.display = (!q || 'sanad سند pro احترافي'.includes(q) || q.includes('سند')) ? '' : 'none';
       let shown = 0;
       for (const [name, label] of IND_CATALOG) {
         const hit = !q || label.toLowerCase().includes(q) || name.includes(q) ||
@@ -3890,6 +4347,32 @@ function openIndicators() {
       }
       empty.hidden = shown > 0;
     };
+    // ⭐ Sanad Pro row (not a chart.js indicator — app-level overlay)
+    // Distinct class: Sanad Pro is an app-level overlay, not one of the
+    // 11 chart.js indicators (keeps indicator counts/search semantics).
+    const sRow = document.createElement('div'); sRow.className = 'sanadindrow';
+    sRow.style.cssText = 'padding:10px 4px;border-top:1px solid var(--border,#2a2e39)';
+    const sHead = document.createElement('label'); sHead.className = 'chk indhead';
+    const sCb = document.createElement('input'); sCb.type = 'checkbox'; sCb.checked = SANAD.on;
+    sHead.appendChild(sCb);
+    sHead.appendChild(document.createTextNode(' ⭐ ' + t('sanadName')));
+    sRow.appendChild(sHead);
+    const sOpts = document.createElement('div'); sOpts.className = 'indopts';
+    const sLab = document.createElement('label');
+    sLab.appendChild(document.createTextNode(t('sanadSens') + ' '));
+    const sSel = document.createElement('select');
+    sSel.innerHTML = '<option value="strict">' + t('sanadStrict') + '</option>' +
+      '<option value="balanced">' + t('sanadBalanced') + '</option>' +
+      '<option value="sensitive">' + t('sanadSensitive') + '</option>';
+    sSel.value = ($('sanadSens') || {}).value || 'balanced';
+    sSel.onchange = () => {
+      if ($('sanadSens')) { $('sanadSens').value = sSel.value; $('sanadSens').dispatchEvent(new Event('change')); }
+    };
+    sLab.appendChild(sSel); sOpts.appendChild(sLab);
+    sOpts.style.display = SANAD.on ? '' : 'none';
+    sRow.appendChild(sOpts);
+    sCb.onchange = () => { setSanadOn(sCb.checked); sOpts.style.display = sCb.checked ? '' : 'none'; };
+    list.appendChild(sRow);
     search.addEventListener('input', filter);
     filter();
   });
@@ -3942,8 +4425,33 @@ function openSettings() {
     row(tt('wick'), checkInp('wickVisible'));
     row(tt('border'), checkInp('borderVisible'));
     row(tt('scaleSide'), selInp('scaleSide', [['right', tt('right')], ['left', tt('left')]]));
-    row(tt('scaleMode'), selInp('scaleMode', [[0, tt('normal')], [1, tt('log')], [2, tt('pct')]], true));
+    const scaleModeSel = selInp('scaleMode', [[0, tt('normal')], [1, tt('log')], [2, tt('pct')]], true);
+    scaleModeSel.addEventListener('change', () => {
+      // Keep the toolbar Log button honest when the mode changes here.
+      logOn = scaleModeSel.value === '1';
+      const lb = $('logBtn');
+      if (lb) { lb.classList.toggle('active', logOn); lb.setAttribute('aria-pressed', String(logOn)); }
+      savePrefs();
+    });
+    row(tt('scaleMode'), scaleModeSel);
     row(tt('crosshair'), selInp('crosshairMode', [[1, tt('magnet')], [0, tt('normal')]], true));
+    // Selected-drawing colour/width (chart.js updateSelectedDrawing hook)
+    const selDraw = (window.GannChart && GannChart.getSelected) ? GannChart.getSelected() : null;
+    const drawColorInp = document.createElement('input'); drawColorInp.type = 'color';
+    drawColorInp.value = (selDraw && /^#[0-9a-f]{6}$/i.test(selDraw.color || '')) ? selDraw.color : '#4da3ff';
+    drawColorInp.onchange = () => {
+      if (!GannChart.updateSelectedDrawing({ color: drawColorInp.value })) tvToast(tt('noSelDraw'));
+    };
+    row(tt('drawColor'), drawColorInp);
+    const drawWidthInp = document.createElement('input');
+    drawWidthInp.type = 'number'; drawWidthInp.min = '0.5'; drawWidthInp.max = '5'; drawWidthInp.step = '0.5';
+    drawWidthInp.style.width = '64px';
+    drawWidthInp.value = (selDraw && selDraw.width) || 1.5;
+    drawWidthInp.onchange = () => {
+      const v = parseFloat(drawWidthInp.value);
+      if (!isFinite(v) || !GannChart.updateSelectedDrawing({ width: v })) tvToast(tt('noSelDraw'));
+    };
+    row(tt('drawWidth'), drawWidthInp);
     row(tt('countdown'), checkInp('countdown'));
     row(tt('lastLine'), checkInp('lastPriceLine'));
     const reset = document.createElement('button'); reset.className = 'btn'; reset.textContent = tt('reset');
@@ -3968,16 +4476,17 @@ function captureTemplate(name) {
   return { name: name, market: $('marketSel').value, tf: $('tfSel').value,
     toolSettings: captureToolSettings(), // full tool settings (audit 35)
     inds: GannChart.getIndicators(), indCfg: GannChart.getIndCfg(),
-    chartType: $('chartTypeSel').value, settings: GannChart.getSettings() };
+    chartType: $('chartTypeSel').value, settings: GannChart.getSettings(), log: logOn };
 }
 function applyTemplate(tpl) {
   if (!tpl || typeof tpl !== 'object') return;
   if (tpl.toolSettings) applyToolSettings(tpl.toolSettings);
   else if (tpl.tools) for (const id of TOOL_IDS) if (id in tpl.tools) $(id).checked = !!tpl.tools[id];
   if (tpl.indCfg) for (const k in tpl.indCfg) GannChart.setIndCfg(k, tpl.indCfg[k]);
-  if (tpl.inds) for (const k in tpl.inds) { GannChart.setIndicator(k, tpl.inds[k]); syncIndCheckbox(k, tpl.inds[k]); }
+  if (tpl.inds) for (const k in tpl.inds) { if (!IND_CATALOG.some(x => x[0] === k)) continue; GannChart.setIndicator(k, tpl.inds[k]); syncIndCheckbox(k, tpl.inds[k]); }
   if (tpl.settings) GannChart.setSettings(tpl.settings);
   if (tpl.chartType) { $('chartTypeSel').value = tpl.chartType; GannChart.setChartType(tpl.chartType); }
+  if (typeof tpl.log === 'boolean' && tpl.log !== logOn) $('logBtn').click();
   if (tpl.market && [...$('marketSel').options].some(o => o.value === tpl.market)) $('marketSel').value = tpl.market;
   if (tpl.tf && [...$('tfSel').options].some(o => o.value === tpl.tf)) $('tfSel').value = tpl.tf;
   savePrefs(); closeDialog(); loadMarket();
@@ -4043,6 +4552,20 @@ setInterval(() => {
   if (STATE.candles.length && STATE.marketId)
     checkPriceAlerts(STATE.marketId, STATE.candles[STATE.candles.length - 1].c);
 }, 2000);
+/* Alerts on OTHER markets must also fire while the app is open (v14):
+   if any active alert targets a market that is not on screen and the
+   watchlist (which checks all markets) is closed, poll real prices
+   once a minute and check them. No active foreign alert = no traffic. */
+setInterval(async () => {
+  const foreign = loadPriceAlerts().some(a => !a.triggered && a.market !== STATE.marketId);
+  if (!foreign) return;
+  const wp = $('watchPanel');
+  if (wp && !wp.hidden) return; // watchlist refresh already checks all
+  try {
+    const prices = await fetchWatchPrices();
+    for (const id in prices) if (prices[id]) checkPriceAlerts(id, prices[id].price);
+  } catch (e) { /* next minute retries */ }
+}, 60000);
 function openAlerts() {
   openDialog(tt('alerts'), body => {
     const last = STATE.candles.length ? STATE.candles[STATE.candles.length - 1].c : '';
@@ -4053,7 +4576,7 @@ function openAlerts() {
     const add = document.createElement('button'); add.className = 'btn gold'; add.textContent = tt('addAlert');
     add.onclick = () => {
       const price = parseFloat(priceInp.value);
-      if (!isFinite(price) || price <= 0 || !STATE.marketId) return;
+      if (!isFinite(price) || price <= 0 || !STATE.marketId) { tvToast(t('badPrice')); return; }
       const alerts = loadPriceAlerts();
       alerts.push({ id: 'a' + Date.now().toString(36), market: STATE.marketId, code: STATE.symbol,
         dir: dirSel.value, price: price, created: Date.now(), triggered: null });
@@ -4071,7 +4594,18 @@ function openAlerts() {
         ' — ' + (a.triggered ? tt('triggered') : tt('active'));
       const del = document.createElement('button'); del.className = 'btn'; del.textContent = tt('del');
       del.onclick = () => { savePriceAlerts(loadPriceAlerts().filter(x => x.id !== a.id)); openAlerts(); };
-      rowEl.appendChild(s); rowEl.appendChild(del); body.appendChild(rowEl);
+      rowEl.appendChild(s);
+      if (a.triggered) {
+        const re = document.createElement('button'); re.className = 'btn'; re.textContent = t('rearm');
+        re.onclick = () => {
+          const all = loadPriceAlerts();
+          const hit = all.find(x => x.id === a.id);
+          if (hit) { hit.triggered = null; savePriceAlerts(all); }
+          openAlerts();
+        };
+        rowEl.appendChild(re);
+      }
+      rowEl.appendChild(del); body.appendChild(rowEl);
     }
   });
 }
@@ -4100,7 +4634,15 @@ async function fetchWatchPrices() {
     const r = await fetchWithTimeout('https://api.kraken.com/0/public/Ticker?pair=' + Object.values(krakenPairs).join(','));
     const j = await r.json();
     for (const id in krakenPairs) {
-      const t = j.result && j.result[krakenPairs[id]];
+      // Kraken sometimes keys results by its internal pair name, not the
+      // requested one: fall back to any key containing the base asset.
+      let t = j.result && j.result[krakenPairs[id]];
+      if (!t && j.result) {
+        const base = krakenPairs[id].replace(/^Z/, '').slice(0, 3);
+        const keys = Object.keys(j.result);
+        const key = keys.find(k => k.includes(base)) || (keys.length === 1 ? keys[0] : null);
+        if (key) t = j.result[key];
+      }
       if (t) { const price = +t.c[0], open = +t.o; out[id] = { price: price, chg: open ? (price - open) / open * 100 : 0 }; }
     }
   })());
@@ -4131,7 +4673,7 @@ function buildWatchRows(box) {
     const rowEl = document.createElement('button');
     rowEl.type = 'button';
     rowEl.className = 'watchrow';
-    rowEl.innerHTML = '<span class="wsym"></span><span class="wprice">…</span><span class="wchg">…</span>';
+    rowEl.innerHTML = '<span class="wsym"></span><span class="wsig" title="">…</span><span class="wprice">…</span><span class="wchg">…</span>';
     rowEl.querySelector('.wsym').textContent =
       marketLabel(id, MARKETS[id].sources[0][0], MARKETS[id].sources[0][1]);
     rowEl.onclick = () => {
@@ -4165,11 +4707,26 @@ async function renderWatchlist() {
     const chgEl = rowEl.querySelector('.wchg');
     chgEl.textContent = p ? (p.chg >= 0 ? '+' : '') + p.chg.toFixed(2) + '%' : '—';
     chgEl.className = 'wchg ' + (!p ? '' : p.chg >= 0 ? 'up' : 'down');
+    // Honest signal column: direction of today's change only, labelled as
+    // such in the panel note — never dressed up as a trade signal.
+    const sigEl = rowEl.querySelector('.wsig');
+    if (sigEl) {
+      sigEl.textContent = !p ? '—' : p.chg >= 1 ? '▲▲' : p.chg > 0.1 ? '▲' : p.chg <= -1 ? '▼▼' : p.chg < -0.1 ? '▼' : '◆';
+      sigEl.className = 'wsig ' + (!p ? '' : p.chg > 0.1 ? 'up' : p.chg < -0.1 ? 'down' : '');
+      sigEl.title = t('watchSigNote');
+      sigEl.style.cssText = 'min-width:30px;text-align:center;font-size:12px';
+    }
     if (p) checkPriceAlerts(id, p.price);
   }
 }
 function toggleWatchlist(force) {
   const panel = $('watchPanel'); if (!panel) return;
+  if (!$('watchSigNote')) {
+    const note = document.createElement('p');
+    note.id = 'watchSigNote'; note.className = 'muted watchnote';
+    panel.appendChild(note);
+  }
+  $('watchSigNote').textContent = t('watchSigNote');
   const show = force != null ? force : panel.hidden;
   panel.hidden = !show;
   if (show) { renderWatchlist(); clearInterval(watchTimer); watchTimer = setInterval(renderWatchlist, 60000); }
@@ -4396,6 +4953,331 @@ document.addEventListener('keydown', e => {
   window.addEventListener('resize', layout);
 })();
 
+
+/* ================= Professional panels (v14) =================
+   Multi-timeframe summary + key levels + مؤشر سند الاحترافي panel.
+   Built dynamically into the chart column (after #autoPanel) — no
+   index.html change. All numbers from real fetched candles; every
+   state (loading / error / empty) is explicit and bilingual. */
+/* Out-of-sample Sanad Pro statistics per timeframe, filled from the
+   honest offline backtest (dev/AUDIT_v14_app.md): pooled BTC/ETH/SOL/
+   PAXG, last 40% of each series, fees 0.1%/side. TFs absent here are
+   untested and labelled as such — never borrowed numbers. */
+const SANAD_WAIT_TXT = {
+  ar: { history: 'تاريخ غير كافٍ', atr: 'تقلب غير كافٍ', trend: 'لا اتجاه واضح (EMA20/50)',
+    confluence: 'لا مستوى التقاء من مصدرين على الأقل قرب السعر', touch: 'السعر لم يلمس المستوى ويتفاعل معه الآن',
+    trigger: 'لا محفّز دخول (رفض/ابتلاع/CHoCH) على الشمعة الحالية', momentum: 'الزخم لا يؤكد الاتجاه بعد',
+    riskWide: 'الوقف أبعد من الحد المسموح (ليس دخولًا قريب الانعكاس)', riskTight: 'المخاطرة أضيق من أن تتحمل الرسوم',
+    blocked: 'مستوى معاكس يقف قبل الهدف 2R', score: 'درجة الالتقاء دون حد الحساسية المختارة',
+    dist: 'السعر ابتعد عن المستوى — الدخول الآن ليس قريب الانعكاس' },
+  en: { history: 'Not enough history', atr: 'Not enough volatility data', trend: 'No clear trend (EMA20/50)',
+    confluence: 'No confluence level from >=2 sources near price', touch: 'Price is not reacting at the level now',
+    trigger: 'No entry trigger (rejection/engulfing/CHoCH) on the current candle', momentum: 'Momentum does not confirm yet',
+    riskWide: 'Stop is beyond the allowed distance (not a near-zero entry)', riskTight: 'Risk too tight to survive fees',
+    blocked: 'An opposing level blocks the path to the 2R target', score: 'Confluence score below the chosen sensitivity',
+    dist: 'Price already left the level — entry now is not near-zero' },
+};
+function sanadCurrentSetup() {
+  const cs = STATE.candles;
+  if (!cs.length) { SANAD.setup = null; return null; }
+  const sens = ($('sanadSens') || {}).value || SANAD.sens || 'balanced';
+  SANAD.sens = sens;
+  const key = STATE.marketId + ':' + STATE.tf + ':' + cs.length + ':' +
+    cs[cs.length - 1].t + ':' + cs[cs.length - 1].c + ':' + sens;
+  if (SANAD.setupKey === key && SANAD.setup) return SANAD.setup;
+  const preKey = STATE.marketId + ':' + STATE.tf + ':' + cs.length + ':' + cs[cs.length - 1].t;
+  if (SANAD.preKey !== preKey || !SANAD.pre) {
+    SANAD.pre = sanadPrecompute(cs);
+    SANAD.preKey = preKey;
+  }
+  SANAD.setup = sanadAt(cs, cs.length - 1, SANAD.pre, sens);
+  SANAD.setupKey = key;
+  return SANAD.setup;
+}
+function setSanadOn(on, silent) {
+  SANAD.on = !!on;
+  const cb = $('tSanad'); if (cb) cb.checked = SANAD.on;
+  const quick = $('sanadQuick'); if (quick) quick.checked = SANAD.on;
+  if (!silent) savePrefs();
+  renderProPanels();
+  if (STATE.candles.length) drawChart();
+  if (SANAD.on && !silent) {
+    setTimeout(() => { tvToast('⭐ ' + t('sanadName')); scrollChartIntoView(); }, 70);
+  }
+}
+function ensureSanadToggle() {
+  if ($('tSanad')) return;
+  const sig = $('tSignals');
+  if (sig) {
+    const lab = sig.closest('label');
+    const sub = lab && lab.nextElementSibling;
+    const wrap = document.createElement('div');
+    wrap.innerHTML =
+      '<label class="chk"><input type="checkbox" id="tSanad"> <span>⭐ ' + t('sanadName') + '</span></label>' +
+      '<div class="sub toolsettings"><label class="setlab"><span>' + t('sanadSens') + '</span>' +
+      '<select id="sanadSens">' +
+      '<option value="strict">' + t('sanadStrict') + '</option>' +
+      '<option value="balanced" selected>' + t('sanadBalanced') + '</option>' +
+      '<option value="sensitive">' + t('sanadSensitive') + '</option></select></label>' +
+      '<div class="muted toolnote">' + t('sanadRelation') + '</div></div>';
+    if (sub && sub.parentNode) sub.after(wrap);
+    else if (lab && lab.parentNode) lab.after(wrap);
+  }
+  const grid = $('indGrid');
+  if (grid && !$('sanadQuick')) {
+    const lab = document.createElement('label');
+    lab.className = 'chk';
+    lab.innerHTML = '<input type="checkbox" id="sanadQuick"> ⭐ ' + t('sanadName');
+    grid.appendChild(lab);
+  }
+  if ($('tSanad')) $('tSanad').addEventListener('change', e => setSanadOn(e.target.checked));
+  if ($('sanadQuick')) $('sanadQuick').addEventListener('change', e => setSanadOn(e.target.checked));
+  if ($('sanadSens')) $('sanadSens').addEventListener('change', () => {
+    SANAD.setupKey = ''; savePrefs(); renderProPanels();
+    if (STATE.candles.length) drawChart();
+  });
+}
+function ensureProPanel() {
+  ensureSanadToggle();
+  let panel = $('proPanel');
+  if (panel) return panel;
+  const anchor = $('autoPanel');
+  if (!anchor || !anchor.parentNode) return null;
+  panel = document.createElement('div');
+  panel.id = 'proPanel';
+  panel.className = 'autopanel';
+  panel.innerHTML =
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+    '<h4 style="margin:0">📊 <span id="proTitle"></span></h4>' +
+    '<span><button id="proRefresh" class="btn" type="button"></button> ' +
+    '<button id="proCollapse" class="btn" type="button" aria-expanded="true">−</button></span></div>' +
+    '<div id="proBody"><div id="sanadPanel"></div><div id="mtfPanel"></div><div id="keyPanel"></div></div>';
+  anchor.after(panel);
+  $('proRefresh').onclick = () => refreshProPanels(true);
+  const open = safeGet('gannProOpen') !== '0';
+  $('proBody').hidden = !open;
+  $('proCollapse').textContent = open ? '−' : '+';
+  $('proCollapse').setAttribute('aria-expanded', String(open));
+  $('proCollapse').onclick = () => {
+    const body = $('proBody');
+    body.hidden = !body.hidden;
+    $('proCollapse').textContent = body.hidden ? '+' : '−';
+    $('proCollapse').setAttribute('aria-expanded', String(!body.hidden));
+    safeSet('gannProOpen', body.hidden ? '0' : '1');
+  };
+  return panel;
+}
+/* Classic floor pivots from a completed prior period candle. Pure. */
+function classicPivots(prev) {
+  if (!prev || !(prev.h > 0)) return null;
+  const pp = (prev.h + prev.l + prev.c) / 3;
+  const range = prev.h - prev.l;
+  return { pp, r1: 2 * pp - prev.l, s1: 2 * pp - prev.h,
+           r2: pp + range, s2: pp - range,
+           r3: prev.h + 2 * (pp - prev.l), s3: prev.l - 2 * (prev.h - pp) };
+}
+function keyLevelsData() {
+  const cs = STATE.candles;
+  if (!cs.length) return null;
+  const last = cs[cs.length - 1];
+  const daily = PRO.rows['1d'] && PRO.rows['1d'].cs;
+  let prevDay = null, pivotSrc = '';
+  if (daily && daily.length >= 2) {
+    // last daily bar is today (forming); classic pivots use yesterday
+    prevDay = daily[daily.length - 2];
+    pivotSrc = '1D ' + fmtDate(prevDay.t);
+  } else if (cs.length >= 2) {
+    prevDay = cs[cs.length - 2];
+    pivotSrc = STATE.tf.toUpperCase() + ' ' + fmtDate(prevDay.t);
+  }
+  const piv = classicPivots(prevDay);
+  const rows = [];
+  if (piv) for (const [k, label] of [['r3', 'R3'], ['r2', 'R2'], ['r1', 'R1'], ['pp', 'PP'], ['s1', 'S1'], ['s2', 'S2'], ['s3', 'S3']])
+    rows.push({ p: piv[k], src: label + ' • ' + t('keyPivot') + ' (' + pivotSrc + ')' });
+  const pivots = STATE.pivots || [];
+  const lastH = [...pivots].reverse().find(p => p.type === 'H');
+  const lastL = [...pivots].reverse().find(p => p.type === 'L');
+  if (lastH) rows.push({ p: lastH.price, src: t('keySwing') + ' ▲ ' + fmtDate(cs[lastH.i].t) });
+  if (lastL) rows.push({ p: lastL.price, src: t('keySwing') + ' ▼ ' + fmtDate(cs[lastL.i].t) });
+  const win = cs.slice(-20);
+  rows.push({ p: Math.max(...win.map(c => c.h)), src: t('keyRange20') + ' ▲' });
+  rows.push({ p: Math.min(...win.map(c => c.l)), src: t('keyRange20') + ' ▼' });
+  try {
+    const sr = nearestAstroSR(last.c, last.t, {});
+    if (sr.above) rows.push({ p: sr.above.p, src: t('astroSR') + ' ▲ ' + sr.above.src });
+    if (sr.below) rows.push({ p: sr.below.p, src: t('astroSR') + ' ▼ ' + sr.below.src });
+  } catch (e) {}
+  const seen = new Set();
+  return rows.filter(r => r.p > 0 && isFinite(r.p))
+    .filter(r => { const k = r.p.toPrecision(8); if (seen.has(k)) return false; seen.add(k); return true; })
+    .sort((a, b) => b.p - a.p)
+    .map(r => ({ ...r, distPct: (r.p - last.c) / last.c * 100, price: last.c }));
+}
+function mtfRowData(tf, cs) {
+  const closes = cs.map(c => c.c);
+  const e20 = emaSeries(closes, 20)[cs.length - 1];
+  const e50 = emaSeries(closes, 50)[cs.length - 1];
+  const rsiArr = calcRSI(cs);
+  const rsiV = rsiArr[rsiArr.length - 1];
+  const trend = (e20 != null && e50 != null) ? (e20 > e50 ? 1 : e20 < e50 ? -1 : 0) : 0;
+  let decision = null;
+  if (cs.length >= 60) {
+    // Same unified engine on this timeframe, STATE swapped + restored
+    // (incl. signalPartials — v14 audit) in a finally block.
+    const saved = { candles: STATE.candles, rsi: STATE.rsi, macd: STATE.macd, pivots: STATE.pivots,
+      smc: STATE.smc, divergences: STATE.divergences, signals: STATE.signals,
+      signalPartials: STATE.signalPartials, weekly: STATE.weekly, barWeek: STATE.barWeek, tf: STATE.tf };
+    try {
+      STATE.tf = tf;
+      STATE.candles = cs.slice(-400);
+      computeIndicators();
+      const d = confluenceDecision();
+      if (d) {
+        d.feat = decisionFeatures(STATE.candles, d.dir);
+        d.tf = tf;
+        decision = { dir: d.dir, strength: d.strength, tradeable: decisionTradeable(d, tf) };
+      }
+    } catch (e) { decision = null; }
+    finally { Object.assign(STATE, saved); }
+  }
+  return { tf, trend, rsi: rsiV, decision, last: cs[cs.length - 1].c, bars: cs.length };
+}
+async function refreshMtf(force) {
+  const def = currentMarketDef();
+  const fresh = PRO.marketId === def.id && Date.now() - PRO.at < 300000 &&
+    MTF_TFS.every(tf => PRO.rows[tf] && (PRO.rows[tf].cs || PRO.rows[tf].error));
+  if (!force && fresh) return;
+  if (PRO.loading && !force) return;
+  PRO.loading = true;
+  const token = ++PRO.token;
+  const seq = LIVE.seq;
+  if (PRO.marketId !== def.id) { PRO.rows = {}; PRO.marketId = def.id; }
+  renderProPanels();
+  await Promise.allSettled(MTF_TFS.map(async tf => {
+    try {
+      if (tf === STATE.tf && STATE.candles.length && STATE.marketId === def.id) {
+        PRO.rows[tf] = { cs: STATE.candles, src: STATE.source };
+        return;
+      }
+      const { cs, kind } = await fetchMarketChain(def, tf, seq);
+      if (token !== PRO.token) return;
+      PRO.rows[tf] = { cs, src: SOURCE_NAME[kind] };
+    } catch (e) {
+      if (token !== PRO.token) return;
+      PRO.rows[tf] = { error: true };
+    }
+  }));
+  if (token === PRO.token) {
+    PRO.loading = false;
+    PRO.at = Date.now();
+    renderProPanels();
+  }
+}
+function refreshProPanels(force) {
+  ensureProPanel();
+  renderProPanels();
+  refreshMtf(!!force);
+}
+function renderProPanels() {
+  const panel = ensureProPanel();
+  if (!panel) return;
+  const ar = LANG === 'ar';
+  $('proTitle').textContent = t('proTitle') + (STATE.symbol ? ' — ' + STATE.symbol : '');
+  $('proRefresh').textContent = '↻ ' + t('proRefresh');
+  /* --- Sanad Pro section --- */
+  const sp = $('sanadPanel');
+  if (!SANAD.on) {
+    sp.innerHTML = '<div class="autorow"><span>⭐ ' + t('sanadName') + '</span><span class="muted">' +
+      (ar ? 'مطفأ — فعّله من أدوات جان أو المؤشرات السريعة' : 'Off — enable it from Gann tools or quick indicators') +
+      '</span></div>';
+  } else if (!STATE.candles.length) {
+    sp.innerHTML = '<h4>⭐ ' + t('sanadName') + '</h4><p class="muted">' +
+      (STATE.loading ? t('proLoading') : t('proEmpty')) + '</p>';
+  } else {
+    const setup = sanadCurrentSetup();
+    const bt = (SANAD_BT[SANAD.sens] || {})[STATE.tf];
+    let relation = '';
+    if (AUTO.on && AUTO.decision && setup && setup.dir) {
+      relation = (AUTO.decision.dir === setup.dir)
+        ? '<div class="autorow"><span>🔗</span><span class="up">' + t('sanadAgree') + '</span></div>'
+        : (AUTO.decision.dir !== 0
+          ? '<div class="autorow"><span>🔗</span><span class="down">' + t('sanadConflict') + '</span></div>' : '');
+    }
+    const waitTxt = setup.wait.map(w => (SANAD_WAIT_TXT[LANG] || SANAD_WAIT_TXT.ar)[w] || w);
+    sp.innerHTML = '<h4>⭐ ' + t('sanadName') + ' — ' + STATE.tf.toUpperCase() + '</h4>' +
+      '<div class="decision"><span>' + t('sanadScore') + ' ' + setup.score.toFixed(1) + '</span>' +
+      '<b class="' + (setup.tradeable ? (setup.dir > 0 ? 'up' : 'down') : '') + '">' +
+      (setup.tradeable ? (setup.dir > 0 ? '▲ ' + t('buySig') : '▼ ' + t('sellSig')) : '◆ ' + t('sanadWait')) +
+      '</b></div>' +
+      (setup.level != null ? '<div class="autorow"><span>' + t('sanadLevel') + '</span><span>' +
+        fmtPrice(setup.level) + (setup.sources.length ? ' (' + setup.sources.join(' + ') + ')' : '') + '</span></div>' : '') +
+      (setup.trigger ? '<div class="autorow"><span>' + t('sanadTrigger') + '</span><span>' + setup.trigger +
+        (setup.sweep ? ' + Sweep' : '') + ' • ' + t('sanadConfirm') + '</span></div>' : '') +
+      (setup.entry != null
+        ? '<div class="autogrid">' +
+          '<div class="autocell"><span>' + t('sanadEntry') + '</span><b>' + fmtPrice(setup.entry) + '</b></div>' +
+          '<div class="autocell"><span>' + t('sanadStop') + '</span><b class="down">' + fmtPrice(setup.stop) + '</b></div>' +
+          '<div class="autocell"><span>' + t('sanadTarget') + ' (2R)</span><b class="up">' + fmtPrice(setup.target) + '</b></div>' +
+          '<div class="autocell"><span>' + t('sanadRisk') + '</span><b>' + setup.riskPct.toFixed(2) + '%</b></div></div>' +
+          '<p class="muted">' + t('sanadInvalid') + '</p>'
+        : '') +
+      relation +
+      (waitTxt.length ? '<div class="autorow"><span>⛔ ' + t('sanadNoTrade') + '</span><span>' +
+        waitTxt.join('<br>') + '</span></div>' : '') +
+      (bt && bt.trades === 0
+        ? '<div class="autorow"><span>📊 ' + t('sanadBt') + ' (' + STATE.tf.toUpperCase() + ')</span><span>' + t('sanadNoSetups') + '</span></div>'
+        : bt
+        ? '<div class="autorow"><span>📊 ' + t('sanadBt') + ' (' + STATE.tf.toUpperCase() + ')</span><span>' +
+          bt.trades + ' ' + t('cfBtTrades') + ' • ' + t('cfBtRate') + ' ' + bt.win + '% • ' +
+          t('sanadExp') + ' ' + (bt.expR >= 0 ? '+' : '') + bt.expR + 'R<br>' +
+          t('sanadMae') + ' ' + bt.mae + 'R • ' + t('sanadNearZero') + ': ' + bt.nearZero + '%</span></div>'
+        : '<div class="autorow"><span>📊 ' + t('sanadBt') + '</span><span>' + t('sanadUntested') + '</span></div>') +
+      '<p class="muted">' + t('sanadRelation') + '<br>' + t('sanadBtNote') + '</p>';
+  }
+  /* --- Multi-timeframe summary --- */
+  const mp = $('mtfPanel');
+  if (!STATE.candles.length && !PRO.loading) {
+    mp.innerHTML = '<h4>' + t('mtfTitle') + '</h4><p class="muted">' + t('proEmpty') + '</p>';
+  } else {
+    const rowsHtml = MTF_TFS.map(tf => {
+      const row = PRO.rows[tf];
+      if (!row) return '<tr><td>' + tf.toUpperCase() + '</td><td colspan="3" class="muted">' + t('proLoading') + '</td></tr>';
+      if (row.error || !row.cs || !row.cs.length)
+        return '<tr><td>' + tf.toUpperCase() + '</td><td colspan="3" class="down">' + t('proErr') + '</td></tr>';
+      const d = mtfRowData(tf, row.cs);
+      const trendTxt = d.trend > 0 ? '<span class="up">▲ ' + t('autoUp') + '</span>'
+        : d.trend < 0 ? '<span class="down">▼ ' + t('autoDown') + '</span>' : '◆ ' + t('autoRange');
+      const dec = d.decision
+        ? (d.decision.tradeable
+          ? '<b class="' + (d.decision.dir > 0 ? 'up' : 'down') + '">' +
+            (d.decision.dir > 0 ? '▲ ' + t('buySig') : '▼ ' + t('sellSig')) + ' ' + d.decision.strength + '%</b>'
+          : '◆ ' + t('cfWait') + ' ' + d.decision.strength + '%')
+        : '—';
+      return '<tr' + (tf === STATE.tf ? ' style="font-weight:700"' : '') + '><td>' + tf.toUpperCase() +
+        '</td><td>' + trendTxt + '</td><td>' + (d.rsi != null ? d.rsi.toFixed(1) : '—') +
+        '</td><td>' + dec + '</td></tr>';
+    }).join('');
+    mp.innerHTML = '<h4>' + t('mtfTitle') + '</h4>' +
+      '<div class="tbl"><table><tr><th>' + t('mtfTf') + '</th><th>' + t('mtfTrend') +
+      '</th><th>RSI</th><th>' + t('mtfDecision') + '</th></tr>' + rowsHtml + '</table></div>' +
+      '<p class="muted">' + t('mtfNote') + '</p>';
+  }
+  /* --- Key levels --- */
+  const kp = $('keyPanel');
+  const levels = keyLevelsData();
+  if (!levels || !levels.length) {
+    kp.innerHTML = '<h4>' + t('keyTitle') + '</h4><p class="muted">' +
+      (STATE.loading ? t('proLoading') : t('proEmpty')) + '</p>';
+  } else {
+    kp.innerHTML = '<h4>' + t('keyTitle') + ' — ' + fmtPrice(levels[0].price) + '</h4>' +
+      '<div class="tbl"><table><tr><th>' + t('priceCol') + '</th><th>' + t('level') +
+      '</th><th>' + t('keyDist') + '</th></tr>' +
+      levels.map(l => '<tr><td class="' + (l.distPct >= 0 ? 'up' : 'down') + '">' + fmtPrice(l.p) +
+        '</td><td>' + l.src + '</td><td>' + (l.distPct >= 0 ? '+' : '') + l.distPct.toFixed(2) + '%</td></tr>').join('') +
+      '</table></div>';
+  }
+}
+
 /* CLEAN OPEN: indicators start OFF on entry too — persisted indicator
    state must not resurrect clutter (Khaled v12). He re-adds what he wants. */
 (function cleanOpenIndicators() {
@@ -4403,3 +5285,6 @@ document.addEventListener('keydown', e => {
   for (const k in inds) { GannChart.setIndicator(k, false); syncIndCheckbox(k, false); }
   GannChart.refreshIndicators();
 })();
+
+ensureProPanel();
+renderProPanels();

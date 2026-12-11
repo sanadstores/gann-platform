@@ -1,10 +1,11 @@
 /* ============================================================
-   Free Gann Platform v13 — TradingView layout language, phone-first.
+   Free Gann Platform v14 — TradingView layout language, phone-first.
    One coherent identity (no stacked redesign layers):
    top bar · left drawing rail · right watchlist/tools panel ·
    bottom timeframe bar. TV dark palette, flat controls, calm text.
    ============================================================ */
 :root{
+  color-scheme:dark;
   --bg:#131722;            /* TV chart/page background */
   --panel:#1e222d;         /* TV panel */
   --panel2:#1a1e2a;
@@ -13,7 +14,7 @@
   --line2:#363a45;
   --text:#d1d4dc;
   --bright:#f0f3fa;
-  --muted:#787b86;
+  --muted:#9599a6;            /* ≥4.5:1 on panel/hover (was #787b86 = 3.76:1) */
   --blue:#2962ff;          /* TV accent */
   --blue2:#4da3ff;
   --blue-tint:rgba(41,98,255,.16);
@@ -22,14 +23,21 @@
   --green:#26a69a;
   --red:#ef5350;
   --radius:6px;
+  --r-sm:6px; --r-md:8px; --r-lg:12px;          /* radius scale */
+  --shadow-card:0 1px 2px rgba(0,0,0,.35),0 4px 16px rgba(0,0,0,.18);
+  --shadow-pop:0 18px 50px rgba(0,0,0,.6);      /* dialogs/flyouts only */
+  --ring:0 0 0 3px rgba(41,98,255,.28);         /* focus halo (never over chart) */
+  --gold-grad:linear-gradient(135deg,var(--gold2),#c9962e);
+  --sig-grad:linear-gradient(90deg,var(--blue),var(--gold) 55%,transparent);
   --ease:cubic-bezier(.22,.9,.28,1);
+  --ease-out:cubic-bezier(.16,1,.3,1);
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Kufi Arabic","Noto Naskh Arabic",Tahoma,Arial,sans-serif;
   -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
-body{letter-spacing:.1px}
+body{letter-spacing:.1px;line-height:1.5;overscroll-behavior-y:contain}
 ::selection{background:rgba(41,98,255,.4)}
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{
   outline:2px solid var(--blue2);outline-offset:1px}
@@ -37,6 +45,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
   html{scroll-behavior:auto}
   *,*::before,*::after{transition:none!important;animation:none!important}
 }
+
+.skiplink{position:fixed;top:-60px;inset-inline-start:10px;z-index:300;
+  background:var(--blue);color:#fff;padding:12px 18px;border-radius:0 0 8px 8px;
+  font-size:14px;font-weight:700;text-decoration:none;transition:top .15s var(--ease)}
+.skiplink:focus{top:0}
 
 /* scroll affordance: fade edge hints more content (rail/tabs/tf/toolbar) */
 .scrollfade{scrollbar-width:none;-webkit-overflow-scrolling:touch;
@@ -49,18 +62,20 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 .scrollfade-v::-webkit-scrollbar{display:none}
 
 /* ---------- top bar (TV header) ---------- */
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;
-  min-height:48px;padding:6px 14px;background:var(--panel2);
+.topbar{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  min-height:48px;padding:6px max(14px,env(safe-area-inset-right,0px)) 6px max(14px,env(safe-area-inset-left,0px));background:var(--panel2);
   border-bottom:1px solid var(--line)}
+.topbar::after{content:"";position:absolute;inset-inline:0;bottom:-1px;height:2px;
+  background:var(--sig-grad);opacity:.85;pointer-events:none}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
 .brand>div{min-width:0}
-.logo{width:32px;height:32px;border-radius:6px}
-.brand h1{font-size:16px;margin:0;color:var(--bright);font-weight:700;
+.logo{width:32px;height:32px;border-radius:8px;box-shadow:0 0 0 1px rgba(201,162,75,.55),0 2px 8px rgba(0,0,0,.4)}
+.brand h1{font-size:16.5px;margin:0;color:var(--bright);font-weight:800;letter-spacing:.2px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand .tag{margin:0;font-size:11.5px;color:var(--muted);white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis}
 .verbadge{display:inline-block;vertical-align:2px;font-size:10.5px;font-weight:700;
-  color:#fff;background:var(--blue);border-radius:4px;padding:1px 7px;margin-inline-start:4px}
+  color:#1a1405;background:var(--gold-grad);border-radius:20px;padding:1px 8px;margin-inline-start:4px;letter-spacing:.4px}
 .topbtns{display:flex;gap:8px;align-items:center;flex-shrink:0}
 .disclaimer{background:rgba(201,162,75,.08);color:var(--gold2);
   border-bottom:1px solid rgba(201,162,75,.22);
@@ -70,17 +85,20 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 .btn{background:var(--panel3);color:var(--text);border:1px solid var(--line2);
   border-radius:var(--radius);padding:8px 14px;font-size:13.5px;cursor:pointer;
   min-height:44px;font-family:inherit;
-  transition:background .15s var(--ease),border-color .15s var(--ease),transform .1s var(--ease)}
-.btn:hover{background:#363a45;color:var(--bright)}
-.btn:active{transform:scale(.98)}
+  transition:background .15s var(--ease),border-color .15s var(--ease),transform .12s var(--ease-out),box-shadow .15s var(--ease)}
+.btn:hover{background:#363a45;color:var(--bright);transform:translateY(-1px)}
+.btn:active{transform:translateY(0) scale(.98)}
 .btn.gold{background:var(--blue);color:#fff;font-weight:700;border-color:var(--blue)}
-.btn.gold:hover{background:#1e53e5;color:#fff}
+.btn.gold:hover{background:#1e53e5;color:#fff;box-shadow:0 4px 14px rgba(41,98,255,.35)}
 .btn.block{width:100%}
+button{min-height:44px}
+.btn:disabled,button:disabled{opacity:.38;cursor:not-allowed;transform:none}
+select:disabled,input:disabled{opacity:.45;cursor:not-allowed}
 select,input[type=number],input[type=date],input[type=search],input[type=text]{
   background:var(--panel2);color:var(--bright);border:1px solid var(--line2);
   border-radius:var(--radius);padding:8px 10px;font-size:16px;min-height:44px;
   max-width:240px;font-family:inherit;outline:none;transition:border-color .15s}
-select:focus,input:focus{border-color:var(--blue)}
+select:focus,input:focus{border-color:var(--blue);box-shadow:var(--ring)}
 label{font-size:12.5px;color:var(--muted);display:inline-flex;flex-direction:column;gap:4px}
 .btnlabel{font-size:12px;font-weight:600}
 
@@ -92,21 +110,24 @@ label{font-size:12.5px;color:var(--muted);display:inline-flex;flex-direction:col
   padding:8px 13px;font-size:13.5px;min-height:44px;cursor:pointer;
   white-space:nowrap;font-family:inherit;transition:color .15s,background .15s}
 .tabs button:hover{color:var(--bright);background:var(--panel3)}
-.tabs button.active{color:var(--blue2);font-weight:700;border-bottom-color:var(--blue)}
+.tabs button.active{color:var(--blue2);font-weight:750;border-bottom-color:var(--blue);background:linear-gradient(180deg,transparent,rgba(41,98,255,.12))}
 .tabpage{display:none;padding:10px;max-width:1500px;margin:0 auto}
 .tabpage.active{display:block;animation:fadeSlide .25s var(--ease)}
 @keyframes fadeSlide{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;
-  padding:12px;margin-bottom:10px}
-.card h3{margin:2px 0 10px;color:var(--bright);font-size:14.5px;font-weight:700}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes riseIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card{background:linear-gradient(180deg,#20242f,var(--panel) 120px);
+  border:1px solid var(--line);border-radius:var(--r-md);
+  padding:12px;margin-bottom:10px;box-shadow:var(--shadow-card)}
+.card h3{margin:2px 0 10px;color:var(--bright);font-size:14.5px;font-weight:750;letter-spacing:.2px}
 
 /* ---------- market controls (TV symbol bar) ---------- */
-.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 12px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 12px;animation:riseIn .4s var(--ease-out)}
 .controls label{flex-direction:row;align-items:center;gap:7px;font-size:13px}
 .marketsearch{background:var(--panel2);color:var(--bright);border:1px solid var(--line2);
   border-radius:var(--radius);padding:8px 12px;font-size:16px;min-height:44px;
   width:170px;font-family:inherit;outline:none}
-.marketsearch:focus{border-color:var(--blue)}
+.marketsearch:focus{border-color:var(--blue);box-shadow:var(--ring)}
 .marketresults{position:fixed;z-index:120;width:min(320px,calc(100vw - 16px));
   background:var(--panel);border:1px solid var(--line2);border-radius:10px;
   box-shadow:0 18px 50px rgba(0,0,0,.6);padding:6px;max-height:min(60dvh,420px);
@@ -125,7 +146,7 @@ label{font-size:12.5px;color:var(--muted);display:inline-flex;flex-direction:col
 .liveclock{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:12.5px;
   font-weight:700;color:var(--green);white-space:nowrap}
 .liveclock.stale{color:var(--gold2)}
-.price{font-size:17px;font-weight:700;color:var(--bright);font-variant-numeric:tabular-nums;white-space:nowrap}
+.price{font-size:17px;font-weight:800;letter-spacing:.2px;color:var(--bright);font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* ---------- bottom timeframe bar (TV) ---------- */
 .tfbar{display:flex;gap:2px;align-items:center;overflow-x:auto;
@@ -135,14 +156,17 @@ label{font-size:12.5px;color:var(--muted);display:inline-flex;flex-direction:col
   cursor:pointer;font-family:inherit;white-space:nowrap;
   transition:background .12s,color .12s}
 .tfbar button:hover{color:var(--bright);background:var(--panel3)}
-.tfbar button.active{background:var(--blue);color:#fff}
+.tfbar button.active{background:var(--blue);color:#fff;box-shadow:0 2px 8px rgba(41,98,255,.4)}
 .tfbar button:disabled{opacity:.32;cursor:not-allowed}
 
 /* ---------- workspace layout: chart | right tools panel ---------- */
 .layout{display:grid;grid-template-columns:1fr 300px;gap:10px;align-items:start;direction:ltr}
-.layout>*{direction:rtl}
+html[dir="rtl"] .layout>*{direction:rtl}
+html[dir="ltr"] .layout>*{direction:ltr}
 .chartwrap{order:1}
+.chartwrap{animation:riseIn .45s var(--ease-out)}
 .tools{order:2}
+.tools{animation:riseIn .45s .07s var(--ease-out) backwards}
 @media(max-width:900px){
   .layout{grid-template-columns:1fr}
   .layout>*{width:100%}
@@ -170,7 +194,7 @@ label{font-size:12.5px;color:var(--muted);display:inline-flex;flex-direction:col
   font-size:13.5px;padding:7px 8px;min-height:44px;cursor:pointer;border-radius:6px;
   border:1px solid transparent;transition:background .12s,border-color .12s}
 .tools .chk:hover{background:var(--panel3)}
-.tools .chk:has(input:checked){background:var(--blue-tint);border-color:rgba(41,98,255,.45)}
+.tools .chk:has(input:checked){background:var(--blue-tint);border-color:rgba(41,98,255,.45);box-shadow:inset 3px 0 0 var(--blue)}
 .tools .chk input{accent-color:var(--blue);width:24px;height:24px;flex-shrink:0;cursor:pointer}
 .tools .chk.mini{min-height:44px;padding:6px 8px;font-size:12.5px}
 .tools hr{border:none;border-top:1px solid var(--line);margin:12px 0}
@@ -180,7 +204,7 @@ label{font-size:12.5px;color:var(--muted);display:inline-flex;flex-direction:col
 /* tool settings: collapsed while the tool is off, expand on enable */
 .tools .sub{display:none}
 .tools label.chk:has(>input:checked)+.sub{display:flex}
-.toolsettings{flex-direction:column;gap:8px;background:var(--panel2);
+.toolsettings{flex-direction:column;gap:8px;animation:fadeSlide .2s var(--ease-out);background:var(--panel2);
   border:1px solid var(--line);border-radius:8px;padding:10px;margin:4px 2px 10px;
   max-height:min(52dvh,520px);overflow-y:auto;overscroll-behavior:contain;
   scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
@@ -199,12 +223,18 @@ label{font-size:12.5px;color:var(--muted);display:inline-flex;flex-direction:col
 .chartwrap{padding:0;overflow:hidden}
 .tvtoolbar{display:flex;align-items:center;gap:8px;padding:6px 8px;
   background:var(--panel2);border-bottom:1px solid var(--line)}
-.autobtn{background:linear-gradient(135deg,var(--gold2),#c9962e);color:#1a1405;border:none;
+.autobtn{position:relative;overflow:hidden;background:var(--gold-grad);color:#1a1405;border:none;
+  box-shadow:0 3px 12px rgba(201,162,75,.30);
   border-radius:var(--radius);padding:9px 16px;font-size:14px;font-weight:800;
   min-height:44px;cursor:pointer;font-family:inherit;white-space:nowrap;flex-shrink:0;
-  transition:filter .15s,transform .1s}
-.autobtn:hover{filter:brightness(1.07)}
-.autobtn:active{transform:scale(.98)}
+  transition:filter .15s,transform .12s var(--ease-out),box-shadow .15s}
+.autobtn::after{content:"";position:absolute;top:0;bottom:0;width:45%;
+  inset-inline-start:-60%;transform:skewX(-18deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);
+  transition:inset-inline-start .45s var(--ease-out);pointer-events:none}
+.autobtn:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.autobtn:hover::after{inset-inline-start:120%}
+.autobtn:active{transform:translateY(0) scale(.98)}
 .autobtn.active{background:var(--green);color:#fff}
 .toolgroup{display:flex;gap:2px;align-items:center;overflow-x:auto;flex:1;min-width:0}
 .toolgroup button{display:inline-flex;align-items:center;gap:6px;background:transparent;
@@ -252,7 +282,7 @@ label{font-size:12.5px;color:var(--muted);display:inline-flex;flex-direction:col
 .drawrail button::after{content:attr(data-label);font-size:9px;font-weight:600;
   color:var(--muted);line-height:1.1;text-align:center}
 .drawrail button:hover{background:var(--panel3);color:var(--bright)}
-.drawrail button.active{background:var(--blue-tint);border-color:var(--blue);color:var(--blue2)}
+.drawrail button.active{background:var(--blue-tint);border-color:var(--blue);color:var(--blue2);box-shadow:inset 3px 0 0 var(--blue)}
 .drawrail button.active::after{color:var(--blue2)}
 .railsep{height:1px;background:var(--line2);margin:6px 4px;flex-shrink:0;grid-column:1/-1}
 .drawrail .railmore{display:none;position:relative}
@@ -263,7 +293,7 @@ label{font-size:12.5px;color:var(--muted);display:inline-flex;flex-direction:col
 .railflyout{position:absolute;top:6px;left:56px;z-index:40;width:min(296px,calc(100vw - 72px));
   max-height:min(78dvh,560px);overflow-y:auto;overscroll-behavior:contain;
   background:var(--panel);border:1px solid var(--line2);border-radius:12px;
-  box-shadow:0 18px 50px rgba(0,0,0,.6);padding:10px;direction:rtl;
+  box-shadow:0 18px 50px rgba(0,0,0,.6);padding:10px;
   scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
 .railflyout[hidden]{display:none}
 .railflyout::-webkit-scrollbar{width:5px}
@@ -346,7 +376,7 @@ label{font-size:12.5px;color:var(--muted);display:inline-flex;flex-direction:col
 
 /* ---------- right watchlist panel ---------- */
 .watchpanel{width:240px;flex-shrink:0;background:var(--panel2);
-  border-left:1px solid var(--line);display:flex;flex-direction:column;direction:rtl;
+  border-left:1px solid var(--line);display:flex;flex-direction:column;
   animation:fadeSlide .22s var(--ease)}
 .watchpanel[hidden]{display:none}
 .watchhead{display:flex;justify-content:space-between;align-items:center;
@@ -402,20 +432,31 @@ label{font-size:12.5px;color:var(--muted);display:inline-flex;flex-direction:col
 /* ---------- tables, misc panels ---------- */
 .tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .tbl table{width:100%;border-collapse:collapse;font-size:13.5px}
-.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:8px 9px;text-align:right;white-space:nowrap}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:8px 9px;text-align:start;white-space:nowrap}
 .tbl th{color:var(--muted);font-weight:700;background:var(--panel2);font-size:12px}
 .tbl tr:hover td{background:rgba(255,255,255,.02)}
 .muted{color:var(--muted);font-size:13px;line-height:1.65}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:820px){.grid2{grid-template-columns:1fr}}
 .grid2 .card{margin-bottom:0}
+.tabpage .card>label{margin:0 0 10px;vertical-align:top}
+.tabpage .card>label select,.tabpage .card>label input{width:100%}
+.grid2 .card .btn,#tab-calendar .btn,#tab-scanner .btn,#tab-alerts .btn,#tab-brief .btn{margin:2px 0 10px}
 .brief{white-space:pre-wrap;background:var(--panel2);border:1px solid var(--line);
   border-radius:8px;padding:14px;font-size:14px;line-height:1.95;min-height:120px}
-footer{padding:18px 14px 26px;color:var(--muted);font-size:12px;text-align:center;line-height:1.8}
+#calOut:empty::before,#scanOut:empty::before,#alertList:empty::before,
+#positionsNow:empty::before,#watchList:empty::before,.brief:empty::before{
+  content:"لا بيانات بعد — اضغط زر الحساب/الفحص أعلاه · Nothing yet — run the action above";
+  display:block;padding:16px 12px;color:var(--muted);font-size:13px;text-align:center;
+  border:1px dashed var(--line2);border-radius:8px;background:var(--panel2)}
+.brief:empty::before{border:none;background:transparent}
+#alertList:empty::before{content:"لا تنبيهات بعد — أضف تنبيهك الأول أعلاه · No alerts yet — add your first above"}
+#watchList:empty::before{content:"جارٍ جلب الأسعار الحقيقية… · Loading real prices…";border:none;background:transparent}
+footer{padding:18px 14px calc(26px + env(safe-area-inset-bottom,0px));color:var(--muted);font-size:12px;text-align:center;line-height:1.8}
 footer .sigfoot{font-size:11.5px;color:var(--gold);opacity:.9;line-height:1.75;
   margin:6px auto 0;max-width:900px}
 .up{color:var(--green)} .down{color:var(--red)}
-.backchart{position:fixed;bottom:18px;inset-inline-end:16px;z-index:60;
+.backchart{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));inset-inline-end:16px;z-index:60;
   background:var(--blue);color:#fff;border:none;border-radius:24px;
   padding:12px 20px;font-size:15px;font-weight:700;cursor:pointer;
   box-shadow:0 6px 24px rgba(0,0,0,.5);font-family:inherit;min-height:48px}
@@ -465,10 +506,15 @@ body:has(.tvdialog:not([hidden])),body.dialog-open{overflow:hidden}
 .indhint{color:#ffb4ae;font-size:12.5px;padding:2px 28px 8px}
 .indnote{padding:2px 28px 8px;font-size:12px}
 .indempty{text-align:center;padding:18px 8px}
+.helpbody h4{margin:14px 0 4px;color:var(--bright);font-size:14.5px}
+.helpbody h4:first-child{margin-top:0}
+.helpbody p{margin:0;font-size:13.5px;line-height:1.75;color:var(--text)}
+.helpbody .helpdisc{margin-top:16px;padding:10px 12px;border:1px solid rgba(201,162,75,.4);
+  border-radius:8px;background:rgba(201,162,75,.07);color:var(--gold2);font-size:12.5px}
 .tvtoast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:95;
   background:var(--panel3);color:var(--bright);border:1px solid var(--line2);border-radius:8px;
   padding:12px 20px;font-size:14.5px;box-shadow:0 12px 40px rgba(0,0,0,.55);
-  max-width:92vw;text-align:center;animation:fadeSlide .25s var(--ease)}
+  max-width:92vw;text-align:center;animation:toastIn .28s var(--ease-out)}
 .tvtoast[hidden]{display:none}
 
 /* ---------- immersive fullscreen: rail + decision + mode switch stay ----------
@@ -535,12 +581,12 @@ body.chart-immersive .drawprompt,.chartwrap:fullscreen .drawprompt{
   .topbtns .btn{min-height:44px;padding:7px 11px;font-size:12.5px}
   .disclaimer{font-size:11.5px;padding:5px 10px;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .tabs{padding:4px 8px 0}
+  .tabs{padding:2px 8px 0}
   .tabs button{padding:8px 11px;font-size:13px}
-  .tabpage{padding:8px}
+  .tabpage{padding:6px 8px 8px}
   .card{margin-bottom:8px}
   /* one slim symbol row; load is redundant (market change auto-loads) */
-  .controls{flex-wrap:nowrap;overflow-x:auto;padding:7px 10px;gap:7px;
+  .controls{flex-wrap:nowrap;overflow-x:auto;padding:5px 10px;gap:7px;
     scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .controls::-webkit-scrollbar{display:none}
   .controls label{flex:0 0 auto}
@@ -553,7 +599,7 @@ body.chart-immersive .drawprompt,.chartwrap:fullscreen .drawprompt{
   .badge{flex-shrink:0}
   .liveclock{display:none}
   .price{font-size:15px}
-  .tvtoolbar{padding:6px;gap:6px}
+  .tvtoolbar{padding:4px 6px;gap:6px}
   .autobtn{padding:9px 10px;font-size:13px;max-width:112px;overflow:hidden;text-overflow:ellipsis}
   .toolgroup{overflow:visible}
   .toolgroup button{padding:8px}
@@ -564,7 +610,13 @@ body.chart-immersive .drawprompt,.chartwrap:fullscreen .drawprompt{
   .toolmore .btnlabel{font-size:12px;font-weight:600}
   /* cap chart so bottom TF bar also fits the first 640px viewport:
      chrome above chart ~275px + chart + TF bar 53px <= 100dvh */
-  #tvwrap{height:min(54dvh,calc(100dvh - 328px - var(--paneTotal,0px)));min-height:300px}
+  /* v14 budget: chrome above chart ≈268px after trims (topbar54+
+     disclaimer44+tabs47+pad6+controls64+toolbar53) + chartInfo 0
+     (empty) + TF bar 53px = 321; reserve 336 keeps TF inside
+     360×640 with 15px slack and chart ≥300px (was -328 reserve
+     with taller chrome: TF bottom sat below the fold) */
+  #tvwrap{height:min(58dvh,calc(100dvh - 336px - var(--paneTotal,0px)));min-height:280px}
+  .chartinfo:empty{padding:0}
   body[data-panes="1"] #tvwrap,body[data-panes="2"] #tvwrap{min-height:150px}
   #rsipane,#macdpane{height:72px}
   #tvLegend{font-size:10.5px;max-width:calc(100% - 84px)}
@@ -590,6 +642,7 @@ body.chart-immersive .drawprompt,.chartwrap:fullscreen .drawprompt{
     font-size:14.5px;font-weight:700;flex-direction:row}
   .toolschev{color:var(--muted);transition:transform .2s var(--ease)}
   .tools:has(#toolsToggle:checked) .toolschev{transform:rotate(180deg)}
+  .tools:has(#toolsToggle:focus-visible) .toolshead{outline:2px solid var(--blue2);outline-offset:-2px}
   .toolsbody{display:none;padding:0 12px 12px}
   .tools:has(#toolsToggle:checked) .toolsbody{display:block;max-height:72dvh;
     overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
@@ -603,6 +656,31 @@ body.chart-immersive .drawprompt,.chartwrap:fullscreen .drawprompt{
   .immbtn{padding:8px 10px}
   .immbtn .btnlabel{font-size:12px}
 }
+@media(min-width:641px){.toolstoggle{display:none}}
 @media(min-width:641px) and (max-width:900px){
   #tvwrap{height:520px}
 }
+
+/* ---------- print: chart + analysis, no chrome ---------- */
+@media print{
+  .topbar,.disclaimer,.tabs,.controls,.tools,.tvtoolbar,.drawrail,.tfbar,
+  .hint,.backchart,.fsbig,.skiplink,footer{display:none!important}
+  body{background:#fff}
+  .tabpage{padding:0;max-width:none}
+  .layout{display:block}
+  .card{border:none;margin:0}
+}
+/* ---------- Windows forced-colors: keep controls legible ---------- */
+@media(forced-colors:active){
+  .btn,.tabs button,.tfbar button,.drawrail button,.toolgroup button{border:1px solid ButtonText}
+  .tabs button.active,.tfbar button.active{outline:2px solid Highlight}
+}
+
+/* ---------- v14 polish: scrollbars, selection, numerals ---------- */
+.tools::-webkit-scrollbar,.toolsettings::-webkit-scrollbar,.tvdialog-body::-webkit-scrollbar{width:8px}
+.tools::-webkit-scrollbar-thumb,.toolsettings::-webkit-scrollbar-thumb,
+.tvdialog-body::-webkit-scrollbar-thumb{background:var(--line2);border-radius:4px}
+.tools::-webkit-scrollbar-thumb:hover{background:#454a59}
+.tbl td,.autocell b,.watchrow .wprice,.watchrow .wchg{font-variant-numeric:tabular-nums}
+.grp{color:var(--gold);opacity:.85}
+.helpbody h4{color:var(--gold2)}

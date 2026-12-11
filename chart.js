@@ -46,6 +46,26 @@
     cfg.bg = CFG_DEF.bg; cfg.gridColor = CFG_DEF.gridColor;
   }
   function saveCfg() { try { localStorage.setItem('gannChartSettings', JSON.stringify(cfg)); } catch (e) {} }
+  /* A corrupt/hand-edited settings blob must never blank the price axis:
+     an unknown scaleSide hid BOTH scales, an out-of-range scaleMode /
+     crosshairMode is rejected by LWC. Sanitize on load and on every set. */
+  function sanitizeCfg() {
+    if (cfg.scaleSide !== 'left' && cfg.scaleSide !== 'right') cfg.scaleSide = 'right';
+    cfg.scaleMode = [0, 1, 2].includes(+cfg.scaleMode) ? +cfg.scaleMode : 0;
+    cfg.crosshairMode = [0, 1, 2].includes(+cfg.crosshairMode) ? +cfg.crosshairMode : 1;
+    for (const k of ['bg', 'gridColor', 'upColor', 'downColor'])
+      if (typeof cfg[k] !== 'string' || !cfg[k]) cfg[k] = CFG_DEF[k];
+    for (const k of ['gridVisible', 'wickVisible', 'borderVisible', 'lastPriceLine', 'countdown'])
+      cfg[k] = cfg[k] !== false;
+  }
+  sanitizeCfg();
+  /* '#rrggbb' + alpha -> rgba(); anything else passes through unchanged. */
+  function rgba(col, a) {
+    const m = /^#([0-9a-f]{6})$/i.exec(col || '');
+    if (!m) return col;
+    const n = parseInt(m[1], 16);
+    return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
 
   function theme() {
     return {
@@ -59,7 +79,7 @@
         vertLine: { color: '#758696', width: 1, style: 3, labelBackgroundColor: '#363a45' },
         horzLine: { color: '#758696', width: 1, style: 3, labelBackgroundColor: '#363a45' },
       },
-      rightPriceScale: { borderColor: '#2a2e39', scaleMargins: { top: 0.08, bottom: 0.08 }, visible: cfg.scaleSide === 'right' },
+      rightPriceScale: { borderColor: '#2a2e39', scaleMargins: { top: 0.08, bottom: 0.08 }, visible: cfg.scaleSide === 'right', mode: cfg.scaleMode },
       leftPriceScale: { borderColor: '#2a2e39', scaleMargins: { top: 0.08, bottom: 0.08 }, visible: cfg.scaleSide === 'left', mode: cfg.scaleMode },
       // rightOffset + the whitespace future series (below) give Gann
       // projections real timescale room beyond the last candle.
@@ -417,9 +437,15 @@
       const per = indCfg.bb.period, mult = indCfg.bb.mult;
       const mid = smaArr(closes, per);
       const up = new Array(closes.length).fill(null), dn = new Array(closes.length).fill(null);
-      for (let i = per - 1; i < closes.length; i++) {
-        let s = 0; for (let j = i - per + 1; j <= i; j++) s += (closes[j] - mid[i]) ** 2;
-        const sd = Math.sqrt(s / per); up[i] = mid[i] + mult * sd; dn[i] = mid[i] - mult * sd;
+      // Sliding sum-of-squares: O(n), not O(n*period) per live tick.
+      let sq = 0;
+      for (let i = 0; i < closes.length; i++) {
+        sq += closes[i] * closes[i];
+        if (i >= per) sq -= closes[i - per] * closes[i - per];
+        if (i >= per - 1 && mid[i] != null) {
+          const sd = Math.sqrt(Math.max(0, sq / per - mid[i] * mid[i]));
+          up[i] = mid[i] + mult * sd; dn[i] = mid[i] - mult * sd;
+        }
       }
       if (!indSeries.bb) indSeries.bb = [
         chart.addLineSeries({ priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }),
@@ -427,10 +453,11 @@
         chart.addLineSeries({ priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }),
       ];
       indValues.bb = { up: up, mid: mid, dn: dn };
-      const bc = indCfg.bb.color;
-      indSeries.bb[0].applyOptions({ color: bc, lineWidth: indCfg.bb.width });
-      indSeries.bb[1].applyOptions({ color: bc, lineWidth: indCfg.bb.width });
-      indSeries.bb[2].applyOptions({ color: bc, lineWidth: indCfg.bb.width });
+      const bc = indCfg.bb.color, bk = bc + '|' + indCfg.bb.width;
+      if (indSeries.bb[0]._optKey !== bk) {
+        indSeries.bb[0]._optKey = bk;
+        for (const bs of indSeries.bb) bs.applyOptions({ color: bc, lineWidth: indCfg.bb.width });
+      }
       if (incremental) {
         try {
           indSeries.bb[0].update(lastPoint(up)); indSeries.bb[1].update(lastPoint(mid)); indSeries.bb[2].update(lastPoint(dn));
@@ -457,8 +484,8 @@
     const th = theme();
     return TV.createChart(c, Object.assign({}, th, {
       width: c.clientWidth || 800, height: height,
-      rightPriceScale: { borderColor: '#2a2e39', scaleMargins: { top: 0.12, bottom: 0.08 } },
-      leftPriceScale: { visible: false },
+      rightPriceScale: { borderColor: '#2a2e39', scaleMargins: { top: 0.12, bottom: 0.08 }, visible: cfg.scaleSide === 'right' },
+      leftPriceScale: { borderColor: '#2a2e39', scaleMargins: { top: 0.12, bottom: 0.08 }, visible: cfg.scaleSide === 'left' },
       timeScale: { borderColor: '#2a2e39', visible: false, rightOffset: 12 },
       handleScroll: false, handleScale: false,
     }));
@@ -469,9 +496,9 @@
     try { s.setData(futureWhitespace()); } catch (e) {}
     return s;
   }
-  function syncPane(pane) {
+  function syncPane(pane, range) {
     if (!pane || !chart) return;
-    const r = chart.timeScale().getVisibleLogicalRange();
+    const r = range || chart.timeScale().getVisibleLogicalRange();
     if (r) { syncing = true; try { pane.timeScale().setVisibleLogicalRange(r); } catch (e) {} syncing = false; }
   }
   function refreshPanes(incremental) {
@@ -484,12 +511,14 @@
     if (macdBoxEl && macdBoxEl.style.display !== md) macdBoxEl.style.display = md;
     const paneCount = (rd === 'block' ? 1 : 0) + (md === 'block' ? 1 : 0);
     const paneTotal = (rd === 'block' ? paneHeight('rsi') : 0) + (md === 'block' ? paneHeight('macd') : 0);
-    if (document.body) {
+    const paneSig = paneCount + '|' + paneTotal;
+    if (document.body && refreshPanes._sig !== paneSig) {
+      refreshPanes._sig = paneSig;
       document.body.dataset.panes = String(paneCount);
       document.body.style.setProperty('--paneTotal', paneTotal + 'px');
     }
-    if (rsiBoxEl) rsiBoxEl.style.height = paneHeight('rsi') + 'px';
-    if (macdBoxEl) macdBoxEl.style.height = paneHeight('macd') + 'px';
+    if (rsiBoxEl && rsiBoxEl.style.height !== paneHeight('rsi') + 'px') rsiBoxEl.style.height = paneHeight('rsi') + 'px';
+    if (macdBoxEl && macdBoxEl.style.height !== paneHeight('macd') + 'px') macdBoxEl.style.height = paneHeight('macd') + 'px';
     ensurePaneChrome();
     if (ind.rsi && candles.length) {
       if (!rsiChart) {
@@ -536,7 +565,7 @@
         setPaneLabel('macdpane', 'MACD ' + indCfg.macd.fast + ',' + indCfg.macd.slow + ',' + indCfg.macd.signal,
           m.macd[candles.length - 1], null);
         const histPt = i => (m.hist[i] != null)
-          ? { time: sec(candles[i].t), value: m.hist[i], color: m.hist[i] >= 0 ? 'rgba(38,166,154,.65)' : 'rgba(239,83,80,.65)' }
+          ? { time: sec(candles[i].t), value: m.hist[i], color: rgba(m.hist[i] >= 0 ? cfg.upColor : cfg.downColor, 0.65) }
           : { time: sec(candles[i].t) };
         if (incremental) {
           try {
@@ -559,9 +588,14 @@
     if (rsiBoxEl) rsiBoxEl.style.height = paneHeight('rsi') + 'px';
     if (macdBoxEl) macdBoxEl.style.height = paneHeight('macd') + 'px';
   }
+  const paneLabelCache = {};
   function setPaneLabel(boxId, name, value, digits) {
-    const box = document.getElementById(boxId);
-    const lab = box && box.querySelector('.panelabel');
+    let lab = paneLabelCache[boxId];
+    if (!lab) {
+      const box = document.getElementById(boxId);
+      lab = box && box.querySelector('.panelabel');
+      if (lab) paneLabelCache[boxId] = lab;
+    }
     if (!lab) return;
     const v = (value == null || !isFinite(value)) ? '—'
       : (digits != null ? value.toFixed(digits) : fmtP(value));
@@ -589,8 +623,11 @@
      on the top edge to resize the pane. DOM chrome, never plot text. */
   function ensurePaneChrome() {
     for (const [boxId, name] of [['rsipane', 'rsi'], ['macdpane', 'macd']]) {
+      if (ensurePaneChrome['done_' + boxId]) continue;
       const box = document.getElementById(boxId);
-      if (!box || box.querySelector('.paneclose')) continue;
+      if (!box) continue;
+      if (box.querySelector('.paneclose')) { ensurePaneChrome['done_' + boxId] = true; continue; }
+      ensurePaneChrome['done_' + boxId] = true;
       const close = document.createElement('button');
       close.type = 'button'; close.className = 'paneclose'; close.textContent = '✕';
       close.setAttribute('aria-label', 'إغلاق لوحة ' + name.toUpperCase() + ' · Close ' + name.toUpperCase() + ' pane');
@@ -609,8 +646,11 @@
         e.preventDefault();
         const startY = e.clientY, startH = paneHeight(name);
         const move = ev => {
+          // Resize only: refreshPanes() recomputes RSI/MACD + full setData,
+          // which per pointermove was the pane-drag jank. Data refreshes
+          // once on release (up handler).
           paneHeights[name] = Math.max(56, Math.min(240, Math.round(startH + (ev.clientY - startY))));
-          resizePanes(); refreshPanes(false);
+          resizePanes();
         };
         const up = () => {
           window.removeEventListener('pointermove', move);
@@ -663,8 +703,13 @@
   }
   function xTimeCoord(ms) {
     const ts = chart.timeScale();
-    const direct = ts.timeToCoordinate(sec(ms));
-    if (direct != null) return direct;
+    // Direct lookup only for an exact-second time: sec() floors, so a
+    // body-dragged anchor at bar+400ms used to snap back to the bar x
+    // (visible drift on 30s/1m). Sub-second anchors interpolate below.
+    if (ms % 1000 === 0) {
+      const direct = ts.timeToCoordinate(sec(ms));
+      if (direct != null) return direct;
+    }
     if (!candles.length) return -9999;
     let lo = 0, hi = candles.length - 1;
     if (ms <= candles[0].t) return logicalX((ms - candles[0].t) / barStepMs());
@@ -677,15 +722,14 @@
     const frac = (ms - candles[lo].t) / Math.max(1, candles[hi].t - candles[lo].t);
     return logicalX(lo + frac);
   }
-  let scaleWidthCache = null;
+  let scaleWidthCache = null; // kept for invalidation sites; see below
   function scaleWidths() {
-    // priceScale().width() can throw before the scale is laid out (side switch).
-    if (scaleWidthCache && scaleWidthCache.side === cfg.scaleSide &&
-        scaleWidthCache.w === (el ? el.clientWidth : 0)) return scaleWidthCache.val;
+    // Always ask LWC: the axis width also changes with label magnitude
+    // (BTC -> sub-$1 market) and log/% mode, not just side/container
+    // width — the old cache then clipped drawings under the axis.
+    // width() is a cheap field read; helpers() is per-frame, not per-item.
     const w = side => { try { return chart.priceScale(side).width() || 64; } catch (e) { return 64; } };
-    const val = { lw: cfg.scaleSide === 'left' ? w('left') : 0, rw: cfg.scaleSide === 'right' ? w('right') : 0 };
-    scaleWidthCache = { side: cfg.scaleSide, w: el ? el.clientWidth : 0, val: val };
-    return val;
+    return { lw: cfg.scaleSide === 'left' ? w('left') : 0, rw: cfg.scaleSide === 'right' ? w('right') : 0 };
   }
   /* Forward projection geometry for the app painter (fans etc.).
      A fan anchored at bar `anchorI` projects FORWARD to the visible right
@@ -702,12 +746,14 @@
     return { x1: H.x(anchorI), y1: H.y(anchorPrice), x2: H.x(end), y2: H.y(endPrice),
       anchorIndex: anchorI, endIndex: end, endPrice: endPrice };
   }
+  let Hcache = null;
   function helpers() {
     const ts = chart.timeScale();
     const sw = scaleWidths();
-    const H = {
-      w: el.clientWidth, h: el.clientHeight,
-      plotX: sw.lw, plotW: el.clientWidth - sw.lw - sw.rw, plotH: el.clientHeight - 26,
+    // One reused helpers object (fields refreshed per call): allocating
+    // H + closures every overlay frame was pure GC pressure during pan.
+    const H = Hcache || (Hcache = {
+      w: 0, h: 0, plotX: 0, plotW: 0, plotH: 0,
       x: logicalX, // interpolates fractional indices (see logicalX)
       xTime: xTimeCoord,
       y: p => { const v = candleSeries.priceToCoordinate(p); return v == null ? -9999 : v; },
@@ -743,7 +789,12 @@
         fanSegment(H, anchorI, anchorPrice, dir, unit, ratio, endI),
       projectForward: (anchorI, anchorPrice, slopePerBar, endI) =>
         fanSegment(H, anchorI, anchorPrice, 1, slopePerBar, 1, endI),
-    };
+    });
+    H.w = el.clientWidth; H.h = el.clientHeight;
+    H.plotX = sw.lw; H.plotW = H.w - sw.lw - sw.rw; H.plotH = H.h - 26;
+    H.candles = candles; H.lastIndex = candles.length - 1;
+    H.futureBars = FUTURE_BARS; H.futureEndIndex = candles.length - 1 + FUTURE_BARS;
+    H.barStepMs = barStepMs();
     return H;
   }
   function drawOverlay() {
@@ -803,7 +854,9 @@
     const tick = () => {
       // Route through requestOverlay so a frame never paints twice, however
       // many sources (range change, drag, tick, this loop) ask for one.
-      if (chart && candles.length && overlaySig() !== lastSig) requestOverlay();
+      // Already inside rAF: paint NOW. Routing via requestOverlay()
+      // deferred axis-drag repaints a full frame behind the candles.
+      if (chart && candles.length && overlaySig() !== lastSig) drawOverlay();
       if (performance.now() < syncUntil) requestAnimationFrame(tick);
       else syncLoopOn = false;
     };
@@ -828,7 +881,7 @@
     const color = d.color || DRAW_COLORS[d.type] || '#4da3ff';
     const a = ptXY(H, d.p1);
     const seg = (p, q, col, dash, w) => {
-      ctx.strokeStyle = col || color; ctx.lineWidth = (w || 1.6) + (boost ? 1.6 : 0); ctx.setLineDash(dash || []);
+      ctx.strokeStyle = col || color; ctx.lineWidth = (w || d.width || 1.6) + (boost ? 1.6 : 0); ctx.setLineDash(dash || []);
       ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); ctx.setLineDash([]);
     };
     const dot = (p, r) => {
@@ -1129,9 +1182,10 @@
     }
     return parts.length ? '<br>' + parts.join(' ') : '';
   }
+  let lastLegendKey = null;
   function updateLegend(c, idx) {
     if (!legendEl) return;
-    if (!c) { if (lastLegendHtml !== '') { lastLegendHtml = ''; legendEl.innerHTML = ''; } return; }
+    if (!c) { lastLegendKey = null; if (lastLegendHtml !== '') { lastLegendHtml = ''; legendEl.innerHTML = ''; } return; }
     if (idx == null || idx < 0 || idx >= candles.length) {
       idx = candles.length - 1;
       // Crosshair candle: find its index so indicator values follow it.
@@ -1140,10 +1194,19 @@
         if (found >= 0) idx = found;
       }
     }
+    // Crosshair/tick storms re-ask for the identical legend: bail on a
+    // cheap primitive key before building HTML / formatting volume.
+    const symRaw = opts.symbolLabel ? opts.symbolLabel() : '';
+    const indKey = indicatorLegendHtml(idx);
+    const legendKey = [c.t, c.o, c.h, c.l, c.c, c.v || 0, symRaw, measureText, indKey,
+      cfg.upColor, cfg.downColor].join('|');
+    if (legendKey === lastLegendKey) return;
+    lastLegendKey = legendKey;
     const chg = c.o ? (c.c - c.o) / c.o * 100 : 0;
     const abs = c.c - c.o;
     const col = c.c >= c.o ? cfg.upColor : cfg.downColor;
-    const sym = opts.symbolLabel ? opts.symbolLabel() : '';
+    const sym = String(symRaw).replace(/[&<>"']/g, ch =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     const dt = new Date(c.t);
     const pad2 = n => String(n).padStart(2, '0');
     const dateStr = dt.getUTCFullYear() + '-' + pad2(dt.getUTCMonth() + 1) + '-' + pad2(dt.getUTCDate()) +
@@ -1156,7 +1219,7 @@
       ' <span class="lg-k">C</span> <span style="color:' + col + '">' + fmtP(c.c) + '</span>' +
       ' <span style="color:' + col + '">' + (abs >= 0 ? '+' : '') + fmtP(abs) + ' (' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%)</span>' +
       (c.v ? ' <span class="lg-k">Vol</span> <span>' + Number(c.v).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '</span>' : '') +
-      indicatorLegendHtml(idx) +
+      indKey +
       (measureText ? '<br><span class="lg-measure">' + measureText + '</span>' : '');
     // Crosshair/tick storms re-ask for the same legend; write DOM once.
     if (html !== lastLegendHtml) { lastLegendHtml = html; legendEl.innerHTML = html; }
@@ -1215,7 +1278,9 @@
     };
   }
   function applySettings() {
+    sanitizeCfg();
     if (!chart) return;
+    countdownSig = ''; selBarSig = '';
     const th = theme();
     chart.applyOptions({ layout: th.layout, grid: th.grid, crosshair: th.crosshair,
       rightPriceScale: th.rightPriceScale, leftPriceScale: th.leftPriceScale });
@@ -1244,7 +1309,7 @@
     return candles.map(c => ({ time: sec(c.t), open: c.o, high: c.h, low: c.l, close: c.c }));
   }
   function volData() {
-    return candles.map(c => ({ time: sec(c.t), value: c.v || 0, color: c.c >= c.o ? 'rgba(38,166,154,' + (indCfg.volume.opacity || 0.45) + ')' : 'rgba(239,83,80,' + (indCfg.volume.opacity || 0.45) + ')' }));
+    return candles.map(c => ({ time: sec(c.t), value: c.v || 0, color: rgba(c.c >= c.o ? cfg.upColor : cfg.downColor, indCfg.volume.opacity || 0.45) }));
   }
   function pushMainData() {
     const isCandle = ['candles', 'hollow', 'heikin'].includes(chartType);
@@ -1253,11 +1318,11 @@
     candleSeries.applyOptions(Object.assign(candleOptions(), { visible: isCandle }));
     if (barSeries) {
       barSeries.setData(chartType === 'bars' ? seriesData() : []);
-      barSeries.applyOptions({ visible: chartType === 'bars' });
+      barSeries.applyOptions({ visible: chartType === 'bars', priceLineVisible: cfg.lastPriceLine, lastValueVisible: true });
     }
     if (lineSeries) {
       lineSeries.setData(['line', 'area'].includes(chartType) ? candles.map(c => ({ time: sec(c.t), value: c.c })) : []);
-      lineSeries.applyOptions({ visible: ['line', 'area'].includes(chartType) });
+      lineSeries.applyOptions({ visible: ['line', 'area'].includes(chartType), priceLineVisible: cfg.lastPriceLine, lastValueVisible: true });
     }
   }
   function applyPriceFormat() {
@@ -1280,6 +1345,8 @@
      180 bars meant ~1.2px/bar: endpoints sat inside each other's touch
      radius and precise drawing was impossible. Phone opens at 60-80 bars
      (~3.2px/bar, TradingView-mobile-like); desktop keeps 180. */
+  /* Future bars shown past the last candle: phone plot is precious. */
+  function futureOffset() { return (el && el.clientWidth <= 480) ? 8 : 20; }
   function defaultViewWidth() {
     const w = el ? el.clientWidth : 900;
     if (w <= 480) {
@@ -1289,6 +1356,7 @@
     return 180;
   }
   function setCandles(cs, o) {
+    if (!chart || !candleSeries || !volSeries) return;
     o = o || {};
     // Capture the outgoing view BEFORE replacing data: a same-market TF
     // switch must keep the user's zoom width, and if a drawing is selected
@@ -1310,7 +1378,7 @@
     if (o.fit !== false && candles.length) {
       const n = candles.length;
       const phone = el && el.clientWidth <= 480;
-      const future = phone ? 8 : 20; // projection room, TradingView-style
+      const future = futureOffset(); // projection room, TradingView-style
       let width = defaultViewWidth();
       // Same-market reload/TF switch (selection or pending survived, or a
       // sane user zoom exists): keep the width the user chose.
@@ -1341,6 +1409,7 @@
     requestOverlay();
   }
   function prependCandles(all, added) {
+    if (!chart || !volSeries) return;
     const r = chart.timeScale().getVisibleLogicalRange();
     const oldLen = candles.length;
     candles = dedupeSecs(all.slice());
@@ -1360,7 +1429,7 @@
     requestOverlay();
   }
   function updateCandle(c) {
-    if (!candles.length || !c) return;
+    if (!chart || !candles.length || !c) return;
     const last = candles[candles.length - 1];
     let newBar = false, trimmed = false;
     if (sec(c.t) === sec(last.t)) candles[candles.length - 1] = c;
@@ -1391,7 +1460,7 @@
     } else if (chartType === 'bars' && barSeries) {
       barSeries.update({ time: sec(c.t), open: c.o, high: c.h, low: c.l, close: c.c });
     } else if (lineSeries) lineSeries.update({ time: sec(c.t), value: c.c });
-    volSeries.update({ time: sec(c.t), value: c.v || 0, color: c.c >= c.o ? 'rgba(38,166,154,' + (indCfg.volume.opacity || 0.45) + ')' : 'rgba(239,83,80,' + (indCfg.volume.opacity || 0.45) + ')' });
+    volSeries.update({ time: sec(c.t), value: c.v || 0, color: rgba(c.c >= c.o ? cfg.upColor : cfg.downColor, indCfg.volume.opacity || 0.45) });
     if (newBar) pushFutureWhitespace(); // roll the future window forward (bar close only, never per tick)
     updateLegend(candles[candles.length - 1]);
     refreshIndicators(trimmed);
@@ -1421,10 +1490,13 @@
       .sort((a, b) => a.time - b.time);
     applyMarkers();
   }
+  const CHART_TYPES = ['candles', 'hollow', 'heikin', 'bars', 'line', 'area'];
   function setChartType(type) {
+    // An unknown type used to hide every series (blank, dead chart).
+    if (!chart || !CHART_TYPES.includes(type)) return chartType;
     chartType = type;
     if (type === 'bars' && !barSeries) {
-      barSeries = chart.addBarSeries({ upColor: cfg.upColor, downColor: cfg.downColor, priceLineColor: '#758696', priceScaleId: cfg.scaleSide });
+      barSeries = chart.addBarSeries({ upColor: cfg.upColor, downColor: cfg.downColor, priceLineColor: '#758696', priceLineVisible: cfg.lastPriceLine, lastValueVisible: true, priceScaleId: cfg.scaleSide });
       applyPriceFormat();
     }
     if (['line', 'area'].includes(type)) {
@@ -1433,14 +1505,15 @@
       if (lineSeries && wantArea !== !!isArea) { chart.removeSeries(lineSeries); lineSeries = null; }
       if (!lineSeries) {
         lineSeries = wantArea
-          ? chart.addAreaSeries({ lineColor: '#2962ff', topColor: 'rgba(41,98,255,.35)', bottomColor: 'rgba(41,98,255,.02)', lineWidth: 2, priceScaleId: cfg.scaleSide })
-          : chart.addLineSeries({ color: '#2962ff', lineWidth: 2, priceScaleId: cfg.scaleSide });
+          ? chart.addAreaSeries({ lineColor: '#2962ff', topColor: 'rgba(41,98,255,.35)', bottomColor: 'rgba(41,98,255,.02)', lineWidth: 2, priceLineVisible: cfg.lastPriceLine, lastValueVisible: true, priceScaleId: cfg.scaleSide })
+          : chart.addLineSeries({ color: '#2962ff', lineWidth: 2, priceLineVisible: cfg.lastPriceLine, lastValueVisible: true, priceScaleId: cfg.scaleSide });
         applyPriceFormat();
       }
     }
     pushMainData();
     applyMarkers();
     requestOverlay();
+    return chartType;
   }
 
   /* ---------- drawing tool state, point prompt, toast ---------- */
@@ -1521,8 +1594,14 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { if (toastEl) toastEl.style.opacity = '0'; }, 2600);
   }
+  let interactivityMode = '';
   function applyInteractivity() {
     if (!chart) return;
+    // applyOptions on every pointerup/tool tap invalidated LWC layout
+    // even when nothing changed; only apply on a real mode transition.
+    const mode = ownPinch ? 'ownpinch' : (pinchActive || (tool === 'cursor' && !drag)) ? 'full' : 'draw';
+    if (mode === interactivityMode) return;
+    interactivityMode = mode;
     const full = {
       handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true },
       handleScale: { axisPressedMouseMove: { time: true, price: true }, axisDoubleClickReset: { time: true, price: true }, mouseWheel: true, pinch: true },
@@ -1640,10 +1719,10 @@
   /* Eraser STAYS ACTIVE until the user changes tool (TradingView): erase
      several drawings in a row, swipe across them, a miss costs nothing.
      Locked drawings are protected AND say so. Returns 'erased'|'locked'|'miss'. */
-  function eraseAt(px, py, quiet) {
+  function eraseAt(px, py, quiet, skipUndo) {
     const hit = hitTest(px, py, 1.3, { skipLocked: true }); // locked = protected
     if (hit) {
-      pushUndo();
+      if (!skipUndo) pushUndo(); // swipe-erase: one undo for the gesture
       drawings = drawings.filter(d => d.id !== hit.d.id);
       if (selectedId === hit.d.id) selectedId = null;
       saveDrawings();
@@ -1663,8 +1742,18 @@
   }
 
   /* ---------- pointer interaction: select / drag drawings ---------- */
-  function eventPoint(e) {
+  let rectCache = null;
+  function refreshRect() {
+    if (!el) return null;
     const r = el.getBoundingClientRect();
+    rectCache = { left: r.left, top: r.top };
+    return rectCache;
+  }
+  function eventPoint(e) {
+    // Cached rect: getBoundingClientRect() on every window pointermove
+    // forced layout whenever the legend had just been rewritten.
+    // Refreshed per gesture (pointerdown), scroll, resize, fullscreen.
+    const r = rectCache || refreshRect() || { left: 0, top: 0 };
     const t = e.touches && e.touches[0] ? e.touches[0] : e;
     return { x: t.clientX - r.left, y: t.clientY - r.top };
   }
@@ -1724,15 +1813,30 @@
   function inDrawArea(p) {
     if (!chart || !el) return false;
     const H = helpers();
-    return p.x >= H.plotX && p.x <= el.clientWidth && p.y >= 0 && p.y <= H.plotH;
+    // Plot + whichever price-axis strip exists (left scale: the strip is
+    // x<plotX — the old x>=plotX test made it dead for drawings).
+    return p.x >= 0 && p.x <= el.clientWidth && p.y >= 0 && p.y <= H.plotH;
   }
   function beginDrag(hit, p, pointerId) {
     const d = hit.d;
     selectDrawing(d.id);
     if (isLocked(d)) return false; // locked: selectable, never draggable
-    // pixel -> data conversion factors, frozen at grab time for smoothness
-    const a1 = pointToAnchor(p.x, p.y);
-    const a2 = pointToAnchor(p.x + 40, p.y + 40);
+    // Pixel -> data factors frozen at grab time. RAW conversion, never
+    // pointToAnchor: magnet snap there could zero/inflate msPerPx and
+    // pricePerPx, making body drags jump or freeze with magnet on.
+    const rawAt = (x, y) => {
+      const logical = logicalAtX(x);
+      const price = candleSeries.coordinateToPrice(y);
+      if (logical == null || price == null || !candles.length) return null;
+      const lastI = candles.length - 1;
+      const time = logical >= lastI ? candles[lastI].t + (logical - lastI) * barStepMs()
+        : logical <= 0 ? candles[0].t + logical * barStepMs()
+        : candles[Math.floor(logical)].t + (logical - Math.floor(logical)) *
+          (candles[Math.floor(logical) + 1].t - candles[Math.floor(logical)].t);
+      return { time: time, price: price };
+    };
+    const a1 = rawAt(p.x, p.y);
+    const a2 = rawAt(p.x + 40, p.y + 40);
     // Endpoint grab offset: the handle must follow the finger's DELTA,
     // not teleport to the finger centroid (a grab 20px off the handle
     // used to jump the endpoint 20px on the first move).
@@ -1746,6 +1850,7 @@
       orig: JSON.parse(JSON.stringify({ p1: d.p1, p2: d.p2, p3: d.p3 })),
       msPerPx: (a1 && a2) ? (a2.time - a1.time) / 40 : barStepMs() / 8,
       pricePerPx: (a1 && a2) ? (a2.price - a1.price) / 40 : 0,
+      grabPrice: a1 ? a1.price : null, // log-scale body drag is multiplicative
       moved: false, undoPushed: false };
     applyInteractivity();
     if (el) el.style.cursor = 'grabbing';
@@ -1790,7 +1895,7 @@
     if (firstMoved && pts.length >= 2 && chart) {
       const r = chart.timeScale().getVisibleLogicalRange();
       const cx = (pts[0].x + pts[1].x) / 2;
-      if (r) ownPinch = {
+      if (r && logicalAtX(cx) != null) ownPinch = {
         d0: Math.max(24, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)),
         w0: r.to - r.from, cx0: cx, cLogical: logicalAtX(cx),
       };
@@ -1827,18 +1932,19 @@
     let from = ownPinch.cLogical - (cx - H.plotX) / spacing;
     const maxTo = candles.length - 1 + FUTURE_BARS + 12;
     from = Math.max(-20, Math.min(from, maxTo - width));
+    // Range-change handler repaints the overlay; no duplicate request.
     try { chart.timeScale().setVisibleLogicalRange({ from: from, to: from + width }); } catch (e) {}
-    requestOverlay();
   }
   function onPointerDown(e) {
     if (e.button != null && e.button !== 0) return;
+    refreshRect();
     const p = eventPoint(e);
     trackPointer(e, p);
     if (pinchActive) return; // second finger: pinch, never a tap/drag
     if (!inDrawArea(p)) return; // time axis / outside: LWC owns it
     if (tool !== 'cursor') {
       const anchor = pointToAnchor(p.x, p.y);
-      if (!anchor) return;
+      if (!anchor) { showToast('⏳ انتظر تحميل بيانات الشارت أولًا'); return; }
       drawGesture = { pointerId: e.pointerId, start: p, last: p, anchor: anchor,
         pointerType: e.pointerType || 'mouse',
         pendingBefore: pending.slice(), moved: false, tool: tool, erasedAny: false };
@@ -1909,7 +2015,12 @@
       try { macdChart.setCrosshairPosition(lastMacdArr[idx], sec(c.t), macdLine); } catch (e) {}
     }
     updateLegend(c, idx);
-    if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+    // Vibrate on ENTRY only — this runs per scrub move and buzzed the
+    // phone continuously while dragging the crosshair.
+    if (!showCrosshairAt._buzzed && navigator.vibrate) {
+      showCrosshairAt._buzzed = true;
+      try { navigator.vibrate(12); } catch (e) {}
+    }
   }
   let lastHoverCheck = { x: -999, y: -999, t: 0 };
   function scheduleHover(p) {
@@ -1932,6 +2043,11 @@
     }
     if (pinchActive) { if (ownPinch) updateOwnPinch(); return; }
     if (downInfo && downInfo.crosshair && !drag) { showCrosshairAt(p.x, p.y); return; }
+    if (!drag && !drawGesture && !pinchActive && !downInfo &&
+        ((e.pointerType || 'mouse') !== 'mouse' || e.buttons || tool !== 'cursor' ||
+         !(e.target && el && (e.target === el || (el.contains && el.contains(e.target)))))) {
+      return; // idle move elsewhere on the page: nothing chart-side to do
+    }
     if (downInfo && !drag && Math.hypot(p.x - downInfo.x, p.y - downInfo.y) > 9) {
       clearTimeout(longPressTimer); // finger is panning, not long-pressing
     }
@@ -1950,7 +2066,7 @@
           for (let i = 1; i <= n; i++) {
             const qx = drawGesture.last.x + (p.x - drawGesture.last.x) * i / n;
             const qy = drawGesture.last.y + (p.y - drawGesture.last.y) * i / n;
-            if (eraseAt(qx, qy, true) === 'erased') drawGesture.erasedAny = true;
+            if (eraseAt(qx, qy, true, drawGesture.erasedAny) === 'erased') drawGesture.erasedAny = true;
           }
           drawGesture.last = p;
           if (drawGesture.erasedAny) drawGesture.moved = true;
@@ -2000,16 +2116,25 @@
       else d[drag.part] = anchor;
     } else {
       const dTime = dx * drag.msPerPx, dPrice = dy * drag.pricePerPx;
+      // Log scale: a constant price shift drifts away from the finger
+      // (equal pixels = equal RATIOS). Shift multiplicatively there.
+      let factor = null;
+      if (cfg.scaleMode === 1 && drag.grabPrice > 0) {
+        const nowPrice = candleSeries.coordinateToPrice(p.y);
+        if (nowPrice > 0) factor = nowPrice / drag.grabPrice;
+      }
+      const shift = v => factor != null ? v * factor : v + dPrice;
       for (const k of ['p1', 'p2', 'p3']) {
         if (!drag.orig[k]) continue;
-        if (d.type === 'hline') d[k] = { time: drag.orig[k].time, price: drag.orig[k].price + dPrice };
+        if (d.type === 'hline') d[k] = { time: drag.orig[k].time, price: shift(drag.orig[k].price) };
         else if (d.type === 'vline') d[k] = { time: Math.round(drag.orig[k].time + dTime), price: drag.orig[k].price };
-        else d[k] = { time: Math.round(drag.orig[k].time + dTime), price: drag.orig[k].price + dPrice };
+        else d[k] = { time: Math.round(drag.orig[k].time + dTime), price: shift(drag.orig[k].price) };
       }
     }
     requestOverlay();
   }
   function onPointerUp(e) {
+    showCrosshairAt._buzzed = false;
     const p = eventPoint(e);
     const wasPinch = pinchActive;
     untrackPointer(e);
@@ -2024,7 +2149,7 @@
       hoverPt = { x: p.x, y: p.y, time: anchorUp.time, price: anchorUp.price };
       if (tool === 'eraser') {
         pending = g.pendingBefore.slice();
-        const r = eraseAt(p.x, p.y, g.erasedAny);
+        const r = eraseAt(p.x, p.y, g.erasedAny, g.erasedAny);
         if (r === 'erased' || g.erasedAny) eraseToast('🧽 تم حذف الرسم — الممحاة ما زالت فعالة');
         // Eraser stays active (see eraseAt); prompt stays up.
       } else if ((TOOL_POINTS[tool] || 2) === 1) {
@@ -2102,7 +2227,10 @@
       const act = btn.getAttribute('data-act');
       if (act === 'dup') duplicateSelected();
       else if (act === 'del') { deleteSelectedInternal(); }
-      else if (act === 'lock') { toggleSelectedLockInternal(); updateSelBar(); requestOverlay(); }
+      else if (act === 'lock') {
+        if (drawState.lockAll) showToast('🔒 كل الرسومات مقفولة — افتح قفل الكل من قائمة الأدوات');
+        else { toggleSelectedLockInternal(); updateSelBar(); requestOverlay(); }
+      }
       else if (act === 'close') { selectedId = null; requestOverlay(); notifySelection(); }
       if (opts.onDrawingsChange) opts.onDrawingsChange();
     });
@@ -2127,10 +2255,15 @@
       return;
     }
     H = H || helpers();
-    const pts = ['p1', 'p2', 'p3'].filter(k => d[k]).map(k => ptXY(H, d[k]));
+    const pts = [];
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const k of ['p1', 'p2', 'p3']) {
+      if (!d[k]) continue;
+      const q = ptXY(H, d[k]); pts.push(q);
+      if (q.x < minX) minX = q.x; if (q.x > maxX) maxX = q.x;
+      if (q.y < minY) minY = q.y; if (q.y > maxY) maxY = q.y;
+    }
     if (!pts.length) return;
-    const minX = Math.min(...pts.map(p => p.x)), maxX = Math.max(...pts.map(p => p.x));
-    const minY = Math.min(...pts.map(p => p.y)), maxY = Math.max(...pts.map(p => p.y));
     const bw = 190, bh = 52;
     // Candidate spots (above / below / bottom-of-chart); pick the first
     // that covers neither an anchor handle nor the drawing's centre, so
@@ -2138,7 +2271,9 @@
     // 294px phone chart the bar is 65% of the width — placement matters.
     const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
     const clampL = v => Math.max(6, Math.min(v, el.clientWidth - bw - 6));
-    const clampT = v => Math.max(6, Math.min(v, el.clientHeight - bh - 6));
+    // Immersive bar owns the top ~66px in fullscreen; never slide under it.
+    const minTop = (document.body && document.body.classList.contains('chart-immersive')) ? 66 : 6;
+    const clampT = v => Math.max(minTop, Math.min(v, el.clientHeight - bh - 6));
     const cands = [
       { left: clampL(cx - bw / 2), top: clampT(minY - bh - 18) },
       { left: clampL(cx - bw / 2), top: clampT(maxY + 18) },
@@ -2151,12 +2286,12 @@
     const spot = cands.find(c => !covers(c)) || cands[0];
     const left = spot.left, top = spot.top;
     const locked = isLocked(d);
-    const sig = [d.id, Math.round(left), Math.round(top), locked ? 1 : 0].join('|');
+    const sig = [d.id, Math.round(left), Math.round(top), locked ? 1 : 0, minTop].join('|');
     if (sig === selBarSig) return;
     selBarSig = sig;
     bar.hidden = false;
     if (selLockBtn) {
-      selLockBtn.textContent = d.locked ? '🔒' : '🔓';
+      selLockBtn.textContent = locked ? '🔒' : '🔓';
       selLockBtn.setAttribute('aria-pressed', String(!!d.locked));
     }
     if (selDelBtn) {
@@ -2308,6 +2443,7 @@
 
   /* ---------- public API ---------- */
   function init(container, options) {
+    if (chart && el === container) { opts = Object.assign({}, opts, options || {}); return; }
     el = container; opts = options || {};
     if (opts.futureBars != null && isFinite(opts.futureBars)) {
       FUTURE_BARS = Math.max(0, Math.min(2000, Math.round(opts.futureBars)));
@@ -2340,7 +2476,7 @@
 
     chart.timeScale().subscribeVisibleLogicalRangeChange(r => {
       if (!r) return;
-      syncPane(rsiChart); syncPane(macdChart);
+      syncPane(rsiChart, r); syncPane(macdChart, r);
       requestOverlay();
       if (needOlderArmed && r.from < 12 && candles.length && opts.onNeedOlder) {
         needOlderArmed = false;
@@ -2396,15 +2532,22 @@
     initRailChrome();
     if (wrap) wrap.dataset.tool = tool;
     applyInteractivity();
-    if (window.ResizeObserver) {
-      new ResizeObserver(() => {
-        if (!el.clientWidth) return;
-        chart.resize(el.clientWidth, el.clientHeight || 540);
-        scaleWidthCache = null; countdownSig = ''; selBarSig = '';
-        resizePanes(); requestOverlay();
-      }).observe(el);
-    }
-    window.addEventListener('resize', () => { if (el.clientWidth) { chart.resize(el.clientWidth, el.clientHeight || 540); resizePanes(); requestOverlay(); } });
+    let lastSize = '';
+    const doResize = () => {
+      const w = el.clientWidth, h = el.clientHeight;
+      if (!w || !h) return; // mid-fullscreen-transition zero size: wait
+      const key = w + 'x' + h;
+      rectCache = null;
+      if (key === lastSize) return; // RO + window resize both fire
+      lastSize = key;
+      chart.resize(w, h);
+      scaleWidthCache = null; countdownSig = ''; selBarSig = '';
+      resizePanes(); requestOverlay();
+    };
+    if (window.ResizeObserver) new ResizeObserver(doResize).observe(el);
+    window.addEventListener('resize', doResize);
+    window.addEventListener('scroll', () => { rectCache = null; }, { passive: true, capture: true });
+    document.addEventListener('fullscreenchange', () => { rectCache = null; selBarSig = ''; setTimeout(doResize, 60); });
     el.addEventListener('pointerdown', () => armSyncLoop(4000), { passive: true });
     el.addEventListener('wheel', () => armSyncLoop(1500), { passive: true });
     setInterval(positionCountdown, 500);
@@ -2420,34 +2563,43 @@
     setOverlayPainter: fn => { painter = fn; requestOverlay(); },
     requestOverlay: requestOverlay,
     refreshIndicators: () => refreshIndicators(true),
-    setIndicator: (name, on) => { ind[name] = !!on; saveIndCfg(); refreshIndicators(true); },
+    setIndicator: (name, on) => { if (!(name in ind)) return; ind[name] = !!on; saveIndCfg(); refreshIndicators(true); },
     getIndicators: () => Object.assign({}, ind),
     getIndCfg: () => JSON.parse(JSON.stringify(indCfg)),
     setIndCfg: (name, patch) => {
-      if (!indCfg[name]) return;
-      Object.assign(indCfg[name], patch);
+      if (!indCfg[name] || !patch) return;
+      const clean = Object.assign({}, patch);
+      for (const k of ['period', 'fast', 'slow', 'signal'])
+        if (clean[k] != null) clean[k] = Math.max(1, Math.min(1000, Math.round(+clean[k]) || IND_DEF[name][k] || 14));
+      if (clean.mult != null) clean.mult = Math.max(0.1, Math.min(10, +clean.mult || 2));
+      if (clean.width != null) clean.width = Math.max(0.5, Math.min(4, +clean.width || 1));
+      if (clean.opacity != null) clean.opacity = Math.max(0, Math.min(1, +clean.opacity));
+      Object.assign(indCfg[name], clean);
       saveIndCfg(); refreshIndicators(true);
     },
     setTimeframe: (tf, ms) => {
-      if (ms) tfMs = ms;
+      if (ms && isFinite(ms) && ms > 0) tfMs = ms;
       barStepCache = 0;
+      if (!chart) return;
       chart.timeScale().applyOptions({
         timeVisible: tf !== '1d' && tf !== '1w',
-        secondsVisible: tf === '30s' || tf === '1m',
+        secondsVisible: tf === '30s',
       });
       positionCountdown();
     },
-    setLang: lang => chart.applyOptions({ localization: { locale: lang === 'ar' ? 'ar-EG' : 'en-US' } }),
+    setLang: lang => { if (chart) chart.applyOptions({ localization: { locale: lang === 'ar' ? 'ar-EG' : 'en-US' } }); },
     // fit / realtime are defined against the last REAL candle (+20 future
     // bars), never the end of the 400-bar whitespace.
     fit: () => {
+      if (!chart) return;
       if (!candles.length) { chart.timeScale().fitContent(); return; }
-      chart.timeScale().setVisibleLogicalRange({ from: 0, to: candles.length - 1 + 20 });
+      chart.timeScale().setVisibleLogicalRange({ from: 0, to: candles.length - 1 + futureOffset() });
     },
     goToRealtime: () => {
+      if (!chart) return;
       const r = chart.timeScale().getVisibleLogicalRange();
       if (!r || !candles.length) { chart.timeScale().scrollToRealTime(); return; }
-      const width = r.to - r.from, to = candles.length - 1 + 20;
+      const width = r.to - r.from, to = candles.length - 1 + futureOffset();
       chart.timeScale().setVisibleLogicalRange({ from: to - width, to: to });
     },
     setFutureBars: n => {
@@ -2460,9 +2612,9 @@
     setConfirmClear: fn => { opts.confirmClear = fn; },
     setToastHandler: fn => { opts.onToast = fn; },
     setLogScale: on => { cfg.scaleMode = on ? 1 : 0; saveCfg(); applySettings(); },
-    setScaleMode: mode => { cfg.scaleMode = mode; saveCfg(); applySettings(); },
+    setScaleMode: mode => { cfg.scaleMode = [0, 1, 2].includes(+mode) ? +mode : 0; saveCfg(); applySettings(); },
     getSettings: () => Object.assign({}, cfg),
-    setSettings: patch => { Object.assign(cfg, patch); saveCfg(); applySettings(); },
+    setSettings: patch => { if (patch) Object.assign(cfg, patch); sanitizeCfg(); saveCfg(); applySettings(); },
     setChartType: setChartType,
     getChartType: () => chartType,
     // Tapping the active tool toggles back to cursor (see setDrawingTool).
@@ -2520,6 +2672,18 @@
     deselect: () => { selectedId = null; requestOverlay(); notifySelection(); },
     getSelected: () => drawings.find(d => d.id === selectedId) || null,
     toggleSelectedLock: () => { const r = toggleSelectedLockInternal(); updateSelBar(); return r; },
+    /* Drawing settings hook for the app (colour/width dialog): patch the
+       selected drawing; rendering honours d.color + d.width, persisted. */
+    updateSelectedDrawing: patch => {
+      const d = drawings.find(x => x.id === selectedId);
+      if (!d || !patch) return null;
+      if (typeof patch.color === 'string' && patch.color) d.color = patch.color;
+      if (patch.width != null && isFinite(patch.width))
+        d.width = Math.max(0.5, Math.min(5, +patch.width));
+      saveDrawings(); requestOverlay();
+      if (opts.onDrawingsChange) opts.onDrawingsChange();
+      return d;
+    },
     undo: undo, redo: redo,
     canUndo: () => undoStack.length > 0, canRedo: () => redoStack.length > 0,
     getDrawState: () => Object.assign({}, drawState),
@@ -2545,19 +2709,24 @@
       drawings.push(d); saveDrawings(); requestOverlay(); return d;
     },
     panBars: n => {
+      if (!chart || !isFinite(n)) return;
       const r = chart.timeScale().getVisibleLogicalRange();
       if (!r) return;
       const width = r.to - r.from;
-      let to = r.to + n;
       const maxTo = candles.length - 1 + FUTURE_BARS + 12;
-      if (to > maxTo) to = maxTo;
+      let to = Math.max(width - 20, Math.min(r.to + n, maxTo)); // never lost in empty past
       chart.timeScale().setVisibleLogicalRange({ from: to - width, to: to });
     },
     zoomBy: factor => {
+      if (!chart || !isFinite(factor) || factor <= 0) return;
       const r = chart.timeScale().getVisibleLogicalRange();
       if (!r) return;
-      const center = (r.from + r.to) / 2, half = (r.to - r.from) / 2 / factor;
-      chart.timeScale().setVisibleLogicalRange({ from: center - half, to: center + half });
+      const center = (r.from + r.to) / 2;
+      const width = Math.max(10, Math.min(1500, (r.to - r.from) / factor));
+      const maxTo = candles.length - 1 + FUTURE_BARS + 12;
+      let from = Math.max(-20, center - width / 2);
+      if (from + width > maxTo) from = Math.max(-20, maxTo - width);
+      chart.timeScale().setVisibleLogicalRange({ from: from, to: from + width });
     },
     lastCrosshair: () => hoverPt,
     /* Consistent screenshot: overlay repainted synchronously first so
@@ -2566,6 +2735,7 @@
        Toast via opts.onToast/opts.toast if the app provides one, else a
        built-in chart toast; opts.onScreenshot(result) also fires. */
     screenshot: () => {
+      if (!chart || !candles.length) { showToast('⏳ لا توجد بيانات لتصويرها بعد'); return null; }
       drawOverlay();
       const main = chart.takeScreenshot();
       const panes = [];
@@ -2585,16 +2755,21 @@
       const a = document.createElement('a');
       a.href = dataUrl;
       a.download = 'gann-chart-' + String(symbolKey || 'chart').replace(/[^\w-]+/g, '_') + '-' + Date.now() + '.png';
+      document.body.appendChild(a); // detached-anchor click is ignored on iOS Safari
       a.click();
+      a.remove();
       const result = { width: W, height: H, panes: panes.length, dataUrl: dataUrl };
       showToast('📸 تم حفظ لقطة الشاشة');
       if (opts.onScreenshot) { try { opts.onScreenshot(result); } catch (e) {} }
       return result;
     },
-    visibleRange: () => chart.timeScale().getVisibleLogicalRange(),
+    visibleRange: () => chart ? chart.timeScale().getVisibleLogicalRange() : null,
     setVisibleRange: (from, to) => {
+      if (!chart || !isFinite(from) || !isFinite(to) || to <= from) return;
       const maxTo = candles.length - 1 + FUTURE_BARS + 12;
-      try { chart.timeScale().setVisibleLogicalRange({ from: from, to: Math.min(to, maxTo) }); } catch (e) {}
+      const width = Math.min(to - from, 10000);
+      const f = Math.max(-20, Math.min(from, maxTo - width));
+      try { chart.timeScale().setVisibleLogicalRange({ from: f, to: f + width }); } catch (e) {}
     },
     _test: { emaArr, smaArr, rsiArr, vwapArr, heikinAshi, haBar, macdArr, fmtCountdown, hitTest, magnetSnap,
       FIB_LEVELS, FIB_EXT, TOOL_POINTS,
