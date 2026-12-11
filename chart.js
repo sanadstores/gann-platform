@@ -223,6 +223,16 @@
     return (window.innerWidth || 900) <= 640 ? 72 : 110;
   }
   function savePaneHeights() { try { localStorage.setItem('gannPaneH', JSON.stringify(paneHeights)); } catch (e) {} }
+  /* v25: pane axis-label padding. RSI autoscale is fixed 0-100, so the
+     0.00 tick sits at paneH*(1-bottomMargin) and the 100 tick at
+     paneH*topMargin; labels are ~16px tall (12px font) centred on the
+     tick. The old top:0.12/bottom:0.08 put 0.00 at 101px of a 110px
+     pane — label bottom edge ~109px, clipped by the pane border
+     (worse at the 72px phone height: 66px centre, ~74px edge).
+     0.16/0.16 centres 0.00 at 92px/110 (edge ~100, 10px clear),
+     100 at 18px (edge ~10 clear); at 72px: 60px centre, edge ~68,
+     4px clear; even the 56px drag minimum keeps ~1px. */
+  const PANE_SCALE_MARGINS = { top: 0.16, bottom: 0.16 };
   /* Last computed indicator arrays, for the TV-style legend values. */
   let indValues = {};
   function saveIndCfg() {
@@ -713,10 +723,17 @@
       return;
     }
     const now = Date.now();
-    if (!force && now - lastIndCalc < 120) {
-      if (!indTrailTimer) indTrailTimer = setTimeout(() => { indTrailTimer = null; refreshIndicators(false); }, 130);
+    /* v25: 5/s max on the tick path (was ~8/s full-array recompute)
+       with a trailing run; identical last bar = no recompute at all. */
+    if (!force && now - lastIndCalc < 200) {
+      if (!indTrailTimer) indTrailTimer = setTimeout(() => { indTrailTimer = null; refreshIndicators(false); }, 210);
       return;
     }
+    if (!force && refreshIndicators._dirtyKey ===
+        candles.length + '|' + candles[candles.length - 1].t + '|' +
+        candles[candles.length - 1].c + '|' + JSON.stringify(ind) +
+        '|' + JSON.stringify(indCfg) + '|' + JSON.stringify(indVisible))
+      return;
     lastIndCalc = now;
     const key = JSON.stringify(ind) + '|' + JSON.stringify(indCfg) + '|' + JSON.stringify(indVisible);
     const lastT = candles[candles.length - 1].t;
@@ -785,10 +802,12 @@
     if (volSeries && volSeries._vis !== indShown('volume')) { volSeries._vis = indShown('volume'); volSeries.applyOptions({ visible: indShown('volume') }); }
     if (force && volSeries) volSeries.setData(volData()); // volume opacity cfg
     indStateKey = key; indStateLen = candles.length; indStateTime = lastT;
+    refreshIndicators._dirtyKey = candles.length + '|' + lastT + '|' +
+      candles[candles.length - 1].c + '|' + key;
     refreshPanes(incremental);
     // Legend AFTER panes: RSI/MACD values come from refreshPanes, writing
     // the legend before it showed stale/— pane values for one cycle.
-    updateLegend(candles[candles.length - 1]);
+    updateLegend(candles[candles.length - 1], null, !force);
   }
 
   /* ---------- RSI / MACD panes (synced sub-charts) ---------- */
@@ -798,8 +817,8 @@
     const th = theme();
     return TV.createChart(c, Object.assign({}, th, {
       width: c.clientWidth || 800, height: height,
-      rightPriceScale: { borderColor: th.rightPriceScale.borderColor, scaleMargins: { top: 0.12, bottom: 0.08 }, visible: cfg.scaleSide === 'right' },
-      leftPriceScale: { borderColor: th.leftPriceScale.borderColor, scaleMargins: { top: 0.12, bottom: 0.08 }, visible: cfg.scaleSide === 'left' || leftGutter() > 0, minimumWidth: leftGutter() },
+      rightPriceScale: { borderColor: th.rightPriceScale.borderColor, scaleMargins: PANE_SCALE_MARGINS, visible: cfg.scaleSide === 'right' },
+      leftPriceScale: { borderColor: th.leftPriceScale.borderColor, scaleMargins: PANE_SCALE_MARGINS, visible: cfg.scaleSide === 'left' || leftGutter() > 0, minimumWidth: leftGutter() },
       timeScale: { borderColor: th.timeScale.borderColor, visible: false, rightOffset: 12 },
       handleScroll: false, handleScale: false,
     }));
@@ -1195,14 +1214,33 @@
      v21: a request that arrives while a frame is already queued sets
      overlayAgain, guaranteeing one more paint AFTER the last mutation
      even if the queued frame was scheduled before it. */
-  let overlayQueued = false, overlayAgain = false;
-  function requestOverlay() {
-    if (overlayQueued) { overlayAgain = true; return; }
+  let overlayQueued = false, overlayAgain = false, overlayAgainDirty = false;
+  let overlayPaints = 0; /* v25 perf introspection (harness) */
+  function requestOverlay(dirtyOnly) {
+    /* v25: tick/range requests are dirty-only — if the overlay
+       signature (range, price scale, size, drawings, tool) is
+       unchanged since the last paint, the frame is skipped instead
+       of repainting every tool. Mutations (placement, tool toggle
+       via app drawChart, hover preview) call without the flag and
+       always paint, exactly as before. */
+    if (overlayQueued) {
+      if (!overlayAgain) overlayAgainDirty = !!dirtyOnly;
+      else if (!dirtyOnly) overlayAgainDirty = false; /* force wins */
+      overlayAgain = true;
+      return;
+    }
     overlayQueued = true;
+    const dirty = !!dirtyOnly;
     requestAnimationFrame(() => {
       overlayQueued = false;
-      drawOverlay();
-      if (overlayAgain) { overlayAgain = false; requestOverlay(); }
+      if (!dirty || !chart || !candles.length || overlaySig() !== lastSig) {
+        overlayPaints++; drawOverlay();
+      }
+      if (overlayAgain) {
+        overlayAgain = false;
+        const againDirty = overlayAgainDirty; overlayAgainDirty = false;
+        requestOverlay(againDirty);
+      }
     });
   }
   /* Placement/drag-end invalidation: paint synchronously NOW (the line
@@ -1256,6 +1294,11 @@
       candles: candles, barStepMs: barStepMs(), fmtP: fmtP,
       indexAtTime: H.indexAtTime, timeAtIndex: H.timeAtIndex };
   }
+  /* v25: rects of the drawing labels painted in the last overlay
+     frame (plot pixels, {x,y,w,h,str}) so overlay layers on other
+     canvases (liquidity wall pills) can de-overlap from position-tool
+     Target/Entry/Stop etc. instead of printing over them. */
+  let lastDrawingLabelRects = [], labelRectSink = null;
   function drawOne(ctx, H, d, preview, boost) {
     if (DT && DT.geometry && DT.paint) {
       try {
@@ -1290,6 +1333,19 @@
             for (let i = sorted.length - 2; i >= 0; i--)
               if (sorted[i + 1].y - sorted[i].y < 13)
                 sorted[i].y = Math.max(minY, sorted[i + 1].y - 13);
+            /* v25: publish final label rects (post clamp/de-overlap,
+               the exact spots paint() will use; halo boost excluded) */
+            if (labelRectSink && !boost) {
+              for (const q of texts) {
+                if (labelRectSink.length >= 200) break;
+                const size = q.size || 11;
+                const wEst = String(q.str || '').length * size * 0.62;
+                const x0 = q.align === 'right' ? q.x - wEst
+                  : q.align === 'center' ? q.x - wEst / 2 : q.x;
+                labelRectSink.push({ x: x0, y: q.y - size / 2 - 2,
+                  w: wEst, h: size + 4, str: String(q.str || '') });
+              }
+            }
           }
         }
         // Selection halo: wider white stroke only — re-painting the
@@ -1375,7 +1431,8 @@
     if (preview) { /* anchors already dotted */ }
   }
   function drawDrawings(H) {
-    if (drawState.hideAll) return;
+    if (drawState.hideAll) { lastDrawingLabelRects = []; return; }
+    labelRectSink = []; /* v25: collect this frame's label rects */
     const ctx = octx;
     ctx.save();
     for (const d of drawings) {
@@ -1426,6 +1483,7 @@
       if (tool === 'measure' && hov) updateMeasureReadout(ghost);
     }
     ctx.restore();
+    lastDrawingLabelRects = labelRectSink; labelRectSink = null;
   }
   function distToSeg(px, py, a, b) {
     const dx = b.x - a.x, dy = b.y - a.y;
@@ -1644,9 +1702,23 @@
     }
     return parts.length ? '<br>' + parts.join('<br>') : '';
   }
-  let lastLegendKey = null;
-  function updateLegend(c, idx) {
+  let lastLegendKey = null, lastLegendWriteAt = 0, lastLegendT = null, legendTrailTimer = null;
+  function updateLegend(c, idx, tickPath) {
     if (!legendEl) return;
+    /* v25: live ticks on the SAME bar rebuild legend innerHTML per
+       tick; cap that path at 5/s with a trailing write. Crosshair
+       (idx given) and bar/market changes write immediately. */
+    if (tickPath && idx == null && c && c.t === lastLegendT &&
+        Date.now() - lastLegendWriteAt < 200) {
+      updateLegend._pending = c;
+      if (!legendTrailTimer) legendTrailTimer = setTimeout(() => {
+        legendTrailTimer = null;
+        const pc = updateLegend._pending; updateLegend._pending = null;
+        if (pc && candles.length && candles[candles.length - 1].t === pc.t)
+          updateLegend(pc, null, true);
+      }, 210);
+      return;
+    }
     ensureLegendChrome();
     if (!c) { lastLegendKey = null; if (lastLegendHtml !== '') { lastLegendHtml = ''; legendEl.innerHTML = ''; } return; }
     if (idx == null || idx < 0 || idx >= candles.length) {
@@ -1685,7 +1757,10 @@
       indKey +
       (measureText ? '<br><span class="lg-measure">' + measureText + '</span>' : '');
     // Crosshair/tick storms re-ask for the same legend; write DOM once.
-    if (html !== lastLegendHtml) { lastLegendHtml = html; legendEl.innerHTML = html; }
+    if (html !== lastLegendHtml) {
+      lastLegendHtml = html; legendEl.innerHTML = html;
+      lastLegendWriteAt = Date.now(); lastLegendT = c.t;
+    }
   }
 
   /* ---------- legend eye/gear (v17) ---------- */
@@ -2169,8 +2244,10 @@
     for (const name in indSeries) for (const s of indSeries[name]) { try { s.applyOptions({ priceScaleId: side }); } catch (e) {} }
     for (const pane of [rsiChart, macdChart]) if (pane) pane.applyOptions({
       layout: th.layout, grid: th.grid,
-      rightPriceScale: { visible: side === 'right' },
-      leftPriceScale: { visible: side === 'left' || leftGutter() > 0, minimumWidth: leftGutter() },
+      /* v25: re-assert pane label padding — a settings/theme pass must
+         never restore the main-chart 0.08 bottom margin on panes. */
+      rightPriceScale: { visible: side === 'right', scaleMargins: PANE_SCALE_MARGINS },
+      leftPriceScale: { visible: side === 'left' || leftGutter() > 0, minimumWidth: leftGutter(), scaleMargins: PANE_SCALE_MARGINS },
     });
     for (const s of [rsiSeries, macdLine, macdSignal, macdHist])
       if (s) { try { s.applyOptions({ priceScaleId: side }); } catch (e) {} }
@@ -2490,9 +2567,9 @@
     } else if (lineSeries) lineSeries.update({ time: sec(c.t), value: c.c });
     volSeries.update({ time: sec(c.t), value: c.v || 0, color: rgba(c.c >= c.o ? cfg.upColor : cfg.downColor, indCfg.volume.opacity || 0.45) });
     if (newBar) pushFutureWhitespace(); // roll the future window forward (bar close only, never per tick)
-    updateLegend(candles[candles.length - 1]);
+    updateLegend(candles[candles.length - 1], null, true);
     refreshIndicators(trimmed);
-    requestOverlay();
+    requestOverlay(true); /* v25 dirty-only tick paint */
     tickHeal(); // v21: throttled axis check on live ticks
   }
   /* ---------- replay (v17) ---------- */
@@ -4262,7 +4339,7 @@
     chart.timeScale().subscribeVisibleLogicalRangeChange(r => {
       if (!r) return;
       syncPane(rsiChart, r); syncPane(macdChart, r);
-      requestOverlay();
+      requestOverlay(true); /* v25 dirty-only: sig carries the range */
       maybeNeedOlder(r);
     });
     chart.subscribeCrosshairMove(param => {
@@ -4449,6 +4526,9 @@
       const y = candleSeries.priceToCoordinate(p);
       return (y == null || !isFinite(y)) ? null : y;
     },
+    /* v25: drawing-label rects from the last overlay frame (copies),
+       for liquidity wall-label de-overlap. Empty when hidden/none. */
+    drawingLabelRects: () => lastDrawingLabelRects.map(r => Object.assign({}, r)),
     timeToX: ms => {
       if (!chart || !candles.length || !isFinite(ms)) return null;
       const x = xTimeCoord(ms);
@@ -4803,6 +4883,8 @@
       FIB_LEVELS, FIB_EXT, TOOL_POINTS, TOOL_DEFS, toolPoints, drawingPts, drawEnv,
       openDrawingSettings: openDrawingSettings,
       getCandles: () => candles, getChart: () => chart,
+      getRsiChart: () => rsiChart, getMacdChart: () => macdChart,
+      paneScaleMargins: () => ({ top: PANE_SCALE_MARGINS.top, bottom: PANE_SCALE_MARGINS.bottom }),
       drawOverlay: drawOverlay, helpers: helpers, overlaySig: overlaySig,
       getDrawings: () => drawings.slice(), getSymbolKey: () => symbolKey,
       setDrawingsForTest: ds => { drawings = sanitizeDrawings(ds); selBarSig = ''; forceOverlay(); },
@@ -4818,6 +4900,7 @@
       noteManualScaleDrag: noteManualScaleDrag,
       clearManualScale: () => { manualScaleUntil = 0; },
       overlayRev: () => overlayRev, forceOverlay: forceOverlay,
+      overlayPaints: () => overlayPaints,
       visibleCandleRange: visibleCandleRange,
       isDragging: () => !!drag, getDrag: () => drag, getSelectedId: () => selectedId,
       HIT_ANCHOR: HIT_ANCHOR, HIT_BODY: HIT_BODY, HIT_LINE: HIT_LINE, HIT_SELECTED: HIT_SELECTED,

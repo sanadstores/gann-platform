@@ -512,11 +512,23 @@ body:has(.tvdialog:not([hidden])),body.dialog-open{overflow:hidden}
 .helpbody p{margin:0;font-size:13.5px;line-height:1.75;color:var(--text)}
 .helpbody .helpdisc{margin-top:16px;padding:10px 12px;border:1px solid rgba(201,162,75,.4);
   border-radius:8px;background:rgba(201,162,75,.07);color:var(--gold2);font-size:12.5px}
-.tvtoast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:95;
+/* v25: toast sits ABOVE the sticky TF bar, never over it (it covered
+   the 1M button): TF bar is 53px tall (44 button + 4+4 padding + 1
+   border) stuck to bottom:0, so bottom:64px clears it by 11px at
+   every width incl. immersive/fullscreen (TF static at the bottom,
+   same 53px). pointer-events:none — status only, never blocks a tap. */
+.tvtoast{position:fixed;bottom:calc(64px + env(safe-area-inset-bottom,0px));left:50%;
+  transform:translateX(-50%);z-index:95;pointer-events:none;
   background:var(--panel3);color:var(--bright);border:1px solid var(--line2);border-radius:8px;
   padding:12px 20px;font-size:14.5px;box-shadow:0 12px 40px rgba(0,0,0,.55);
   max-width:92vw;text-align:center;animation:toastIn .28s var(--ease-out)}
 .tvtoast[hidden]{display:none}
+/* mobile: TF bar sticks above the 58px mobile tab bar
+   (bottom:58px+safe, 53px tall -> top edge 111px+safe), so the
+   toast rises to 122px+safe to keep the same 11px clearance */
+@media(max-width:640px){
+  .tvtoast{bottom:calc(122px + env(safe-area-inset-bottom,0px))}
+}
 
 /* ---------- immersive fullscreen: chart fills the viewport ----------
    Rail + TF bar + floating decision bar stay; page chrome hides.
@@ -1183,4 +1195,65 @@ body.chart-immersive .watchpanel,.chartwrap:fullscreen .watchpanel{max-height:no
     max-width:min(264px,calc(100% - 96px))!important;
     max-height:min(58%,calc(100% - 120px))!important;
     font-size:10.5px!important}
+}
+
+/* ============================================================
+   v25 LAYOUT lane: SMC-state clipping at 1920x959.
+   (a) Liquidity readout cut off with dead internal scroll.
+       Root causes: (1) liquidity.js mounted the readout with
+       inline pointer-events:none (only the head button re-enabled
+       it), so wheel/touch over the panel fell through to the
+       chart and overflow-y:auto could never be driven;
+       (2) in SMC state --chartH already shrinks by --infoH
+       (~54px summary) + --paneTotal (110px RSI pane) to ~342px,
+       so the v24 cap chartH-124 = ~218px is BELOW typical
+       content (~294-322px) — bid rows + note only exist below
+       the fold of the panel. There is no room to fit fully
+       (legend reserve 36 + dock 88 inside a 342px chart), so
+       the panel must scroll PROPERLY: pointer events on, a
+       visible thin scrollbar affordance, sticky head, touch
+       pan-y, overscroll contained (wheel never zooms chart).
+       Height budget written out in viewport terms so the pane
+       + summary subtraction is explicit and cannot double-count
+       against --chartH: 100dvh - 452 chrome - --infoH -
+       --paneTotal - 124 dock/legend reserve (= 576 + vars);
+       at 959 SMC: 959-576-54-110 = 219px, top edge 88+219 =
+       307 => 35px below chart top, clear of the legend.
+       160px floor keeps the panel usable on short viewports
+       (chartH itself floors at 300, so 88+160 < 300 still
+       clears the top); calc(100% - 124px) binds in immersive
+       where the chart is taller than --chartH.
+   (b) Fullscreen button covered the TradingView attribution
+       logo (LWC .tv-attr-logo: left:10px;bottom:10px;35x19).
+       .fsbig sat in the same bottom-left corner stack
+       (left:10;bottom:38;48x48) and #tvGutterCover ran down
+       to 26px from the bottom, over the logo's top edge
+       (29px). Move .fsbig to bottom-right, left of the price
+       axis (right:96px desktop / 84px phone, above the 26px
+       time-axis row): the right plot edge is future-whitespace
+       room, so it covers no candles, axis labels or logo in
+       any pane state (panes are below #tvwrap; immersive
+       already hides .fsbig). Gutter cover now stops 32px
+       from the bottom, fully clear of the 10-29px logo band.
+   ============================================================ */
+#tvwrap .liq-readout{pointer-events:auto!important;touch-action:pan-y;
+  overflow-y:auto!important;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:var(--line2) transparent;
+  max-height:min(calc(100% - 124px),max(160px,calc(100dvh - 576px - var(--infoH,0px) - var(--paneTotal,0px))))!important}
+#tvwrap .liq-readout::-webkit-scrollbar{width:8px}
+#tvwrap .liq-readout::-webkit-scrollbar-track{background:transparent}
+#tvwrap .liq-readout::-webkit-scrollbar-thumb{background:var(--line2);
+  border-radius:4px;border:2px solid transparent;background-clip:padding-box}
+#tvwrap .liq-readout .liq-head{position:sticky;top:-7px;z-index:1;
+  background:rgba(19,23,34,.97)}
+#tvwrap .liq-readout.liq-collapsed{overflow:hidden!important}
+body.chart-immersive #tvwrap .liq-readout,
+.chartwrap:fullscreen #tvwrap .liq-readout{
+  max-height:calc(100% - 124px)!important}
+.fsbig{left:auto;right:96px;bottom:38px}
+#tvGutterCover{height:calc(100% - 32px)}
+@media(max-width:640px){
+  .fsbig{left:auto;right:84px;bottom:34px}
+  #tvwrap .liq-readout{
+    max-height:min(calc(100% - 120px),max(140px,calc(54dvh - 120px)))!important}
 }

@@ -26,7 +26,7 @@
   var MAX_COLS = 3600;       // 1s columns = 60 min ring buffer
   var MAX_DOTS = 4000;       // aggregated volume dots
   var SAMPLE_MS = 1000;
-  var RENDER_MIN_MS = 100;   // <=10 fps
+  var RENDER_MIN_MS = 200;   // <=5 fps (v25 perf: heatmap samples 1/s; 10fps full-canvas repaint saturated the main thread as columns/dots accumulated)
 
   var S = {
     container: null, canvas: null, ctx: null, readoutEl: null,
@@ -107,12 +107,13 @@
     S.statusCode = code;
     S.statusText = statusFor(code);
     if (S.opts.onStatus) { try { S.opts.onStatus(S.statusText); } catch (e) {} }
-    updateReadout();
+    updateReadout(true);
   }
 
   /* ---------------- book helpers (pure, harness-tested) ---------------- */
   function applyLevels(map, levels) {
     if (!levels) return;
+    S._bookRev = (S._bookRev || 0) + 1; /* v25: binned/walls cache key */
     for (var i = 0; i < levels.length; i++) {
       var p = parseFloat(levels[i][0]), q = parseFloat(levels[i][1]);
       if (!isFinite(p) || p <= 0 || !isFinite(q)) continue;
@@ -145,9 +146,21 @@
   function adaptiveHalf(bids, asks, mid) {
     if (!mid) return 0;
     function dist(map, isBid) {
-      var ps = Array.from(map.keys()).sort(function (x, y) { return isBid ? y - x : x - y; });
+      /* v25: exact 201st level via quickselect — sorting the whole
+         5k-level book on every render/readout/sample was pure waste. */
+      var ps = Array.from(map.keys());
       if (!ps.length) return 0;
       var idx = Math.min(ps.length - 1, 200);
+      var lo = 0, hi = ps.length - 1;
+      while (lo < hi) {
+        var piv = ps[(lo + hi) >> 1], i = lo, j = hi;
+        while (i <= j) {
+          if (isBid) { while (ps[i] > piv) i++; while (ps[j] < piv) j--; }
+          else { while (ps[i] < piv) i++; while (ps[j] > piv) j--; }
+          if (i <= j) { var tmp = ps[i]; ps[i] = ps[j]; ps[j] = tmp; i++; j--; }
+        }
+        if (idx <= j) hi = j; else if (idx >= i) lo = i; else break;
+      }
       return Math.abs(ps[idx] - mid);
     }
     var d = Math.max(dist(bids, true), dist(asks, false));
@@ -196,7 +209,21 @@
   }
   function currentBinned() {
     if (!S.mid) return null;
-    return binBook(S.bids, S.asks, S.mid, ROWS, adaptiveHalf(S.bids, S.asks, S.mid));
+    /* v25: render + readout + sample in the same book revision share
+       ONE binning (was: full book re-bin + sort per caller, ~12x/s). */
+    var c = S._binnedCache;
+    if (c && c.rev === (S._bookRev || 0) && c.mid === S.mid) return c.val;
+    var val = binBook(S.bids, S.asks, S.mid, ROWS, adaptiveHalf(S.bids, S.asks, S.mid));
+    S._binnedCache = { rev: S._bookRev || 0, mid: S.mid, val: val };
+    return val;
+  }
+  function currentWalls() {
+    var b = currentBinned();
+    if (!b) return [];
+    if (S._wallsCache && S._wallsCache.binned === b) return S._wallsCache.walls;
+    var walls = computeWalls(b);
+    S._wallsCache = { binned: b, walls: walls };
+    return walls;
   }
   /* Absorption heuristic (INFERENCE, labelled as such): heavy aggressive
      volume into one side over 20s while mid barely moved and that side's
@@ -230,7 +257,7 @@
     S.cvd += (aggressor === 'buy' ? qty : -qty);
     S.lastTradePrice = price;
     S.trades.push({ t: t, price: price, qty: qty, side: aggressor });
-    if (S.trades.length > 5000) S.trades.splice(0, S.trades.length - 5000);
+    if (S.trades.length > 6000) S.trades.splice(0, S.trades.length - 5000); /* v25: chunk trim, not O(n) shift per aggTrade */
     /* aggregate dots per second per price bucket per side */
     var bucket = S.mid ? Math.round(price / (S.mid * 0.0002)) : Math.round(price * 1000);
     var key = Math.floor(t / 1000) + '|' + bucket + '|' + aggressor;
@@ -252,6 +279,16 @@
     if (S.lastDataAt && Date.now() - S.lastDataAt > STALE_MS) {
       updateReadout(); requestRender(); return;
     }
+    /* v25: bound book growth — diffs add price levels forever; levels
+       beyond ±2.5% of mid can never enter the ±1% heatmap/imbalance,
+       so prune them once a second when a side gets large. */
+    if (S.mid && (S.bids.size > 7000 || S.asks.size > 7000)) {
+      var loP = S.mid * 0.975, hiP = S.mid * 1.025, pruned = false;
+      [S.bids, S.asks].forEach(function (m) {
+        m.forEach(function (q, pr) { if (pr < loP || pr > hiP) { m.delete(pr); pruned = true; } });
+      });
+      if (pruned) S._bookRev = (S._bookRev || 0) + 1;
+    }
     var b = currentBinned();
     if (!b) return;
     var data = new Float32Array(b.rows);
@@ -261,7 +298,7 @@
       if (data[i] > maxQ) maxQ = data[i];
     }
     S.columns.push({ t: Date.now(), lo: b.lo, binW: b.binW, rows: b.rows, data: data, mid: S.mid, maxQ: maxQ });
-    if (S.columns.length > MAX_COLS) S.columns.splice(0, S.columns.length - MAX_COLS);
+    if (S.columns.length > MAX_COLS + 300) S.columns.splice(0, S.columns.length - MAX_COLS);
     updateReadout();
     requestRender();
   }
@@ -329,49 +366,107 @@
     var PB = plotBounds(W, H);
     ctx.save();
     ctx.beginPath(); ctx.rect(PB.x, PB.y, PB.w, PB.h); ctx.clip();
-    if (typeof document !== 'undefined' && document.hidden) return;
+    if (typeof document !== 'undefined' && document.hidden) { ctx.restore(); return; }
     /* global log-scale reference from visible-ish columns */
     var maxQ = 0;
     for (var c = 0; c < S.columns.length; c++) if (S.columns[c].maxQ > maxQ) maxQ = S.columns[c].maxQ;
-    if (maxQ <= 0) return;
+    if (maxQ <= 0) { ctx.restore(); return; }
     var logMax = Math.log1p(maxQ);
+    /* v25 PERF (the ~60s freeze): columns accumulate 1/s and dots per
+       trade; painting EVERY column x 160 rows + every dot at up to
+       10fps grew without bound (3600 cols = 576k fillRect/render).
+       Coalesce to a bounded paint budget with the same picture:
+       - columns grouped by pixel bucket (<=420 painted), last column
+         per bucket wins, alpha boosted for the stacked seconds it
+         represents (1-(1-a)^k, the old overpaint result);
+       - rows grouped by pixel row (max qty) when bins are sub-pixel;
+       - y from two priceToY probes per column, not two per row;
+       - dots stride-sampled to <=700 painted.
+       On a daily TF an hour of columns shares ~1px and now paints
+       once instead of 3600 times. */
+    var visCols = [];
     for (var ci = 0; ci < S.columns.length; ci++) {
-      var col = S.columns[ci];
-      var x = timeToX(col.t);
-      if (x === null || x < -60 || x > W + 60) continue; /* skip offscreen */
+      var cx = timeToX(S.columns[ci].t);
+      if (cx === null || cx < -60 || cx > W + 60 || cx > PB.x + PB.w) continue;
+      visCols.push({ col: S.columns[ci], x: cx });
+    }
+    var MAX_PAINT_COLS = 420;
+    var spanPx = visCols.length ? (visCols[visCols.length - 1].x - visCols[0].x) : 0;
+    var bucketPx = Math.max(1, Math.ceil((spanPx + 1) / MAX_PAINT_COLS));
+    var paintCols = [];
+    for (var vi = 0; vi < visCols.length; vi++) {
+      var bk = Math.floor(visCols[vi].x / bucketPx);
+      var lastPc = paintCols[paintCols.length - 1];
+      if (lastPc && lastPc.bk === bk) { lastPc.col = visCols[vi].col; lastPc.x = visCols[vi].x; lastPc.k++; }
+      else paintCols.push({ bk: bk, col: visCols[vi].col, x: visCols[vi].x, k: 1 });
+    }
+    S._lastPaintCols = paintCols.length; /* harness/perf introspection */
+    for (var pi = 0; pi < paintCols.length; pi++) {
+      var pc = paintCols[pi], col = pc.col, x = pc.x;
       var x2 = timeToX(col.t + SAMPLE_MS);
       /* Cap column width: at the live edge one second can map to a
          huge x-span and painted a solid block over the axis. */
       var w = (x2 !== null && x2 > x) ? Math.max(1, Math.min(14, x2 - x)) : 3;
-      if (x > PB.x + PB.w) continue;
-      for (var i = 0; i < col.rows; i++) {
-        var q = col.data[i];
-        if (q <= 0) continue;
-        var pLo = col.lo + i * col.binW, pHi = pLo + col.binW;
-        var yHi = priceToY(pHi), yLo = priceToY(pLo);
-        if (yHi === null || yLo === null) continue;
-        var y = Math.min(yHi, yLo), hh = Math.max(1, Math.abs(yLo - yHi));
-        if (y + hh < 0 || y > H) continue;
+      if (bucketPx > w) w = Math.min(bucketPx, PB.x + PB.w - x);
+      if (w < 1) w = 1;
+      var yBot = priceToY(col.lo), yTop = priceToY(col.lo + col.rows * col.binW);
+      var alphaBoost = Math.min(pc.k, 6);
+      var paintCell = function (q, y, hh) {
+        if (q <= 0 || y + hh < 0 || y > H) return;
         /* Cap intensity: full-alpha white/yellow hid the candles
            under the heatmap. t and alpha both saturate below 1. */
         var t = Math.min(0.92, Math.log1p(q) / logMax);
-        ctx.fillStyle = colorFor(t, (0.08 + 0.50 * t) * S.intensity);
+        var a = (0.08 + 0.50 * t) * S.intensity;
+        if (alphaBoost > 1) a = Math.min(0.92, 1 - Math.pow(1 - a, alphaBoost));
+        ctx.fillStyle = colorFor(t, a);
         ctx.fillRect(x, y, w, hh);
+      };
+      if (yBot === null || yTop === null) {
+        for (var i0 = 0; i0 < col.rows; i0++) {
+          var q0 = col.data[i0]; if (q0 <= 0) continue;
+          var yHi0 = priceToY(col.lo + (i0 + 1) * col.binW), yLo0 = priceToY(col.lo + i0 * col.binW);
+          if (yHi0 === null || yLo0 === null) continue;
+          paintCell(q0, Math.min(yHi0, yLo0), Math.max(1, Math.abs(yLo0 - yHi0)));
+        }
+        continue;
+      }
+      var rowH = (yBot - yTop) / col.rows; /* >0: price up = y down */
+      if (Math.abs(rowH) >= 1) {
+        for (var i = 0; i < col.rows; i++)
+          paintCell(col.data[i], Math.min(yBot - i * rowH, yBot - (i + 1) * rowH), Math.max(1, Math.abs(rowH)));
+      } else {
+        /* sub-pixel bins: one cell per pixel row, max qty in the row */
+        var curY = null, curQ = 0;
+        for (var j = 0; j <= col.rows; j++) {
+          var yj = j < col.rows ? Math.floor(Math.min(yBot - j * rowH, yBot - (j + 1) * rowH)) : null;
+          if (yj !== curY) {
+            if (curY !== null) paintCell(curQ, curY, 1);
+            curY = yj; curQ = 0;
+          }
+          if (j < col.rows && col.data[j] > curQ) curQ = col.data[j];
+        }
       }
     }
-    /* volume dots */
-    var maxDot = 0;
-    S.dots.forEach(function (d) { if (d.qty > maxDot) maxDot = d.qty; });
+    /* volume dots (stride-sampled paint budget, newest kept) */
+    var maxDot = 0, visDots = [];
+    S.dots.forEach(function (d) {
+      if (d.qty > maxDot) maxDot = d.qty;
+      var x = timeToX(d.t), y = priceToY(d.price);
+      if (x === null || y === null || x < -20 || x > W + 20 || y < -20 || y > H + 20) return;
+      visDots.push({ x: x, y: y, qty: d.qty, side: d.side });
+    });
+    var MAX_PAINT_DOTS = 700;
+    var dotStride = Math.max(1, Math.ceil(visDots.length / MAX_PAINT_DOTS));
+    S._lastPaintDots = Math.ceil(visDots.length / dotStride);
     if (maxDot > 0) {
-      S.dots.forEach(function (d) {
-        var x = timeToX(d.t), y = priceToY(d.price);
-        if (x === null || y === null || x < -20 || x > W + 20 || y < -20 || y > H + 20) return;
+      for (var di = visDots.length - 1; di >= 0; di -= dotStride) {
+        var d = visDots[di];
         var r = 2 + 12 * Math.sqrt(d.qty / maxDot); /* r ∝ sqrt(qty), capped */
         ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.arc(d.x, d.y, r, 0, Math.PI * 2);
         ctx.fillStyle = d.side === 'buy' ? 'rgba(38,222,129,0.75)' : 'rgba(255,71,87,0.75)';
         ctx.fill();
-      });
+      }
     }
     /* best bid / ask lines */
     [['bid', S.bestBid, 'rgba(38,222,129,0.9)'], ['ask', S.bestAsk, 'rgba(255,71,87,0.9)']]
@@ -387,7 +482,7 @@
     /* Wall outlines + labels INSIDE the plot, right-aligned to the
        plot edge (never under the price axis), with a readable pill
        background and de-overlapped label rows. */
-    var walls = computeWalls(currentBinned());
+    var walls = currentWalls();
     ctx.font = '11px system-ui, sans-serif';
     var labelItems = [];
     walls.forEach(function (wl) {
@@ -409,7 +504,13 @@
     });
     var liveY = null;
     try { liveY = S.opts.liveY ? S.opts.liveY() : null; } catch (e) { liveY = null; }
-    layoutWallLabels(labelItems, PB, 18, liveY).forEach(function (it) {
+    /* v25: drawing-label rects (position Target/Entry/Stop, fib, …)
+       from chart.js — wall pills must de-overlap from them, not just
+       from each other / the live label. */
+    var avoidRects = null;
+    try { avoidRects = S.opts.avoidRects ? S.opts.avoidRects() : null; }
+    catch (e) { avoidRects = null; }
+    layoutWallLabels(labelItems, PB, 18, liveY, avoidRects).forEach(function (it) {
       ctx.fillStyle = 'rgba(19,23,34,0.82)';
       ctx.fillRect(it.lx - 3, it.ly - 10, it.tw + 6, 14);
       ctx.fillStyle = it.col;
@@ -420,7 +521,7 @@
   /* v21 wall-label layout: sort by y, enforce min spacing with a
      forward+backward pass (never pushed past the plot bottom), clamp x
      inside the plot (left of the price axis). Pure — harness-tested. */
-  function layoutWallLabels(items, PB, minGap, liveY) {
+  function layoutWallLabels(items, PB, minGap, liveY, avoidRects) {
     minGap = minGap || 18;
     /* v22: merge labels whose walls sit within one row (BTC walls stack
        at near-identical prices) — keep first per cluster, max 6 labels,
@@ -470,6 +571,79 @@
           sorted[k].ly = Math.max(top, sorted[k + 1].ly - minGap);
       }
     }
+    /* v25: de-overlap wall pills from DRAWING labels (position-tool
+       Target/Entry/Stop near the right edge printed under wall pills).
+       avoidRects are {x,y,w,h} in plot pixels. Sequential placement:
+       each wall keeps its laid-out spot when it is already clear
+       (zero change in the common case); a colliding wall takes the
+       nearest feasible row above/below the drawing label(s) — still
+       honouring plot bounds, the live-label band and wall spacing —
+       and only when no row is free does it slide left, clear of the
+       drawing label. Pill rect mirrors render(): (lx-3, ly-10, tw+6, 14). */
+    var avoid = (Array.isArray(avoidRects) ? avoidRects : []).filter(function (r) {
+      return r && isFinite(r.x) && isFinite(r.y) && r.w > 0 && r.h > 0;
+    });
+    if (avoid.length && sorted.length) {
+      var PAD = 2;
+      var pillHits = function (lx, ly, tw, r) {
+        return lx - 3 < r.x + r.w + PAD && lx + tw + 3 > r.x - PAD &&
+               ly - 10 < r.y + r.h + PAD && ly + 4 > r.y - PAD;
+      };
+      var placed = [];
+      sorted.slice().sort(function (a, b) { return a.ly - b.ly; })
+        .forEach(function (it) {
+          var prefY = it.ly, prefX = it.lx;
+          var feasible = function (lx, ly) {
+            if (ly < top || ly > bottom || lx < PB.x + 2) return false;
+            if (liveY != null && isFinite(liveY) &&
+                ly > liveY - 16 && ly < liveY + 34) return false;
+            for (var a = 0; a < avoid.length; a++)
+              if (pillHits(lx, ly, it.tw, avoid[a])) return false;
+            for (var p = 0; p < placed.length; p++)
+              if (Math.abs(ly - placed[p].ly) < minGap &&
+                  lx - 3 < placed[p].lx + placed[p].tw + 3 &&
+                  lx + it.tw + 3 > placed[p].lx - 3) return false;
+            return true;
+          };
+          if (!feasible(prefX, prefY)) {
+            /* candidate rows: just above/below each drawing label the
+               pill x-overlaps, plus minGap steps away from prefY */
+            var rows = [top, bottom];
+            avoid.forEach(function (r) {
+              if (prefX - 3 < r.x + r.w + PAD && prefX + it.tw + 3 > r.x - PAD) {
+                rows.push(r.y - PAD - 4);            /* pill bottom above r */
+                rows.push(r.y + r.h + PAD + 10);     /* pill top below r */
+              }
+            });
+            for (var s = 1; s <= 8; s++) {
+              rows.push(prefY - s * minGap, prefY + s * minGap);
+            }
+            var best = null;
+            var consider = function (lx, ly) {
+              ly = Math.max(top, Math.min(bottom, ly));
+              if (!feasible(lx, ly)) return;
+              var cost = Math.abs(ly - prefY) + Math.abs(lx - prefX) * 0.5;
+              if (!best || cost < best.cost) best = { lx: lx, ly: ly, cost: cost };
+            };
+            rows.forEach(function (ly) { consider(prefX, ly); });
+            if (!best) {
+              /* no free row at this x: slide left of the drawing
+                 label(s) (or in 44px staggers), rows re-tried there */
+              var xs = [];
+              avoid.forEach(function (r) { xs.push(r.x - it.tw - 3 - PAD - 3); });
+              for (var q = 1; q <= 6; q++) xs.push(prefX - q * 44);
+              xs.forEach(function (lx) {
+                if (lx < PB.x + 2) return;
+                consider(lx, prefY);
+                rows.forEach(function (ly) { consider(lx, ly); });
+              });
+            }
+            if (best) { it.lx = best.lx; it.ly = best.ly; }
+            /* saturated plot: keep pref spot rather than vanish */
+          }
+          placed.push(it);
+        });
+    }
     return sorted;
   }
   function requestRender() {
@@ -506,7 +680,7 @@
       bidPct: imb.bidPct, askPct: imb.askPct,
       spread: (S.bestBid !== null && S.bestAsk !== null) ? S.bestAsk - S.bestBid : null,
       cvd: S.cvd,
-      walls: computeWalls(currentBinned()).map(function (w) {
+      walls: currentWalls().map(function (w) {
         return { side: w.side, price: w.price, qty: w.qty };
       }),
       status: S.statusText, statusCode: S.statusCode,
@@ -520,8 +694,18 @@
       reconnectAttempts: S.reconnectAttempts
     };
   }
-  function updateReadout() {
+  function updateReadout(force) {
     if (!S.readoutEl) return;
+    /* v25: full innerHTML rebuild at most ~1/s on the live path
+       (markLive + sample each asked, ~2/s); state changes force. */
+    var nowR = Date.now();
+    if (!force && nowR - (S._lastReadoutPaint || 0) < 900) {
+      if (!S._readoutTimer) S._readoutTimer = setTimeout(function () {
+        S._readoutTimer = null; updateReadout(true);
+      }, 950);
+      return;
+    }
+    S._lastReadoutPaint = nowR;
     var r = getReadout(), ar = lang() === 'ar';
     S.readoutEl.style.display = S.enabled ? '' : 'none';
     if (!S.enabled) return;
@@ -577,7 +761,7 @@
             : 'Educational note: pending orders can be pulled before price reaches them, and stop orders never show in the book. History builds only since page open — not a trading signal by itself.') +
       '</div></div>';
     var head = S.readoutEl.querySelector('.liq-head');
-    if (head) head.onclick = function () { S.collapsed = !S.collapsed; updateReadout(); };
+    if (head) head.onclick = function () { S.collapsed = !S.collapsed; updateReadout(true); };
   }
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -662,7 +846,7 @@
            the retry tries the alternate endpoint, not the dead one. */
         if (!S._liveSinceConnect) rotateBinanceHost();
         setStatus('stale');
-        requestRender(); updateReadout(); /* v23 expire chart+panel together */
+        requestRender(); updateReadout(true); /* v23 expire chart+panel together */
         /* v24: full teardown (gen bump + handlers detached + every
            timer cleared) instead of a bare ws.close(): the old code
            left handlers attached, so a late message/close from the
@@ -672,7 +856,7 @@
         scheduleReconnect();
       } else if (S.lastDataAt && Date.now() - S.lastDataAt > 20000 &&
                  (S.statusCode === 'live' || S.statusCode === 'partial')) {
-        updateReadout(); /* surface stale age honestly */
+        updateReadout(true); /* surface stale age honestly */
       }
     }, 5000);
   }
@@ -928,6 +1112,7 @@
         S.bids.clear(); S.asks.clear();
         (lv[0] || []).forEach(function (x) { var p = parseFloat(x.px), q = parseFloat(x.sz); if (p > 0 && q > 0) S.bids.set(p, q); });
         (lv[1] || []).forEach(function (x) { var p = parseFloat(x.px), q = parseFloat(x.sz); if (p > 0 && q > 0) S.asks.set(p, q); });
+        S._bookRev = (S._bookRev || 0) + 1;
         S.synced = true; markLive();
       } else if (msg.channel === 'trades' && Array.isArray(msg.data)) {
         msg.data.forEach(function (tr) {
@@ -1023,7 +1208,10 @@
         'background:rgba(19,23,34,0.88);color:#d1d4dc;border:1px solid #2a2e39;' +
         'border-radius:8px;padding:8px 10px;font:12px system-ui,sans-serif;' +
         'max-width:min(300px,calc(100% - 96px));max-height:calc(100% - 140px);' +
-        'overflow-y:auto;overscroll-behavior:contain;pointer-events:none;display:none;';
+        /* v25: pointer-events MUST stay auto — with none, wheel/touch
+           fell through to the chart and the readout's overflow-y:auto
+           could never scroll, hiding bid rows + note in SMC state. */
+        'overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;display:none;';
       containerEl.appendChild(ro);
       S.readoutEl = ro;
       if (typeof ResizeObserver !== 'undefined') {
@@ -1063,13 +1251,13 @@
          toggle, resize, fullscreen, language switch — must never
          disturb a healthy (or already-reconnecting) liquidity socket.
          ResizeObserver likewise only repaints (requestRender). */
-      updateReadout();
+      updateReadout(true);
     },
     setEnabled: function (on) {
       on = !!on;
-      if (on === S.enabled && on && S.ws) { updateReadout(); return; }
-      if (on === S.enabled && on && S.reconnectTimer) { updateReadout(); return; }
-      if (on === S.enabled && !on && !S.ws) { updateReadout(); return; }
+      if (on === S.enabled && on && S.ws) { updateReadout(true); return; }
+      if (on === S.enabled && on && S.reconnectTimer) { updateReadout(true); return; }
+      if (on === S.enabled && !on && !S.ws) { updateReadout(true); return; }
       /* enabled but socket dead with no reconnect pending: fall through
          and reconnect instead of sitting on a stale readout */
       S.enabled = on;
@@ -1083,10 +1271,11 @@
         closeSocket();
         if (S.sampleTimer) { clearInterval(S.sampleTimer); S.sampleTimer = null; }
         if (S.renderTimer) { clearTimeout(S.renderTimer); S.renderTimer = null; }
+        if (S._readoutTimer) { clearTimeout(S._readoutTimer); S._readoutTimer = null; }
         setStatus('off');
         if (S.ctx && S.canvas) { sizeCanvas(); S.ctx.clearRect(0, 0, S._w || 0, S._h || 0); }
       }
-      updateReadout();
+      updateReadout(true);
     },
     isEnabled: function () { return S.enabled; },
     /* v20: during bar replay the book is LIVE future data — never
@@ -1098,7 +1287,7 @@
         setStatus('replay');
       } else if (S.enabled) setStatus(S.synced ? (S.fallbackPartial ? 'partial' : 'live') : 'syncing');
       else setStatus('off');
-      updateReadout();
+      updateReadout(true);
     },
     setIntensity: function (v) {
       S.intensity = Math.max(0, Math.min(1, Number(v) || 0));
@@ -1110,6 +1299,7 @@
       closeSocket();
       if (S.sampleTimer) { clearInterval(S.sampleTimer); S.sampleTimer = null; }
       if (S.renderTimer) { clearTimeout(S.renderTimer); S.renderTimer = null; }
+      if (S._readoutTimer) { clearTimeout(S._readoutTimer); S._readoutTimer = null; }
       if (S.resizeObs) { try { S.resizeObs.disconnect(); } catch (e) {} S.resizeObs = null; }
       if (S.canvas && S.canvas.parentNode) S.canvas.parentNode.removeChild(S.canvas);
       if (S.readoutEl && S.readoutEl.parentNode) S.readoutEl.parentNode.removeChild(S.readoutEl);

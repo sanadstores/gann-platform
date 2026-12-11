@@ -1350,7 +1350,14 @@ function applyKline(k) {
   GannChart.updateCandle(k);
   if (sameBar) incrementalLastBar(cs); // O(1); full pivot/SMC/signal pass throttled below
   const now = Date.now();
-  if (now - lastRecompute > 5000) { lastRecompute = now; computeIndicators(); drawChart(); }
+  /* v25: full pivot/SMC/signal recompute on candle CLOSE (new bar)
+     or at most every 5s while the close actually moved — never per
+     tick, never for an unchanged print. */
+  if ((!sameBar && now - lastRecompute > 1000) ||
+      (now - lastRecompute > 5000 && k.c !== applyKline._recomputeClose)) {
+    lastRecompute = now; applyKline._recomputeClose = k.c;
+    computeIndicators(); drawChart();
+  }
   if (now - (applyKline._lastKey || 0) > 2000) {
     applyKline._lastKey = now;
     if (typeof renderKeyLevels === 'function') renderKeyLevels();
@@ -1568,6 +1575,15 @@ function analyzeSMC(cs, pivots) {
     // FVG is only knowable at bar i+1 (the candle that completes the gap)
     if (cs[i - 1].h < cs[i + 1].l) fvgs.push({ i, knownI: i + 1, dir: 1, top: cs[i + 1].l, bot: cs[i - 1].h });
     if (cs[i - 1].l > cs[i + 1].h) fvgs.push({ i, knownI: i + 1, dir: -1, top: cs[i - 1].l, bot: cs[i + 1].h });
+  }
+  /* v25: zone end (first re-touch within 80 bars) computed ONCE here;
+     the overlay painter used to rescan up to 80 candles per zone on
+     every frame (filter over all OB/FVG x zoneEndI). */
+  for (const z of obs.concat(fvgs)) {
+    const cap = Math.min(cs.length - 1, z.i + 80);
+    z.endI = cap;
+    for (let j = z.i + 3; j <= cap; j++)
+      if (cs[j].l <= z.top && cs[j].h >= z.bot) { z.endI = j; break; }
   }
   return { events, obs, fvgs, trend };
 }
@@ -2453,14 +2469,18 @@ function paintOverlays(ctx, H) {
   /* --- SMC: zones/events intersecting the window, clipped to the plot --- */
   runTool('SMC', () => { if (on('tSMC') && STATE.smc) {
     const { events, obs, fvgs } = STATE.smc;
-    const zoneEndI = (fromI, top, bot) => {
-      const cap = Math.min(cs.length - 1, fromI + 80);
-      for (let j = fromI + 3; j <= cap; j++)
-        if (cs[j].l <= top && cs[j].h >= bot) return j;
-      return cap;
+    const zoneEndI = z => (z.endI != null ? z.endI : Math.min(cs.length - 1, z.i + 80));
+    /* v25: last-N visible zones/events by reverse scan with early
+       exit — identical selection to filter(...).slice(-N), without
+       walking every historical zone on every overlay frame. */
+    const lastVisible = (list, n, ok) => {
+      const out = [];
+      for (let i = list.length - 1; i >= 0 && out.length < n; i--)
+        if (ok(list[i])) out.push(list[i]);
+      return out.reverse();
     };
     const drawZone = (z, color) => {
-      const endI = zoneEndI(z.i, z.top, z.bot);
+      const endI = zoneEndI(z);
       if (endI < start || z.i > endVis) return false;
       const x0 = Math.max(plotX, X(z.i) - bw / 2);
       const x1 = Math.min(plotW, endI >= cs.length - 1 ? plotW : X(endI));
@@ -2472,13 +2492,13 @@ function paintOverlays(ctx, H) {
     };
     let nOb = 0, nFvg = 0, nEv = 0;
     if (!elC('smcOB') || on('smcOB'))
-      for (const ob of obs.filter(z => z.i <= endVis && zoneEndI(z.i, z.top, z.bot) >= start).slice(-8))
+      for (const ob of lastVisible(obs, 8, z => z.i <= endVis && zoneEndI(z) >= start))
         if (drawZone(ob, ob.dir > 0 ? 'rgba(47,191,113,.16)' : 'rgba(229,83,75,.16)')) nOb++;
     if (!elC('smcFVG') || on('smcFVG'))
-      for (const f of fvgs.filter(z => z.i <= endVis && zoneEndI(z.i, z.top, z.bot) >= start).slice(-8))
+      for (const f of lastVisible(fvgs, 8, z => z.i <= endVis && zoneEndI(z) >= start))
         if (drawZone(f, f.dir > 0 ? 'rgba(77,163,255,.15)' : 'rgba(240,200,110,.15)')) nFvg++;
     if (!elC('smcEvents') || on('smcEvents'))
-      for (const ev of events.filter(e => e.i <= endVis && e.i >= start - 120).slice(-10)) {
+      for (const ev of lastVisible(events, 10, e => e.i <= endVis && e.i >= start - 120)) {
         const y = Y(ev.price);
         if (y < 0 || y > plotH) { if (edgeTickY(ev.price, ev.dir > 0 ? '#2fbf71' : '#e5534b')) nEv++; continue; }
         ctx.strokeStyle = ev.dir > 0 ? '#2fbf71' : '#e5534b'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.2;
@@ -3155,7 +3175,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=24');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=25');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -3380,6 +3400,7 @@ if ($('calIcsBtn')) $('calIcsBtn').onclick = exportCalendarIcs;
    line at the divergence point, nearest line + distance limit, settings
    for timeframe / type / distance / recency (injected if index lacks them). */
 function renderScanner() {
+  SCAN._renders = (SCAN._renders || 0) + 1;
   const dirF = ($('scanDirFilter') || {}).value || '';
   const sort = ($('scanSort') || {}).value || 'strength';
   let rows = SCAN.rows.filter(r => !dirF ||
@@ -3433,6 +3454,7 @@ function renderScanner() {
 $('scanBtn').onclick = async () => {
   if (SCAN.running) return;
   SCAN.running = true; SCAN.rateLimited = false; SCAN.rows = []; SCAN.done = 0; SCAN.total = 0;
+  SCAN._yields = 0; SCAN._renders = 0; /* v25 perf introspection */
   $('scanBtn').disabled = true; $('scanBtn').setAttribute('aria-busy', 'true');
   const planet = $('scanPlanet').value;
   const tf = ($('scanTf') || {}).value || '1d';
@@ -3512,8 +3534,24 @@ $('scanBtn').onclick = async () => {
       }
     }
   };
+  /* v25: progress DOM (full table innerHTML + row wiring) at most
+     ~7/s during the scan; the final render in `finally` below and
+     the explicit backoff renders stay immediate/honest. */
+  let lastProgressRenderAt = 0;
+  const renderProgress = force => {
+    const nowP = Date.now();
+    if (!force && nowP - lastProgressRenderAt < 150) return;
+    lastProgressRenderAt = nowP;
+    renderScanner();
+  };
   try {
   for (let i = 0; i < ids.length; i++) {
+    /* v25: yield to the event loop between markets. A fully cached
+       rescan previously ran all 20 markets (indicators + table
+       rebuild each) in ONE microtask chain — no input, no paint,
+       page unresponsive for the whole scan (worse with SMC +
+       liquidity live behind it). */
+    if (i > 0) { SCAN._yields++; await sleep(0); }
     const id = ids[i];
     if (Date.now() > scanDeadline) { skipRest(i, t('scanDeadline')); break; }
     let label = marketLabel(id, MARKETS[id].sources[0][0], MARKETS[id].sources[0][1]);
@@ -3572,7 +3610,7 @@ $('scanBtn').onclick = async () => {
         dir: 0, strength: -1, dateMs: 0 });
     } finally {
       SCAN.done = Math.max(SCAN.done, i + 1);
-      renderScanner(); // progressive, honest partial results
+      renderProgress(i === ids.length - 1); // progressive, throttled
     }
   }
   } finally {
@@ -6602,6 +6640,9 @@ function mountLiquidity() {
     timeToX: ms => (window.GannChart && GannChart.timeToX) ? GannChart.timeToX(ms) : null,
     plotBounds: () => (window.GannChart && GannChart.plotBounds) ? GannChart.plotBounds() : null,
     liveY: () => (window.GannChart && GannChart.liveLabelY) ? GannChart.liveLabelY() : null,
+    /* v25: wall pills de-overlap from drawing labels (Target/Entry…) */
+    avoidRects: () => (window.GannChart && GannChart.drawingLabelRects)
+      ? GannChart.drawingLabelRects() : null,
     getLang: () => LANG,
     onStatus: st => { LIQ.status = (st && (st.text || st.status)) || String(st || ''); syncLiquidityUI(); },
   });
@@ -7283,7 +7324,7 @@ document.addEventListener('fullscreenchange', () => setTimeout(settleChartLayout
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,
