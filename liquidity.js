@@ -1208,10 +1208,10 @@
       var ro = document.createElement('div');
       ro.className = 'liq-readout';
       ro.dir = lang() === 'ar' ? 'rtl' : 'ltr';
-      ro.style.cssText = 'position:absolute;top:64px;left:10px;right:auto;z-index:6;' +
+      ro.style.cssText = 'position:absolute;top:100px;left:10px;right:auto;z-index:6;' +
         'background:rgba(19,23,34,0.88);color:#d1d4dc;border:1px solid #2a2e39;' +
         'border-radius:8px;padding:6px 8px;font:12px system-ui,sans-serif;' +
-        'max-width:min(300px,calc(100% - 96px));max-height:calc(100% - 140px);' +
+        'max-width:min(300px,calc(100% - 96px));max-height:calc(100% - 196px);' +
         /* v25: pointer-events MUST stay auto — with none, wheel/touch
            fell through to the chart and the readout's overflow-y:auto
            could never scroll, hiding bid rows + note in SMC state. */

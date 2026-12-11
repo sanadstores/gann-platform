@@ -1656,3 +1656,35 @@ body[data-panes="2"] #tvwrap .liq-readout{
   body[data-panes="2"] #tvwrap .liq-readout{
     bottom:64px!important;max-height:calc(100% - 140px)!important}
 }
+
+/* ============================================================
+   v37: RADICAL panel dock (v36 audit: logo/panel overlap
+   persisted with RSI on — main logo sat on the last Bid-wall
+   rows, note below scroll fold; at 1H panel bottom overlapped
+   logo top). Root geometry: the logo's bottom:38 is relative
+   to the LWC pane widget (plot only), so in #tvwrap coords it
+   occupies 64..83px from the bottom (38 + 26px time-axis row
+   + 19px tall) — exactly where the v36 bottom:64 panel edge
+   sat. Bottom-docking next to the logo is a losing game.
+   The liquidity panel now docks TOP-left below the legend
+   (legend top:8, capped 84px => bottom edge <=92) in ALL
+   states — never in the bottom/logo zone. Max-height keeps
+   its bottom edge >=96px above the chart bottom (13px clear
+   of the logo top at 83) on charts >=300px; taller content
+   scrolls with the gold scrollbar + fade affordance.
+   ============================================================ */
+#tvwrap .liq-readout,
+body[data-panes="1"] #tvwrap .liq-readout,
+body[data-panes="2"] #tvwrap .liq-readout,
+body.chart-immersive #tvwrap .liq-readout,
+.chartwrap:fullscreen #tvwrap .liq-readout{
+  top:100px!important;bottom:auto!important;
+  left:10px!important;inset-inline-start:10px!important;
+  max-height:max(104px,min(340px,calc(100% - 196px)))!important}
+@media(max-width:640px){
+  #tvwrap .liq-readout,
+  body[data-panes="1"] #tvwrap .liq-readout,
+  body[data-panes="2"] #tvwrap .liq-readout{
+    top:96px!important;left:8px!important;inset-inline-start:8px!important;
+    max-height:max(96px,min(320px,calc(100% - 188px)))!important}
+}
