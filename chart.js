@@ -1503,6 +1503,10 @@
           ctx.lineWidth = 2.5; ctx.strokeStyle = '#2962ff'; ctx.stroke();
           ctx.beginPath(); ctx.arc(hp.x, hp.y, 2.6, 0, 7);
           ctx.fillStyle = '#2962ff'; ctx.fill();
+          /* v28: publish handle rects too — wall pills de-overlapped
+             from labels but could still sit on selected handles/R:R. */
+          if (labelRectSink && labelRectSink.length < 200)
+            labelRectSink.push({ x: hp.x - 13, y: hp.y - 13, w: 26, h: 26, str: '' });
         }
       }
     }

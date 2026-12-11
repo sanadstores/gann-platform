@@ -1378,3 +1378,68 @@ body.chart-immersive #tvwrap .liq-readout,
 .tbl table.scantable th:nth-child(4),.tbl table.scantable td:nth-child(4){width:26%}
 .tbl table.scantable th:nth-child(5),.tbl table.scantable td:nth-child(5){width:20%}
 .tbl table.scantable th:nth-child(6),.tbl table.scantable td:nth-child(6){width:17%}
+
+/* ============================================================
+   v28: v27 audit FAILs.
+   (1) Scanner Market overflowed into Price, Strength clipped:
+       root cause — one-line labels wider than the 16% column
+       (nowrap, overflow visible) and table min-width 540px in a
+       ~514px container (560 drawer - sidebody/card padding), so
+       the last column sat off-scroll. Drawer 640px desktop
+       (container ~594px), table floor 560px fits whole, market
+       cell is two-line name/pair, shares 19/12/7/25/21/16,
+       fixed-layout cells clip with ellipsis — never overlap.
+   (2) Watchlist names ellipsized ("Bitcoin BTC…"): two-line
+       name/pair, panel 312px desktop, tighter gap/padding,
+       signal 22px, change min 52px — full names visible.
+   (3) RSI on: legend grows (RSI/SMC lines) over the liquidity
+       header; panel bottom clipped. Reserve 180px (top edge
+       >=92px below chart top, clear of a 3-line legend ~84px);
+       legend capped + opaque so it can never wash the header.
+   (4) Toast overlapped GPL summary 2nd line: fixed 132px
+       assumed a ~68px summary. Toast now rides the measured
+       --infoH reserve: TF 53 + summary (infoH+10) + 11 clear.
+   ============================================================ */
+@media(min-width:1100px){
+  .sidepanel{width:min(640px,calc(100vw - 96px))}
+  .watchpanel{flex-basis:312px;max-width:312px;width:312px}
+}
+.tbl table.scantable{min-width:560px;table-layout:fixed;width:100%}
+.tbl table.scantable th,.tbl table.scantable td{
+  overflow:hidden;text-overflow:ellipsis}
+.tbl table.scantable th:nth-child(1),.tbl table.scantable td:nth-child(1){width:19%}
+.tbl table.scantable th:nth-child(2),.tbl table.scantable td:nth-child(2){width:12%}
+.tbl table.scantable th:nth-child(3),.tbl table.scantable td:nth-child(3){width:7%}
+.tbl table.scantable th:nth-child(4),.tbl table.scantable td:nth-child(4){width:25%}
+.tbl table.scantable th:nth-child(5),.tbl table.scantable td:nth-child(5){width:21%}
+.tbl table.scantable th:nth-child(6),.tbl table.scantable td:nth-child(6){width:16%}
+.tbl table.scantable td:nth-child(4),.tbl table.scantable td:nth-child(5){
+  overflow:visible;text-overflow:clip}
+.scan-name{display:block;font-weight:600;color:var(--bright);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scan-pair{display:block;font-size:11px;color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.watchrow{gap:6px;padding:8px 10px}
+.watchrow .wsym{display:flex;flex-direction:column;gap:1px;
+  white-space:normal!important;overflow:hidden}
+.watchrow .wname{font-weight:600;color:var(--bright);font-size:13px;
+  line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.watchrow .wpair{font-size:10.5px;color:var(--muted);font-weight:400;
+  line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.watchrow .wchg{min-width:52px}
+.watchrow .wsig{min-width:22px}
+#tvLegend{max-height:84px;background:rgba(19,23,34,.92)}
+html[data-theme="light"] #tvLegend{background:rgba(255,255,255,.94)}
+#tvwrap .liq-readout{
+  max-height:min(calc(100% - 180px),max(132px,calc(100dvh - 632px - var(--infoH,0px) - var(--paneTotal,0px))))!important}
+@media(max-width:640px){
+  #tvwrap .liq-readout{max-height:min(calc(100% - 172px),max(124px,calc(54dvh - 172px)))!important}
+}
+.tvtoast{bottom:calc(74px + var(--infoH,0px) + env(safe-area-inset-bottom,0px))}
+@media(max-width:640px){
+  .tvtoast{bottom:calc(132px + var(--infoH,0px) + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:1099px){
+  .watchpanel{width:min(284px,calc(100% - 92px));max-width:calc(100% - 92px)}
+}
+.watchrow .wprice{font-size:12.5px}

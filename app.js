@@ -1022,6 +1022,25 @@ function marketLabel(id, kind, sym) {
   if (kind === 'binance' && id === 'eurusd') label = ar ? 'يورو/دولار EUR/USDT (Binance)' : 'EUR/USDT (Binance)';
   return label;
 }
+/* v28: two-line market label (name / pair-or-venue). One-line
+   "Ethereum ETH/USDT" overflowed the scanner Market column into
+   Price and ellipsized in the watchlist ("Bitcoin BTC…"). Split
+   at the venue parenthesis, else before the slash code; the two
+   spans reconstruct the full label with one space. */
+function splitMarketLabel(label) {
+  const s = String(label || '');
+  const paren = s.indexOf(' (');
+  if (paren > 0) return [s.slice(0, paren), s.slice(paren + 1)];
+  const m = s.match(/^(.+?)\s+(\S*\/\S*)$/);
+  if (m) return [m[1], m[2]];
+  return [s, ''];
+}
+function marketLabelHtml(label, nameCls, pairCls) {
+  const esc = x => String(x).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+  const parts = splitMarketLabel(label);
+  return '<span class="' + nameCls + '">' + esc(parts[0]) + '</span>' +
+    (parts[1] ? ' <span class="' + pairCls + '">' + esc(parts[1]) + '</span>' : '');
+}
 function updateMarketOptions() {
   const sel = $('marketSel'); if (!sel) return;
   for (const o of sel.options) {
@@ -3175,7 +3194,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=27');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=28');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -3411,7 +3430,7 @@ function renderScanner() {
     : (b.strength || 0) - (a.strength || 0));
   const esc = x => String(x).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const body = rows.map(r => {
-    if (r.error) return `<tr><td>${r.label}</td><td colspan="5" class="down">⚠️ ${r.skipped ? t('scanSkipped') : t('scanFail')}${r.errorMsg ? ' (' + esc(r.errorMsg) + ')' : ''}</td></tr>`;
+    if (r.error) return `<tr><td>${marketLabelHtml(r.label, 'scan-name', 'scan-pair')}</td><td colspan="5" class="down">⚠️ ${r.skipped ? t('scanSkipped') : t('scanFail')}${r.errorMsg ? ' (' + esc(r.errorMsg) + ')' : ''}</td></tr>`;
     /* v26: Confirmed-at on its own line and GPL price on its own
        line — adjacent-cell text ran together ("divergenceMars",
        "Confirmed@ at") in the fixed-layout table. */
@@ -3423,7 +3442,7 @@ function renderScanner() {
       ? String(r.classHtml).replace(' @ ', '<br><span class="muted">@ ') + '</span>'
       : r.classHtml;
     return `<tr class="clickrow" tabindex="0" data-scan-market="${r.id}" data-scan-tf="${SCAN.tf}" title="${t('scanClickHint')}">` +
-      `<td>${r.label}${r.cached ? ' <span class="muted">(' + t('scanCached') + ')</span>' : ''}</td>` +
+      `<td>${marketLabelHtml(r.label, 'scan-name', 'scan-pair')}${r.cached ? ' <span class="muted">(' + t('scanCached') + ')</span>' : ''}</td>` +
       `<td>${fmtPrice(r.price, r.id)}</td><td>${r.rsi != null ? r.rsi.toFixed(1) : '—'}</td>` +
       `<td>${divHtml}</td><td>${classCell}</td><td>${r.strength != null ? r.strength.toFixed(0) : '—'}</td></tr>`;
   }).join('');
@@ -3443,7 +3462,7 @@ function renderScanner() {
       (SCAN.rateLimited ? '<p class="down scan429">⛔ ' + t('scan429') + '</p>' : '') + '</div>'
     : '';
   $('scanOut').innerHTML = progress +
-    `<table class="scantable"><colgroup><col style="width:16%"><col style="width:13%"><col style="width:8%"><col style="width:26%"><col style="width:20%"><col style="width:17%"></colgroup><tr><th>${t('symbol')}</th><th>${t('priceCol')}</th><th>RSI</th><th>${t('result')}</th><th>${t('gplClass')}</th><th>${t('strengthCol')}</th></tr>${body ||
+    `<table class="scantable"><colgroup><col style="width:19%"><col style="width:12%"><col style="width:7%"><col style="width:25%"><col style="width:21%"><col style="width:16%"></colgroup><tr><th>${t('symbol')}</th><th>${t('priceCol')}</th><th>RSI</th><th>${t('result')}</th><th>${t('gplClass')}</th><th>${t('strengthCol')}</th></tr>${body ||
       '<tr><td colspan="6" class="muted">' + t('scanNoResults') + '</td></tr>'}</table>`;
   $('scanOut').querySelectorAll('tr[data-scan-market]').forEach(row => {
     const go = () => {
@@ -6128,8 +6147,8 @@ function paintWatchRows(fresh) {
     // Stale = missing from a completed refresh, or cache older than 90s.
     // During an in-flight refresh a just-fetched price is not "stale".
     const stale = !!p && (fresh ? !fresh[id] : (Date.now() - (p.at || 0) > 90000));
-    rowEl.querySelector('.wsym').textContent =
-      marketLabel(id, MARKETS[id].sources[0][0], MARKETS[id].sources[0][1]);
+    rowEl.querySelector('.wsym').innerHTML = marketLabelHtml(
+      marketLabel(id, MARKETS[id].sources[0][0], MARKETS[id].sources[0][1]), 'wname', 'wpair');
     const priceEl = rowEl.querySelector('.wprice');
     // Never blank a known price: stale keeps the number + ◐ marker.
     priceEl.textContent = p ? fmtPrice(p.price, id) + (stale ? ' ◐' : '') : '—';
@@ -6146,7 +6165,7 @@ function paintWatchRows(fresh) {
       sigEl.textContent = chg == null ? '—' : chg >= 1 ? '▲▲' : chg > 0.1 ? '▲' : chg <= -1 ? '▼▼' : chg < -0.1 ? '▼' : '◆';
       sigEl.className = 'wsig ' + (chg == null ? '' : chg > 0.1 ? 'up' : chg < -0.1 ? 'down' : '');
       sigEl.title = t('watchSigNote');
-      sigEl.style.cssText = 'min-width:30px;text-align:center;font-size:12px';
+      sigEl.style.cssText = 'min-width:22px;text-align:center;font-size:12px';
     }
     if (fresh && fresh[id]) checkPriceAlerts(id, fresh[id].price);
   }
@@ -6162,8 +6181,8 @@ function buildWatchRows(box) {
     rowEl.className = 'watchrow';
     rowEl.dataset.market = id;
     rowEl.innerHTML = '<span class="wsym"></span><span class="wsig" title="">…</span><span class="wprice">…</span><span class="wchg">…</span>';
-    rowEl.querySelector('.wsym').textContent =
-      marketLabel(id, MARKETS[id].sources[0][0], MARKETS[id].sources[0][1]);
+    rowEl.querySelector('.wsym').innerHTML = marketLabelHtml(
+      marketLabel(id, MARKETS[id].sources[0][0], MARKETS[id].sources[0][1]), 'wname', 'wpair');
     rowEl.onclick = () => {
       const y = window.scrollY || 0;
       $('marketSel').value = 'm:' + id;
@@ -7337,7 +7356,7 @@ document.addEventListener('fullscreenchange', () => setTimeout(settleChartLayout
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,
