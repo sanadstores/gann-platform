@@ -4829,8 +4829,7 @@ GannChart.init($('tvchart'), {
   onIndicatorSettings: name => { if (typeof openIndicatorSettings === 'function') openIndicatorSettings(name); },
   onToolChange: tool => syncDrawRail(tool),
   onDrawingDone: () => syncDrawRail(),
-  confirmClear: count => typeof window.confirm !== 'function' ||
-    window.confirm(t('clearConfirm') + ' (' + count + ')'),
+  confirmClear: count => confirmClearDialog(count),
   symbolLabel: () => STATE.symbol + ' • ' + STATE.tf.toUpperCase(),
 });
 syncDrawRail();
@@ -4923,6 +4922,43 @@ function tvToast(msg) {
   el.textContent = msg; el.hidden = false;
   clearTimeout(tvToast._t);
   tvToast._t = setTimeout(() => { el.hidden = true; }, 6000);
+}
+/* In-app confirm for clear-drawings (native window.confirm is auto-
+   dismissed by automated browsers and poor mobile UX). Returns a
+   Promise<boolean>: true only on تأكيد; إلغاء / ✕ / backdrop / Esc
+   all resolve false, so nothing is cleared without explicit consent. */
+function confirmClearDialog(count) {
+  return new Promise(resolve => {
+    let settled = false;
+    const done = ok => { if (!settled) { settled = true; cleanup(); resolve(ok); } };
+    const onKey = e => { if (e.key === 'Escape') done(false); };
+    const onBackdrop = e => { if (e.target === $('tvDialog')) done(false); };
+    const onCloseBtn = () => done(false);
+    const cleanup = () => {
+      document.removeEventListener('keydown', onKey, true);
+      const dlg = $('tvDialog'); if (dlg) dlg.removeEventListener('click', onBackdrop);
+      const cb = $('tvDialogClose'); if (cb) cb.removeEventListener('click', onCloseBtn);
+    };
+    document.addEventListener('keydown', onKey, true);
+    if ($('tvDialog')) $('tvDialog').addEventListener('click', onBackdrop);
+    if ($('tvDialogClose')) $('tvDialogClose').addEventListener('click', onCloseBtn);
+    openDialog(t('clearConfirm') + ' (' + count + ')', body => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;gap:10px;justify-content:flex-end;padding:6px 2px 2px';
+      const cancel = document.createElement('button');
+      cancel.className = 'btn'; cancel.type = 'button';
+      cancel.textContent = LANG === 'ar' ? 'إلغاء' : 'Cancel';
+      cancel.style.minHeight = '44px';
+      cancel.onclick = () => { closeDialog(); done(false); };
+      const ok = document.createElement('button');
+      ok.className = 'btn gold'; ok.type = 'button';
+      ok.textContent = LANG === 'ar' ? 'تأكيد' : 'Confirm';
+      ok.style.minHeight = '44px';
+      ok.onclick = () => { closeDialog(); done(true); };
+      row.appendChild(cancel); row.appendChild(ok);
+      body.appendChild(row);
+    });
+  });
 }
 let _dialogReturnFocus = null;
 function openDialog(title, build) {

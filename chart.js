@@ -3647,7 +3647,7 @@
     /* Clear-all with a confirmation HOOK: if init opts.confirmClear (or
        opts.onConfirmClear) is a function it is called with the count and
        may return false / a Promise<boolean> to abort. opts.confirmClear
-       === true uses window.confirm. No hook = legacy immediate clear.
+       === true without a hook refuses (no native confirm). No hook = legacy immediate clear.
        Returns true/false, or a Promise<boolean> for an async hook. */
     clearDrawings: () => {
       const count = drawings.filter(drawingInContext).length;
@@ -3667,9 +3667,11 @@
         if (r && typeof r.then === 'function') return r.then(ok => ok ? doClear() : false);
         return r ? doClear() : false;
       }
-      if (opts.confirmClear === true && typeof window.confirm === 'function') {
-        return window.confirm('حذف كل رسومات هذا السوق؟ (' + count + ')') ? doClear() : false;
-      }
+      /* No native window.confirm fallback (auto-dismissed by automated
+         browsers, poor mobile UX): without an app confirm hook the
+         clear is refused rather than done unconfirmed. The app passes
+         confirmClear -> in-app dialog (تأكيد/إلغاء). */
+      if (opts.confirmClear === true) return false;
       return doClear();
     },
     drawingsCount: () => drawings.filter(drawingInContext).length,
