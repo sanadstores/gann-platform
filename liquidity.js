@@ -743,7 +743,7 @@
     S.readoutEl.innerHTML =
       '<button type="button" class="liq-head" aria-expanded="' + String(!S.collapsed) + '" ' +
         'style="pointer-events:auto;display:flex;justify-content:space-between;align-items:center;' +
-        'width:100%;background:none;border:none;color:inherit;font:inherit;font-weight:700;' +
+        'background:none;border:none;color:inherit;font:inherit;font-weight:700;' +
         'cursor:pointer;padding:2px 0;min-height:44px;text-align:start">' +
         '<span>' + (ar ? 'السيولة — الأوامر المعلقة' : 'Liquidity — pending orders') + '</span>' +
         '<span aria-hidden="true">' + (S.collapsed ? '▸' : '▾') + '</span></button>' +
@@ -1210,7 +1210,7 @@
       ro.dir = lang() === 'ar' ? 'rtl' : 'ltr';
       ro.style.cssText = 'position:absolute;top:64px;left:10px;right:auto;z-index:6;' +
         'background:rgba(19,23,34,0.88);color:#d1d4dc;border:1px solid #2a2e39;' +
-        'border-radius:8px;padding:8px 10px;font:12px system-ui,sans-serif;' +
+        'border-radius:8px;padding:6px 8px;font:12px system-ui,sans-serif;' +
         'max-width:min(300px,calc(100% - 96px));max-height:calc(100% - 140px);' +
         /* v25: pointer-events MUST stay auto — with none, wheel/touch
            fell through to the chart and the readout's overflow-y:auto

@@ -1569,3 +1569,29 @@ html[data-theme="light"] .sanadchip{background:rgba(255,255,255,.88);
 #tvwrap .liq-readout .liq-body>div{overflow-wrap:anywhere;min-width:0}
 #tvwrap .liq-readout .liq-body span{min-width:0}
 #tvGutterCorner{background:var(--bg)}
+
+/* ============================================================
+   v34: liquidity panel STILL left-clipped live (v33 geometry
+   fix was not the cause). Real root cause, reproduced in
+   harness34 with the real cascade + live DOM order:
+   #tvGutterCover is an opaque bg strip (left:-2, width =
+   left-scale width-1 ~63px, plot height) appended to #tvwrap
+   by chart.js on first overlay paint — AFTER liquidity.js
+   mounted .liq-readout. Both z-index:6, so equal-z DOM order
+   painted the cover OVER the panel's left ~53px in both
+   themes (title "Liquidity" + first words of every row).
+   Worse, v18's inset-inline-start:auto!important also beat
+   left:10px, parking the panel at x=0 under the cover.
+   Fix: cover z-index 4 (over LWC canvases z2 + overlay z3,
+   under readout z6 / legend z7 / chip z7 / logo z30);
+   readout left pinned !important; padding/head width pinned
+   !important so inline styles can never defeat them again.
+   ============================================================ */
+#tvGutterCover{z-index:4!important}
+#tvwrap .liq-readout{left:10px!important;inset-inline-start:10px!important;
+  padding:6px 8px!important}
+#tvwrap .liq-readout .liq-head{top:-6px!important;
+  margin:-6px -8px 4px!important;width:calc(100% + 16px)!important}
+@media(max-width:640px){
+  #tvwrap .liq-readout{left:8px!important;inset-inline-start:8px!important}
+}

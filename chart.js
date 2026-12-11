@@ -132,7 +132,8 @@
         set('border-radius', '3px'); set('box-sizing', 'border-box');
         const svg = logo.querySelector('svg');
         if (svg) { svg.setAttribute('width', '35'); svg.setAttribute('height', '19');
-          svg.style.display = 'block'; svg.style.overflow = 'visible'; }
+          svg.style.display = 'block'; svg.style.overflow = 'visible';
+          svg.style.width = '35px'; svg.style.height = '19px'; }
       }
     } catch (e) { /* attribution cosmetics must never break paint */ }
   }
@@ -163,21 +164,10 @@
         axisCornerSig = '';
       }
       const swd = scaleWidths();
-      const wdt = cfg.scaleSide === 'left' ? swd.lw : swd.rw;
-      const sig = cfg.scaleSide + '|' + wdt + '|' + cfg.bg;
-      if (sig === axisCornerSig) return;
-      axisCornerSig = sig;
-      axisCornerEl.style.display = wdt > 1 ? 'block' : 'none';
-      axisCornerEl.style.width = Math.max(0, wdt + 4) + 'px';
-      axisCornerEl.style.left = cfg.scaleSide === 'left' ? '-2px' : 'auto';
-      axisCornerEl.style.right = cfg.scaleSide === 'left' ? 'auto' : '-2px';
-      axisCornerEl.style.background = cfg.bg;
-      /* v33: same unrepainted corner cell under the LEFT gutter
-         scale left a white rectangle at the bottom-left of the
-         time-axis row in Dark. Plate over the gutter strip of the
-         axis row, stopping 26px short of the plot edge so the
-         first tick label (centred on the plot edge, half-width
-         ~20px) stays fully visible. */
+      /* v34: gutter corner syncs FIRST, outside the sig guard below —
+         it used to sit after the early return, so a theme toggle whose
+         sig was already current left it painted in the OLD theme
+         (wrong-theme rectangle bottom-left beside the TV logo). */
       if (!gutterCornerEl || !gutterCornerEl.isConnected) {
         gutterCornerEl = document.createElement('div');
         gutterCornerEl.id = 'tvGutterCorner';
@@ -190,6 +180,15 @@
       gutterCornerEl.style.display = gw > 28 ? 'block' : 'none';
       gutterCornerEl.style.width = Math.max(0, gw - 24) + 'px';
       gutterCornerEl.style.background = cfg.bg;
+      const wdt = cfg.scaleSide === 'left' ? swd.lw : swd.rw;
+      const sig = cfg.scaleSide + '|' + wdt + '|' + cfg.bg;
+      if (sig === axisCornerSig) return;
+      axisCornerSig = sig;
+      axisCornerEl.style.display = wdt > 1 ? 'block' : 'none';
+      axisCornerEl.style.width = Math.max(0, wdt + 4) + 'px';
+      axisCornerEl.style.left = cfg.scaleSide === 'left' ? '-2px' : 'auto';
+      axisCornerEl.style.right = cfg.scaleSide === 'left' ? 'auto' : '-2px';
+      axisCornerEl.style.background = cfg.bg;
     } catch (e) { /* corner plate is cosmetic; never break paint */ }
   }
   function syncGutterCover() {
@@ -209,7 +208,7 @@
            time-axis row). The v31 bottom 32px strip sat over the
            first time tick label — black bar in Light. */
         gutterCoverEl.style.cssText = 'position:absolute;left:-2px;top:-2px;' +
-          'bottom:26px;z-index:6;pointer-events:none';
+          'bottom:26px;z-index:4;pointer-events:none';
         wrap.appendChild(gutterCoverEl);
         gutterCoverSig = '';
       }
@@ -2442,6 +2441,27 @@
     requestAnimationFrame(() => requestAnimationFrame(check));
     themeCoverTimer = setInterval(check, 80);
   }
+  /* v34: same-size chart.resize(w,h) is an LWC no-op, so the small
+     corner/axis canvases kept the old theme after a toggle (wrong-
+     theme rectangle bottom-left, beside the logo, 15s+). On a bg
+     change, resize 1px narrower then restore next frame — under the
+     theme cover, so no visible flicker — forcing every LWC canvas,
+     corner cells included, to repaint in the new theme. */
+  function forceThemeRepaint() {
+    try {
+      const w = el ? (el.clientWidth || 800) : 800;
+      const h = el ? (el.clientHeight || 540) : 540;
+      if (chart && chart.resize) chart.resize(Math.max(1, w - 1), h);
+      if (rsiChart) rsiChart.resize(Math.max(1, w - 1), paneHeight('rsi'));
+      if (macdChart) macdChart.resize(Math.max(1, w - 1), paneHeight('macd'));
+      requestAnimationFrame(() => {
+        try {
+          if (chart && chart.resize) chart.resize(w, h);
+          resizePanes(); syncGutterCover(); syncAttribution();
+        } catch (e) {}
+      });
+    } catch (e) {}
+  }
   function applySettings() {
     sanitizeCfg();
     const bgChanged = lastThemeBg !== null && lastThemeBg !== cfg.bg;
@@ -2488,8 +2508,11 @@
     syncGutterCover(); syncAttribution();
     for (const box of [rsiBoxEl, macdBoxEl])
       if (box) box.style.background = cfg.bg;
-    if (el && chart.resize) { try { chart.resize(el.clientWidth || 800, el.clientHeight || 540); } catch (e) {} }
-    resizePanes();
+    if (bgChanged) forceThemeRepaint();
+    else {
+      if (el && chart.resize) { try { chart.resize(el.clientWidth || 800, el.clientHeight || 540); } catch (e) {} }
+      resizePanes();
+    }
     holdCountdown(350); /* reattach under the new axis, never orphan */
     clearCrosshair();
     updateLegend(candles[candles.length - 1]);
