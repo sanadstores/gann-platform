@@ -1835,3 +1835,38 @@ body.chart-immersive #tvwrap .liq-readout,
 .sanadinfo{font-size:12.5px;line-height:1.45;padding:2px 12px 6px;color:var(--gold,#f0c86e);white-space:pre-wrap}
 .sanadinfo[hidden]{display:none!important}
 body.chart-immersive .sanadinfo,.chartwrap:fullscreen .sanadinfo{display:none!important}
+
+/* ============================================================
+   v46 final polish: side panel (scanner/calendar/brief/alerts)
+   DOCKED, not floating. Audit: the 640px fixed drawer sat over
+   the price axis + recent candles. Now on wide screens the
+   panel docks at the inline-end edge (580px) and the page
+   reserves exactly that strip (body.side-open padding), so the
+   chart RESIZES beside it — axis and live candles stay fully
+   visible; settleChartLayout() already runs on open/close.
+   Below 1200px there is no room to dock without crushing the
+   chart, so the panel overlays at a narrower 520px with an
+   obvious labelled close (sticky header, gold close button,
+   Esc + toolbar toggle already wired). Scanner table floor
+   560 -> 520px so it fits the docked panel without h-scroll.
+   ============================================================ */
+:root{--sideW:min(580px,44vw)}
+.sidehead{position:sticky;top:0;z-index:3}
+#sideClose{display:inline-flex;align-items:center;gap:6px;
+  padding:8px 14px;min-height:44px;border-radius:8px;
+  background:rgba(201,162,75,.16);border:1px solid var(--gold);
+  color:var(--bright);font-weight:800;font-size:14px;cursor:pointer}
+#sideClose:hover{background:rgba(201,162,75,.30)}
+.tbl table.scantable{min-width:520px}
+.tbl table.scantable th,.tbl table.scantable td{padding:7px 5px}
+@media(min-width:1200px){
+  .sidepanel{inset-inline-end:0;width:var(--sideW);
+    max-width:var(--sideW);border-radius:0}
+  .tabpage{transition:padding-inline-end .22s var(--ease)}
+  body.side-open .tabpage{padding-inline-end:calc(var(--sideW) + 10px)}
+  body.chart-immersive.side-open .tabpage{padding-inline-end:0}
+}
+@media(max-width:1199px){
+  .sidepanel{inset-inline-end:0;width:min(520px,100vw);
+    max-width:100vw;border-radius:0}
+}

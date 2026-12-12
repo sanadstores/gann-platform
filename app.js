@@ -934,8 +934,8 @@ function defaultViewportWidth() {
   /* v42: daily/weekly default frames RECENT bars only — 120 daily
      bars dragged the price axis over a 40-88k history range and
      squashed recent candles. 75d/60w keeps scale on recent range. */
-  const tfBars = STATE.tf === '1d' ? 53 : STATE.tf === '1w' ? 68 : 0; // v45: 45/60 candles + 8 margin (75d axis reached ~88k high, price lower quarter)
-  if (w <= 480) return Math.max(55, Math.min(tfBars || 80, Math.round((w - 90) / 3.6)));
+  const tfBars = STATE.tf === '1d' ? 48 : STATE.tf === '1w' ? 68 : 0; // v46: 40/60 candles + 8 margin (45d still left recent price low; 40 keeps decline context, price higher)
+  if (w <= 480) return tfBars ? Math.min(tfBars, Math.max(48, Math.round((w - 90) / 3.6))) : Math.max(55, Math.min(80, Math.round((w - 90) / 3.6))); // v46 phone 1D also ~40 candles
   if (w <= 900) return tfBars || 110;
   return tfBars || 120; // v41: recent action readable
 }
@@ -951,7 +951,7 @@ function refitViewport(endIndex, forceDefaultWidth) {
   const maxW = Math.min(w <= 480 ? 90 : 200, Math.round(defW * 1.35));
   const cur = GannChart.visibleRange ? GannChart.visibleRange() : null;
   const curW = cur && isFinite(cur.from) && isFinite(cur.to) ? cur.to - cur.from : 0;
-  const width = (!forceDefaultWidth && curW >= (w <= 480 ? 55 : 30) && curW <= maxW)
+  const width = (!forceDefaultWidth && curW >= (w <= 480 ? 44 : 30) && curW <= maxW /* v46 phone 1D default is 48 bars */)
     ? Math.round(curW) : defW;
   const to = end + 8; // v44 right margin ~8 bars (24 was ~30% empty)
   const from = to - width;
@@ -980,7 +980,7 @@ function ensureLiveVisible() {
     return dense ? refitViewport(Math.round((r.from + r.to) / 2), true)
                  : refitViewport(end);
   }
-  if (widthBars < (w <= 480 ? 55 : 30) || widthBars > maxW || dense)
+  if (widthBars < (w <= 480 ? 44 : 30) || widthBars > maxW || dense)
     return refitViewport(end, dense || widthBars > maxW);
   return null;
 }
@@ -3491,7 +3491,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=45');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=46');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -5563,6 +5563,7 @@ function syncMobileTab(name) {
 function openSidePanel(name) {
   const panel = $('sidePanel'); if (!panel || !PANEL_TITLES[name]) return;
   panel.hidden = false;
+  document.body.classList.add('side-open'); document.body.dataset.sidePanel = name; // v46 dock: chart shrinks beside panel
   syncMobileTab(name);
   document.querySelectorAll('.sidepage').forEach(x => x.classList.toggle('active', x.id === 'tab-' + name));
   document.querySelectorAll('[data-panel]').forEach(b => {
@@ -5585,6 +5586,7 @@ function openSidePanel(name) {
 function closeSidePanel() {
   const panel = $('sidePanel'); if (!panel) return;
   panel.hidden = true;
+  document.body.classList.remove('side-open'); delete document.body.dataset.sidePanel; // v46
   syncMobileTab(null);
   document.querySelectorAll('[data-panel]').forEach(b => {
     b.classList.remove('active'); b.setAttribute('aria-pressed', 'false');
@@ -7851,7 +7853,7 @@ document.addEventListener('fullscreenchange', () => setTimeout(settleChartLayout
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp30 = window.GannApp31 = window.GannApp32 = window.GannApp33 = window.GannApp34 = window.GannApp35 = window.GannApp36 = window.GannApp37 = window.GannApp38 = window.GannApp39 = window.GannApp40 = window.GannApp41 = window.GannApp42 = window.GannApp43 = window.GannApp44 = window.GannApp45 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp30 = window.GannApp31 = window.GannApp32 = window.GannApp33 = window.GannApp34 = window.GannApp35 = window.GannApp36 = window.GannApp37 = window.GannApp38 = window.GannApp39 = window.GannApp40 = window.GannApp41 = window.GannApp42 = window.GannApp43 = window.GannApp44 = window.GannApp45 = window.GannApp46 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,

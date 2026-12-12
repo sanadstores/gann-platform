@@ -2591,12 +2591,12 @@
   function futureOffset() { return 8; } // v44 right margin ~8 bars all widths
   function defaultViewWidth() {
     const w = el ? el.clientWidth : 900;
+    if (tfKey === '1d') return 48; // v46 phone too (~40 candles)
+    if (tfKey === '1w') return 68;
     if (w <= 480) {
       const H = helpers();
       return Math.max(60, Math.min(80, Math.round((w - 90) / 3.6))); // >=3px/bar phone
     }
-    if (tfKey === '1d') return 53; /* v45: ~45 visible daily candles + 8 margin — 75d reached back to the ~88k high and left price in the lower quarter under an empty top */
-    if (tfKey === '1w') return 68;
     return 120; /* v22 recent framing */
   }
   function setCandles(cs, o) {
@@ -2656,7 +2656,7 @@
       // sane user zoom exists): keep the width the user chose.
       /* v43: preserved width capped near TF default — an expanded
          ~160-bar 1D view is not a user zoom to carry across switches. */
-      if (o.reset && prevWidth >= (phone ? 55 : 30) &&
+      if (o.reset && prevWidth >= (phone ? 44 : 30) /* v46 */ &&
           prevWidth <= Math.min(phone ? 90 : 300, Math.round(width * 1.35))) {
         width = Math.round(prevWidth);
       }
