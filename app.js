@@ -582,7 +582,7 @@ const SANAD = { on: false, sens: 'balanced', setup: null, setupKey: '', pre: nul
 /* v18 liquidity (Bookmap layer): persisted on/off + intensity. */
 const LIQ = (() => { const p = safeJSON('gannLiq', {});
   return { on: !!(p && p.on), intensity: (p && isFinite(p.intensity))
-    ? Math.max(0.1, Math.min(1, +p.intensity)) : 0.6, mounted: false, status: '' }; })();
+    ? Math.max(0.1, Math.min(1, +p.intensity)) : 0.85, mounted: false, status: '' }; })();
 /* v24: last kind|symbol|label sent to LIQUIDITY (dedupe in
    syncLiquidityMarket). Declared HERE, not beside that function:
    mountLiquidity() runs long before its definition line (TDZ). */

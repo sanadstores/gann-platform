@@ -44,7 +44,7 @@
     synced: false, syncing: false, buffer: [], pendingSnapshot: null,
     lastUpdateId: null, syncFailures: 0, fallbackPartial: false,
     columns: [], dots: new Map(), cvd: 0, trades: [], // trades: {t,price,qty,side}
-    intensity: 0.6, statusCode: 'off', statusText: '',
+    intensity: 0.85, statusCode: 'off', statusText: '',
     bestBid: null, bestAsk: null, mid: null, lastTradePrice: null,
     resizeObs: null, rafId: null
   };
@@ -278,6 +278,54 @@
     out.sort(function (a, b) { return b.price - a.price; });
     return out;
   }
+  /* v52: parked-order CLUSTERS (Khaled: «الأماكن اللي مركون عندها
+     أكتر أوامر بيع وشرا»). Bins at/above the 92nd percentile of
+     their side, merged across gaps of <=2 bins into one zone;
+     qty = sum over the whole span, price = qty-weighted centre.
+     Top-3 zones per side, ranked overall by qty (rank 1 = biggest
+     parked cluster either side), strength vs the strongest. */
+  function computeClusters(binned) {
+    if (!binned) return [];
+    var out = [];
+    [['bid', binned.bidBins], ['ask', binned.askBins]].forEach(function (pair) {
+      var side = pair[0], arr = pair[1], nz = [], mx = 0;
+      for (var i = 0; i < arr.length; i++) if (arr[i] > 0) { nz.push(arr[i]); if (arr[i] > mx) mx = arr[i]; }
+      if (!nz.length) return;
+      var thr = Math.max(percentile(nz.slice().sort(function (a, b) { return a - b; }), 92), mx * 0.15);
+      var zones = [], cur = null;
+      for (var j = 0; j < arr.length; j++) {
+        if (arr[j] >= thr && arr[j] > 0) {
+          if (cur && j - cur.lastBin <= 3) { cur.lastBin = j; }
+          else { if (cur) zones.push(cur); cur = { firstBin: j, lastBin: j }; }
+        }
+      }
+      if (cur) zones.push(cur);
+      var sideZones = zones.map(function (z) {
+        var qty = 0, wsum = 0, peak = 0;
+        for (var k = z.firstBin; k <= z.lastBin; k++) {
+          qty += arr[k];
+          wsum += arr[k] * (binned.lo + (k + 0.5) * binned.binW);
+          if (arr[k] > peak) peak = arr[k];
+        }
+        return { side: side, qty: qty, peak: peak,
+                 price: qty > 0 ? wsum / qty : binned.lo + (z.firstBin + 0.5) * binned.binW,
+                 lo: binned.lo + z.firstBin * binned.binW,
+                 hi: binned.lo + (z.lastBin + 1) * binned.binW,
+                 bin: z.firstBin };
+      });
+      sideZones.sort(function (a, b) { return b.qty - a.qty; });
+      out = out.concat(sideZones.slice(0, 3));
+    });
+    var strongest = out.reduce(function (m, w) { return Math.max(m, w.qty); }, 0);
+    out.slice().sort(function (a, b) { return b.qty - a.qty; })
+      .forEach(function (w, i) {
+        w.rank = i + 1;
+        w.strength = strongest > 0 ? w.qty / strongest : 0;
+        w.distPct = binned.mid ? (w.price - binned.mid) / binned.mid * 100 : null;
+      });
+    out.sort(function (a, b) { return b.price - a.price; });
+    return out;
+  }
   function currentBinned() {
     if (!S.mid) return null;
     /* v25: render + readout + sample in the same book revision share
@@ -292,7 +340,7 @@
     var b = currentBinned();
     if (!b) return [];
     if (S._wallsCache && S._wallsCache.binned === b) return S._wallsCache.walls;
-    var walls = computeWalls(b);
+    var walls = computeClusters(b);
     S._wallsCache = { binned: b, walls: walls };
     return walls;
   }
@@ -489,9 +537,14 @@
         if (q <= 0 || y + hh < 0 || y > H) return;
         /* Cap intensity: full-alpha white/yellow hid the candles
            under the heatmap. t and alpha both saturate below 1. */
-        var t = Math.min(0.80, Math.log1p(q) / logMax);
-        var a = (0.08 + 0.50 * t) * S.intensity;
-        if (alphaBoost > 1) a = Math.min(0.45, 1 - Math.pow(1 - a, alphaBoost));
+        /* v52: smoothstep on the log ratio — small book fades,
+           big parked clusters pop yellow/white like Bookmap;
+           alpha cap keeps candles readable underneath. */
+        var tr = Math.min(1, Math.log1p(q) / logMax);
+        var t = tr * tr * (3 - 2 * tr);
+        var a = (0.04 + 0.78 * t) * S.intensity;
+        if (alphaBoost > 1) a = Math.min(0.72, 1 - Math.pow(1 - a, alphaBoost));
+        a = Math.min(0.72, a);
         ctx.fillStyle = colorFor(t, a);
         ctx.fillRect(x, y, w, hh);
       };
@@ -567,12 +620,25 @@
       var y = priceToY(wl.price);
       if (y === null || y < PB.y || y > PB.y + PB.h) return;
       var col = wl.side === 'bid' ? '#26de81' : '#ff4757';
+      /* v52: full-width translucent zone band over the cluster's
+         price span + centre line; strongest cluster emphasized. */
+      var yHi = priceToY(wl.hi != null ? wl.hi : wl.price);
+      var yLo = priceToY(wl.lo != null ? wl.lo : wl.price);
+      var strength = wl.strength != null ? wl.strength : 0.5;
+      if (yHi !== null && yLo !== null) {
+        var bandTop = Math.min(yHi, yLo), bandH = Math.max(3, Math.abs(yLo - yHi));
+        ctx.fillStyle = wl.side === 'bid'
+          ? 'rgba(38,222,129,' + (0.07 + 0.16 * strength).toFixed(3) + ')'
+          : 'rgba(255,71,87,' + (0.07 + 0.16 * strength).toFixed(3) + ')';
+        ctx.fillRect(PB.x, bandTop, PB.w, bandH);
+      }
       ctx.strokeStyle = col;
-      ctx.lineWidth = 1.5;
-      var boxW = Math.min(150, PB.w);
-      ctx.strokeRect(PB.x + PB.w - boxW, y - 5, boxW, 10);
-      var txt = (wl.side === 'bid' ? L('جدار شراء ', 'Bid wall ') : L('جدار بيع ', 'Ask wall ')) +
-                fmtPrice(wl.price) + ' · ' + fmtQty(wl.qty);
+      ctx.globalAlpha = 0.55 + 0.45 * strength;
+      ctx.lineWidth = wl.rank === 1 ? 2.5 : 1.5;
+      ctx.beginPath(); ctx.moveTo(PB.x, y); ctx.lineTo(PB.x + PB.w, y); ctx.stroke();
+      ctx.globalAlpha = 1;
+      var txt = (wl.side === 'bid' ? L('تجمع شراء #', 'Bid cluster #') : L('تجمع بيع #', 'Ask cluster #')) +
+                (wl.rank || '') + ' ' + fmtPrice(wl.price) + ' · ' + fmtQty(wl.qty);
       var tw = ctx.measureText ? ctx.measureText(txt).width : txt.length * 6;
       if (tw > PB.w - 16) { /* narrow plot: price only, never over the axis */
         txt = fmtPrice(wl.price);
@@ -764,7 +830,8 @@
       spread: (S.bestBid !== null && S.bestAsk !== null) ? S.bestAsk - S.bestBid : null,
       cvd: S.cvd,
       walls: currentWalls().map(function (w) {
-        return { side: w.side, price: w.price, qty: w.qty };
+        return { side: w.side, price: w.price, qty: w.qty, rank: w.rank,
+                 lo: w.lo, hi: w.hi, strength: w.strength, distPct: w.distPct };
       }),
       status: S.statusText, statusCode: S.statusCode,
       source: sourceLabel(),
@@ -864,13 +931,21 @@
       return;
     }
     var wallsHtml = (r.stale || S.statusCode === 'stale' || S.statusCode === 'reconnecting')
-      ? '<div style="color:#8b949e">' + (ar ? 'الجدران مخفية لحد ما البيانات ترجع حية' : 'Walls hidden until data is live again') + '</div>'
-      : r.walls.length ? r.walls.map(function (w) {
+      ? '<div style="color:#8b949e">' + (ar ? 'التجمعات مخفية لحد ما البيانات ترجع حية' : 'Clusters hidden until data is live again') + '</div>'
+      : r.walls.length ? ('<div style="font-weight:700">' +
+        (ar ? 'أقوى تجمعات الأوامر المعلقة' : 'Strongest parked-order clusters') + '</div>' +
+        r.walls.slice().sort(function (a, b) { return (a.rank || 99) - (b.rank || 99); }).map(function (w) {
+      var dist = (w.distPct == null) ? '' :
+        ' <span style="color:#8b949e">(' + (w.distPct >= 0 ? '+' : '') + w.distPct.toFixed(2) + '%)</span>';
       return '<div style="display:flex;justify-content:space-between;gap:8px;direction:ltr">' +
-        '<span style="color:' + (w.side === 'bid' ? '#26de81' : '#ff4757') + '">' +
-        (w.side === 'bid' ? (ar ? 'جدار شراء' : 'Bid wall') : (ar ? 'جدار بيع' : 'Ask wall')) + '</span>' +
-        '<span>' + fmtPrice(w.price) + '</span><span>' + fmtQty(w.qty) + '</span></div>';
-    }).join('') : '<div style="color:#8b949e">' + (ar ? 'لا جدران واضحة دلوقتي' : 'No clear walls right now') + '</div>';
+        '<span style="color:' + (w.side === 'bid' ? '#26de81' : '#ff4757') + '">#' + (w.rank || '') + ' ' +
+        (w.side === 'bid' ? (ar ? 'تجمع شراء' : 'Bid cluster') : (ar ? 'تجمع بيع' : 'Ask cluster')) + '</span>' +
+        '<span>' + fmtPrice(w.price) + dist + '</span><span>' + fmtQty(w.qty) + '</span></div>' +
+        '<div style="height:5px;border-radius:3px;background:rgba(139,148,158,.25);margin:1px 0 3px">' +
+        '<i style="display:block;height:100%;border-radius:3px;background:' +
+        (w.side === 'bid' ? '#26de81' : '#ff4757') + ';width:' +
+        Math.round((w.strength || 0) * 100) + '%"></i></div>';
+    }).join('')) : '<div style="color:#8b949e">' + (ar ? 'لا تجمعات واضحة دلوقتي' : 'No clear clusters right now') + '</div>';
     var liveNow = isLiveState(S.statusCode) && !r.stale;
     var imbHtml = !liveNow
       ? '<div style="color:#8b949e">' + (ar ? 'أرقام الدفتر مخفية لحد ما الاتصال يبقى مباشر' : 'Book numbers hidden until the connection is live') + '</div>'
@@ -1489,7 +1564,7 @@
     /* harness-only introspection (not part of integrator API) */
     _test: {
       state: S,
-      binBook: binBook, imbalance: imbalance, computeWalls: computeWalls,
+      binBook: binBook, imbalance: imbalance, computeWalls: computeWalls, computeClusters: computeClusters,
       adaptiveHalf: adaptiveHalf, sourceLabel: sourceLabel, krakenPair: krakenPair,
       percentile: percentile, absorption: absorption, applyLevels: applyLevels,
       bestOf: bestOf, isCrossedBook: isCrossedBook, trimBook: trimBook,
