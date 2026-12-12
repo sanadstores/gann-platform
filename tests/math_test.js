@@ -70,7 +70,8 @@ const FN_NAMES = ['autoPriceUnit', 'displayPriceUnit', 'fanPriceUnit',
   'so9Levels', 'so9NumberLevels', 'squareUnit', 'fibLevels',
   'squareRepeatPlan', 'classicPivots', 'findCrossings', 'findMovements',
   'fanPriceAt', 'priceTimeDegree', 'gannSquareGeometry', 'rangeSquarePlan',
-  'planetDeltaSubstepped'];
+  'planetDeltaSubstepped', 'dynamicFanUnit', 'hexagonLevels',
+  'fibTrendStrength', 'priceTimeIntervals', 'sanadLiveConfluence'];
 for (const name of FN_NAMES)
   vm.runInContext(extractFunction(appSrc, name), ctx);
 /* FAN_RATIOS is a const inside the painter; extract its literal. */
@@ -372,6 +373,36 @@ const byF = (levels, f, kind) => levels.find(l => l.f === f && l.kind === kind);
   const rp2 = ctx.rangeSquarePlan(200, 100600, 50, 40000); // down wave, same plan
   eq('range down-wave x0', rp2.x0, 200);
   eq('range down-wave band lo', rp2.pLo, 40000);
+  eq('range small 60 stays 1:1', ctx.rangeSquarePlan(0,100,10,160).bars, 60);
+  const csR = Array.from({length:30},(_,i)=>({c:i<20?75:200}));
+  const repUp = ctx.squareRepeatPlan(10,100,-1,10,50,2,csR);
+  eq('repeat from top up band', Math.max(repUp[1].p0,repUp[1].p1), 150);
+  eq('repeat from top up base', Math.min(repUp[1].p0,repUp[1].p1), 100);
+  const csR2 = Array.from({length:30},(_,i)=>({c:i<20?75:10}));
+  const repDn = ctx.squareRepeatPlan(10,100,-1,10,50,2,csR2);
+  eq('repeat from top down band', Math.min(repDn[1].p0,repDn[1].p1), 0);
+}
+
+/* --- v39 method helpers: dynamic fan 32/163 (channel example);
+   hexagon 360deg from 100: (10+1.75)^2=138.0625, down (10-1.75)^2=
+   68.0625; fib strength bands; price-time 144 interval;
+   Sanad live book downgrade-only rules. */
+{
+  eq('dynamic fan unit 32/163', Math.abs(ctx.dynamicFanUnit(32,163)-32/163)<1e-12, true);
+  const hx = ctx.hexagonLevels(100,1,[360])[0];
+  eq('hexagon up 360', hx.up, 138.0625); eq('hexagon down 360', hx.down, 68.0625);
+  eq('fib strength .236', ctx.fibTrendStrength(0.236), 'very-strong');
+  eq('fib strength .382', ctx.fibTrendStrength(0.382), 'strong');
+  eq('fib strength .5', ctx.fibTrendStrength(0.5), 'weakening');
+  eq('fib strength .618', ctx.fibTrendStrength(0.618), 'weak');
+  const iv = ctx.priceTimeIntervals(0,100);
+  eq('pt interval next', iv.next, 144); eq('pt interval toNext', iv.toNext, 44);
+  const setup={dir:1,level:100,entry:101,target:103,risk:1};
+  const good=ctx.sanadLiveConfluence(setup,{statusCode:'live',stale:false,reaches1:true,bidPct:65,askPct:35,spread:0.01,walls:[{side:'bid',price:100.1}]},0.4);
+  eq('live conf score', good.score, 1.5); eq('live conf no block', good.block, null);
+  const bad=ctx.sanadLiveConfluence(setup,{statusCode:'live',stale:false,reaches1:true,bidPct:30,askPct:70,spread:0.2,walls:[{side:'ask',price:102}]},0.4);
+  eq('live conf blocks wall in path', bad.block, 'wall-in-path');
+  eq('live conf stale ignored', ctx.sanadLiveConfluence(setup,{stale:true},0.4).live, false);
 }
 
 /* --- Classic pivots: pp=(h+l+c)/3; r1=2pp-l, s1=2pp-h, r2=pp+range,
