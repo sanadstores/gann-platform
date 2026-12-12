@@ -6956,28 +6956,37 @@ document.addEventListener('keydown', e => {
   const moreBtn = $('toolMoreBtn'), panel = $('toolOverflow');
   if (!group || !moreBtn || !panel) return;
   const original = [...group.children];
-  /* v47: medium widths were crowded too (review) — overflow applies
-     <=1100px; brief/alerts panels join the less-used set. Panel
-     buttons have no ids: matched by data-panel below. */
-  const SECONDARY = ['undoBtn', 'redoBtn', 'alertBtn', 'tplBtn', 'watchBtn',
-    'fsBtn', 'gearBtn', 'logBtn', 'fitBtn', 'rtBtn', 'shotBtn'];
-  const SECONDARY_PANELS = ['brief', 'alerts'];
-  let phoneMode = null;
+  /* v48: single-row toolbar at EVERY width. Buttons move into
+     «المزيد» least-used first until the row actually fits —
+     measured, so scanner docking (chart narrows without a
+     viewport resize) is handled too. <= 1100px the v47 secondary
+     set is forced into overflow first (medium-width crowding). */
+  const MOVE_ORDER = ['shotBtn', 'rtBtn', 'fitBtn', 'logBtn', 'gearBtn',
+    'fsBtn', 'panel:alerts', 'panel:brief', 'watchBtn', 'tplBtn',
+    'alertBtn', 'undoBtn', 'redoBtn', 'panel:calendar', 'panel:scanner'];
+  const FORCED = ['undoBtn', 'redoBtn', 'alertBtn', 'tplBtn', 'watchBtn',
+    'fsBtn', 'gearBtn', 'logBtn', 'fitBtn', 'rtBtn', 'shotBtn',
+    'panel:brief', 'panel:alerts'];
+  const find = key => key.startsWith('panel:')
+    ? group.querySelector('button[data-panel="' + key.slice(6) + '"]')
+    : $(key);
+  let laying = false;
   const layout = () => {
-    const phone = (window.innerWidth || 900) <= 1100;
-    if (phone === phoneMode) return;
-    phoneMode = phone;
-    if (phone) {
-      for (const id of SECONDARY) { const b = $(id); if (b) panel.appendChild(b); }
-      for (const name of SECONDARY_PANELS) {
-        const b = group.querySelector('button[data-panel="' + name + '"]');
-        if (b) panel.appendChild(b);
+    if (laying) return;
+    laying = true;
+    try {
+      for (const el of original) group.appendChild(el); // restore order
+      const move = key => { const b = find(key); if (b && b.parentNode === group) panel.appendChild(b); };
+      if ((window.innerWidth || 900) <= 1100) FORCED.forEach(move);
+      const fits = () => group.scrollWidth <= group.clientWidth + 2;
+      for (const key of MOVE_ORDER) {
+        if (fits()) break;
+        move(key);
       }
-    } else {
-      panel.hidden = true;
-      moreBtn.setAttribute('aria-expanded', 'false');
-      for (const el of original) group.appendChild(el);
-    }
+      const has = panel.children.length > 0;
+      moreBtn.classList.toggle('has-overflow', has);
+      if (!has) { panel.hidden = true; moreBtn.setAttribute('aria-expanded', 'false'); }
+    } finally { laying = false; }
   };
   moreBtn.onclick = () => {
     panel.hidden = !panel.hidden;
@@ -6998,6 +7007,11 @@ document.addEventListener('keydown', e => {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') panel.hidden = true; });
   layout();
   window.addEventListener('resize', layout);
+  if (typeof ResizeObserver !== 'undefined') {
+    const bar = document.querySelector('.tvtoolbar');
+    if (bar) new ResizeObserver(layout).observe(bar);
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
 })();
 
 
@@ -7670,6 +7684,7 @@ function enterReplay() {
     if (!REPLAY.on && typeof tvToast === 'function') tvToast(t('noData'));
     return;
   }
+  const scrollBefore = (typeof window !== 'undefined') ? window.scrollY : 0;
   REPLAY.all = STATE.candles.slice();
   REPLAY.index = Math.max(30, REPLAY.all.length - 60);
   REPLAY.savedView = (window.GannChart && GannChart.visibleRange)
@@ -7684,7 +7699,11 @@ function enterReplay() {
   applyReplayIndex();
   if (typeof renderProPanels === 'function') renderProPanels(); // replay-marked
   if ($('watchPanel') && !$('watchPanel').hidden) renderWatchlist(); // paused note
-  scrollChartIntoView();
+  /* v48: NO scrollChartIntoView here — it jumped the page ~421px
+     and pushed the header out of view. Replay bar is sticky;
+     keep the user's scroll position exactly where it was. */
+  if (typeof window !== 'undefined' && window.scrollY !== scrollBefore)
+    window.scrollTo(0, scrollBefore);
 }
 function exitReplay(silent) {
   if (!REPLAY.on) return;

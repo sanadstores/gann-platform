@@ -121,8 +121,20 @@
         set('opacity', '1'); set('visibility', 'visible');
         const svg = logo.querySelector('svg');
         if (svg) { svg.setAttribute('width', '35'); svg.setAttribute('height', '19');
-          svg.style.display = 'block'; svg.style.overflow = 'visible';
-          svg.style.width = '35px'; svg.style.height = '19px'; }
+          svg.setAttribute('viewBox', '0 0 35 19');
+          svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+          /* v48: every pane logo ships clipPath id="a"; url(#a)
+             resolves to the FIRST in the document, so pane logos
+             clipped against another chart's clip (partial glyphs).
+             Paths already fit the viewBox — drop the clip. */
+          svg.querySelectorAll('[clip-path]').forEach(n => n.removeAttribute('clip-path'));
+          const ss = svg.style;
+          ss.setProperty('display', 'block', 'important');
+          ss.setProperty('overflow', 'visible', 'important');
+          ss.setProperty('width', '35px', 'important');
+          ss.setProperty('height', '19px', 'important');
+          ss.setProperty('min-width', '35px', 'important');
+          ss.setProperty('max-width', '35px', 'important'); }
       }
     } catch (e) { /* attribution cosmetics must never break paint */ }
   }
@@ -4290,7 +4302,7 @@
   let railFlyout = null, railMoreBtn = null, railBadge = null, railUndoBtn = null, railRedoBtn = null;
   let railPhoneMode = null;
   const RAIL_PRIMARY = ['cursor', 'trend', 'hline', 'fib', 'eraser'];
-  function railIsPhone() { return (window.innerWidth || 900) <= 640; }
+  function railIsPhone() { return true; /* v48: compact rail (5 primary + flyout) at every width — desktop 2-col rail showed ~14 tools below المزيد and stole plot width */ }
   /* v17: replace every emoji glyph in the rail/flyout with inline SVG.
      Static buttons live in index.html (integrator-owned), so chart.js
      rewrites their contents at init; app.js periodically rewrites the

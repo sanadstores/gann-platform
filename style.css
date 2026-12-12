@@ -1890,3 +1890,52 @@ body.chart-immersive .sanadinfo,.chartwrap:fullscreen .sanadinfo{display:none!im
   .tools:has(#toolsToggle:checked) .toolsbody{display:block;max-height:72dvh;
     overflow-y:auto;overscroll-behavior:contain}
 }
+
+/* ============================================================
+   v48: v47 live-audit defects.
+   (A) Liquidity panel with RSI sub-pane: max-height was tied to
+       the shrunken #tvwrap (100% - 248px, floor 104px) so the
+       expanded panel clipped to a ~90px strip. Height is now
+       viewport-based with a 300px floor, independent of panes;
+       it may overlay the sub-pane below (readable > hidden) but
+       never the drawing rail (rail z-index above panel, panel
+       anchored left:10 inside the plot, width capped to plot).
+   (B) TV attribution: svg pinned to native 35x19 (chart.js also
+       de-duplicates the clipPath id shared by the 3 pane logos).
+   (C) Toolbar single row: no wrap anywhere; app.js moves the
+       least-used buttons into «المزيد» until the row fits
+       (responsive to scanner docking, not just viewport width).
+       Drawing rail compact at every width: 5 primary + المزيد,
+       extras live in the flyout (chart.js layoutRail).
+   ============================================================ */
+#tvwrap .liq-readout{z-index:8!important;right:auto!important;
+  width:min(312px,calc(100% - 20px));
+  max-width:min(312px,calc(100% - 20px))!important}
+#tvwrap .liq-readout:not(.liq-collapsed){
+  top:100px!important;left:10px!important;
+  max-height:max(300px,min(430px,calc(100dvh - 190px)))!important;
+  font-size:11px!important;line-height:1.35}
+#tvwrap .liq-readout:not(.liq-collapsed) .liq-body{line-height:1.35}
+.drawrail{position:relative;z-index:12}
+@media(max-width:640px){
+  #tvwrap .liq-readout:not(.liq-collapsed){
+    top:96px!important;left:8px!important;
+    max-height:max(260px,min(380px,calc(100dvh - 170px)))!important}
+}
+#tvwrap a#tv-attr-logo,#rsipane a#tv-attr-logo,#macdpane a#tv-attr-logo{
+  width:35px!important;height:19px!important;min-width:35px!important;
+  max-width:35px!important;min-height:19px!important;max-height:19px!important;
+  flex:none!important;overflow:visible!important}
+a#tv-attr-logo svg{width:35px!important;height:19px!important;
+  min-width:35px!important;max-width:35px!important;display:block!important}
+.tvtoolbar{flex-wrap:nowrap!important;overflow:visible}
+.toolgroup{flex-wrap:nowrap!important;overflow:hidden!important;min-width:0}
+.toolmore{display:none!important}
+.toolmore.has-overflow{display:inline-flex!important}
+@media(min-width:641px){
+  .drawrail{display:flex;flex-direction:column;width:56px;max-width:56px;
+    padding:6px 5px;overflow:visible;align-items:center}
+  .drawrail button{width:46px}
+  .drawrail .rail-extra{display:none}
+  .railflyout{left:62px}
+}
