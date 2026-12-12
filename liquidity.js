@@ -978,7 +978,36 @@
   function positionReadout() {
     if (!S.readoutEl || !S.container || typeof window === 'undefined') return;
     var el = S.readoutEl;
-    if (!S.enabled) { el.style.visibility = ''; return; }
+    var dock = (typeof document !== 'undefined')
+      ? document.getElementById('liqDock') : null;
+    if (!S.enabled) {
+      el.style.visibility = '';
+      if (dock) dock.hidden = true;
+      return;
+    }
+    if (S.collapsed && dock) {
+      /* v56 STRUCTURAL: the collapsed chip lives IN FLOW in its own
+         #liqDock row between the chart and the timeframe bar (index
+         .html). Every floating spot failed live in turn: over the
+         candles (v54 desktop), then below the chart over the 1m/3m/5m
+         timeframe buttons (v55). In flow it pushes the tfbar down
+         instead of covering anything — desktop, mobile, fullscreen
+         (the dock is inside .chartwrap, the fullscreen element). */
+      if (el.parentNode !== dock) dock.appendChild(el);
+      dock.hidden = false;
+      el.classList.add('liq-docked');
+      el.style.visibility = '';
+      el.style.left = ''; el.style.right = '';
+      el.style.top = ''; el.style.bottom = '';
+      el.style.width = ''; el.style.maxWidth = '';
+      el.style.removeProperty('max-height');
+      return;
+    }
+    /* expanded (or no dock in DOM): back to the fixed body panel */
+    el.classList.remove('liq-docked');
+    if (dock) dock.hidden = true;
+    var host = document.fullscreenElement || document.body;
+    if (host && el.parentNode !== host) host.appendChild(el);
     if (!S.container.getBoundingClientRect) return;
     var r = S.container.getBoundingClientRect();
     var vw = window.innerWidth || r.width, vh = window.innerHeight || r.height;
@@ -986,35 +1015,12 @@
     var off = r.bottom < 70 || r.top > vh - 60 || r.width < 40;
     el.style.visibility = off ? 'hidden' : '';
     if (off) return;
-    if (mobile && !S.collapsed) {
-      /* phone: full-width-ish sheet above the bottom tab bar */
+    if (mobile) {
+      /* phone expanded: full-width-ish sheet above the bottom tab bar */
       el.style.left = '8px'; el.style.right = '8px'; el.style.width = 'auto';
       el.style.top = 'auto';
       el.style.bottom = 'calc(66px + env(safe-area-inset-bottom, 0px))';
       el.style.removeProperty('max-height');
-      return;
-    }
-    if (mobile && S.collapsed) {
-      /* v51: phone collapsed = small chip in chart bottom-left corner,
-         clear of the TradingView plate (bottom:34) and candles centre.
-         Was a 248px bar across mid-chart (Khaled screenshot 06:35). */
-      el.style.width = 'auto'; el.style.right = 'auto'; el.style.top = 'auto';
-      el.style.left = Math.max(4, r.left + 8) + 'px';
-      el.style.bottom = 'calc(66px + env(safe-area-inset-bottom, 0px))'; /* v54: below chart, above tab bar — never over candles */
-      el.style.setProperty('max-height', '40px', 'important');
-      return;
-    }
-    if (S.collapsed) {
-      /* v55: collapsed chip docks BELOW the chart (desktop too —
-         live defect: 312px panel floated over candles). Small
-         corner chip under the chart's bottom-left; if there is no
-         room below, it hugs the chart's bottom-left corner. */
-      el.style.width = 'auto'; el.style.right = 'auto'; el.style.bottom = 'auto';
-      el.style.maxWidth = '230px';
-      el.style.left = Math.max(4, r.left + 8) + 'px';
-      var belowTop = r.bottom + 6;
-      el.style.top = (belowTop + 42 <= vh ? belowTop : Math.max(8, r.bottom - 48)) + 'px';
-      el.style.setProperty('max-height', '40px', 'important');
       return;
     }
     var w = Math.min(mobile ? 248 : 292, Math.max(180, r.width - 20));
@@ -1036,8 +1042,12 @@
   function onViewportChange() { positionReadout(); }
   function onFullscreenChange() {
     if (!S.readoutEl || typeof document === 'undefined') return;
-    var host = document.fullscreenElement || document.body;
-    if (host && S.readoutEl.parentNode !== host) host.appendChild(S.readoutEl);
+    /* v56: collapsed chip stays in its in-flow dock (inside the
+       fullscreen .chartwrap); only the expanded panel re-parents. */
+    if (!S.collapsed) {
+      var host = document.fullscreenElement || document.body;
+      if (host && S.readoutEl.parentNode !== host) host.appendChild(S.readoutEl);
+    }
     positionReadout();
   }
   function updateReadout(force) {
@@ -1100,9 +1110,7 @@
         'style="pointer-events:auto;display:flex;justify-content:space-between;align-items:center;' +
         'background:none;border:none;color:inherit;font:inherit;font-weight:700;' +
         'cursor:pointer;padding:2px 0;min-height:44px;text-align:start">' +
-        '<span>' + ((S.collapsed && typeof window !== 'undefined' && window.innerWidth <= 640)
-          ? (ar ? 'السيولة' : 'Liquidity')
-          : (ar ? 'السيولة — الأوامر المعلقة' : 'Liquidity — pending orders')) + '</span>' +
+        '<span>' + (ar ? 'السيولة — الأوامر المعلقة' : 'Liquidity — pending orders') + '</span>' +
         '<span aria-hidden="true">' + (S.collapsed ? '▸' : '▾') + '</span></button>' +
       '<div class="liq-body"' + (S.collapsed ? ' style="display:none"' : '') + '>' +
       '<div><span style="display:inline-block;padding:1px 8px;border-radius:99px;font-weight:700;' +

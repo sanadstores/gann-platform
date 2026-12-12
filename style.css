@@ -2149,3 +2149,27 @@ html[data-theme="light"] .disclaimer{background:transparent}
   .card{padding:12px}
   .disclaimer{font-size:11px}
 }
+
+/* ============================================================
+   v56 liquidity chip dock (v55 live defect: collapsed chip
+   floated below the chart and covered the 1m/3m/5m timeframe
+   buttons). The chip now sits IN FLOW in its own #liqDock row
+   between the chart and .tfbar — it pushes the timeframe bar
+   down instead of covering candles or any control, on desktop
+   and mobile. liquidity.js moves the readout into the dock
+   while collapsed and back to the fixed body panel expanded.
+   ============================================================ */
+.liq-dock{display:flex;align-items:center;padding:4px 8px;
+  background:var(--panel2);border-top:1px solid var(--line)}
+.liq-dock[hidden]{display:none}
+.liq-readout.liq-fixed.liq-docked{position:static!important;
+  z-index:auto!important;width:fit-content!important;
+  max-width:min(340px,100%)!important;max-height:none!important;
+  overflow:hidden!important;box-shadow:none}
+.liq-readout.liq-fixed.liq-docked .liq-head{min-height:38px!important;
+  padding:0 4px!important;gap:10px;white-space:nowrap}
+@media(max-width:640px){
+  .liq-dock{padding:3px 6px}
+  .liq-readout.liq-fixed.liq-docked{max-width:100%!important;
+    border-radius:99px!important;padding:0 12px!important}
+}
