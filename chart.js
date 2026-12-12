@@ -1995,6 +1995,7 @@
      load/switch/resize/toggle/ticks and forces a real recalc. */
   let clampBoostUntil = 0; // v23: post-resize axis clamp uses tighter thresholds
   let livePriceOverride = null; // ticker price if app supplies one
+  let liqRange = null; // v54: {lo,hi} parked-cluster ladder to keep on-axis
   let livePriceAt = 0;
   function livePrice() {
     if (livePriceOverride != null && isFinite(livePriceOverride) &&
@@ -2030,6 +2031,12 @@
       }
       if (isFinite(rLo) && isFinite(rHi)) {
         rLo = Math.min(rLo, c); rHi = Math.max(rHi, c);
+        /* v54: liquidity ladder — expand (capped ±2.6% of live) so
+           sell clusters above / buy clusters below stay on-chart. */
+        if (liqRange) {
+          rLo = Math.min(rLo, Math.max(liqRange.lo, c * 0.974));
+          rHi = Math.max(rHi, Math.min(liqRange.hi, c * 1.026));
+        }
         const rW = Math.max(rHi - rLo, Math.abs(c) * 0.001, 1e-9);
         const pad = rW * 0.10;
         return { priceRange: { minValue: rLo - pad, maxValue: rHi + pad }, margins: r.margins };
@@ -4515,7 +4522,7 @@
     const wrap = document.getElementById('tvwrap');
     if (wrap) { wrap.dir = 'ltr'; wrap.appendChild(countdownEl); }
     chart = TV.createChart(el, Object.assign({}, theme(), { width: el.clientWidth || 800, height: el.clientHeight || 540 }));
-    candleSeries = chart.addCandlestickSeries(Object.assign(candleOptions(), { priceScaleId: cfg.scaleSide }));
+    candleSeries = chart.addCandlestickSeries(Object.assign(candleOptions(), { priceScaleId: cfg.scaleSide, autoscaleInfoProvider: liveAutoscale })); /* v54: candles frame the axis too (was missing -> 42-53k axis) */
     /* Volume keeps its OWN scale autoscale (separate 'vol' scale,
        invisible) — it cannot affect the price axis. */
     volSeries = chart.addHistogramSeries({
@@ -4713,6 +4720,13 @@
     /* v18 liquidity wiring: public coordinate adapters (the only chart.js
        change for integration). Null when off-scale / no data, with a
        small margin so edge heatmap bins still draw partially. */
+    setLiquidityRange: (lo, hi) => {
+      const next = (isFinite(lo) && isFinite(hi) && hi > lo) ? { lo: lo, hi: hi } : null;
+      const changed = JSON.stringify(next) !== JSON.stringify(liqRange);
+      liqRange = next;
+      if (changed && chart) forcePriceRecalc();
+      return liqRange;
+    },
     priceToY: p => {
       if (!chart || !candleSeries || !isFinite(p)) return null;
       const y = candleSeries.priceToCoordinate(p);

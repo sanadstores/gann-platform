@@ -314,7 +314,23 @@
                  bin: z.firstBin };
       });
       sideZones.sort(function (a, b) { return b.qty - a.qty; });
-      out = out.concat(sideZones.slice(0, 3));
+      /* v54: ladder, not a pile at the touch. Drop zones centred in
+         the touch band (±0.04% of mid — best bid/ask churn, not
+         parked orders), enforce side (bids below mid, asks above),
+         and keep chosen zones separated so sell-above / buy-below
+         read as a ladder. */
+      var touch = binned.mid ? binned.mid * 0.0004 : 0;
+      var picked = [];
+      sideZones.forEach(function (z) {
+        if (picked.length >= 3) return;
+        if (binned.mid && Math.abs(z.price - binned.mid) <= touch) return;
+        if (binned.mid && side === 'bid' && z.price >= binned.mid) return;
+        if (binned.mid && side === 'ask' && z.price <= binned.mid) return;
+        var sep = binned.mid ? binned.mid * 0.0012 : 0;
+        if (picked.some(function (p) { return Math.abs(p.price - z.price) < sep; })) return;
+        picked.push(z);
+      });
+      out = out.concat(picked);
     });
     var strongest = out.reduce(function (m, w) { return Math.max(m, w.qty); }, 0);
     out.slice().sort(function (a, b) { return b.qty - a.qty; })
@@ -344,12 +360,19 @@
      it paints a snapshot the panel has not shown yet. */
   var SNAP_MS = 900;
   function clusterSnapshot() {
-    var b = currentBinned();
+    /* v54: clusters bin over a WIDE ladder range (±3.5% of mid,
+       full 5000-level book) — the heatmap's ±1% window hid the
+       biggest parked walls (live BTC: 100 BTC bids at -1.8%,
+       100 BTC asks at +1.4%). */
+    var b = S.mid ? binBook(S.bids, S.asks, S.mid, 280, S.mid * 0.035) : null;
     if (!b) return { rev: -1, at: 0, walls: [] };
     var c = S._snapCache, now = Date.now();
     if (c && c.snap.at && now - c.snap.at < SNAP_MS) return c.snap;
     if (c && c.binned === b) { c.snap.at = now; return c.snap; }
     var snap = { rev: S._bookRev || 0, at: now, walls: computeClusters(b) };
+    try {
+      if (S.opts && S.opts.onClusters) S.opts.onClusters(snap.walls, S.mid);
+    } catch (e) {}
     S._snapCache = { binned: b, snap: snap };
     return snap;
   }
@@ -584,9 +607,9 @@
            alpha cap keeps candles readable underneath. */
         var tr = Math.min(1, Math.log1p(q) / logMax);
         var t = tr * tr * (3 - 2 * tr);
-        var a = (0.04 + 0.78 * t) * S.intensity;
-        if (alphaBoost > 1) a = Math.min(0.72, 1 - Math.pow(1 - a, alphaBoost));
-        a = Math.min(0.72, a);
+        var a = (0.03 + 0.42 * t) * S.intensity; /* v54 light map */
+        if (alphaBoost > 1) a = Math.min(0.45, 1 - Math.pow(1 - a, alphaBoost));
+        a = Math.min(0.45, a);
         ctx.fillStyle = colorFor(t, a);
         ctx.fillRect(x, y, w, hh);
       };
@@ -667,7 +690,11 @@
     var labelItems = [];
     walls.forEach(function (wl) {
       var y = priceToY(wl.price);
-      if (y === null || y < PB.y || y > PB.y + PB.h) return;
+      if (y === null) return;
+      /* v54: off-axis ladder levels clamp to the plot edge with an
+         arrow in the label — never silently dropped. */
+      var offEdge = y < PB.y ? 'up' : (y > PB.y + PB.h ? 'down' : null);
+      if (offEdge) y = Math.max(PB.y + 8, Math.min(PB.y + PB.h - 8, y));
       var col = wl.side === 'bid' ? '#26de81' : '#ff4757';
       /* v52: full-width translucent zone band over the cluster's
          price span + centre line; strongest cluster emphasized. */
@@ -678,19 +705,21 @@
         /* v53: min-pixel band (10-16px by strength) regardless of
            price scale; brightness scales with strength. No forced
            rescale of the user's chart. */
-        var band = clusterBandRect(y, yHi, yLo, PB.y, PB.y + PB.h, 10 + 6 * strength);
+        var band = clusterBandRect(y, yHi, yLo, PB.y, PB.y + PB.h, 5 + 4 * strength); /* v54 thin */
         ctx.fillStyle = wl.side === 'bid'
-          ? 'rgba(38,222,129,' + (0.10 + 0.22 * strength).toFixed(3) + ')'
-          : 'rgba(255,71,87,' + (0.10 + 0.22 * strength).toFixed(3) + ')';
+          ? 'rgba(38,222,129,' + (0.05 + 0.10 * strength).toFixed(3) + ')'
+          : 'rgba(255,71,87,' + (0.05 + 0.10 * strength).toFixed(3) + ')';
         ctx.fillRect(PB.x, band.top, PB.w, band.height);
       }
       ctx.strokeStyle = col;
-      ctx.globalAlpha = 0.55 + 0.45 * strength;
-      ctx.lineWidth = wl.rank === 1 ? 2.5 : 1.5;
+      ctx.globalAlpha = 0.35 + 0.4 * strength; /* v54 light lines */
+      ctx.lineWidth = wl.rank === 1 ? 1.6 : 1;
       ctx.beginPath(); ctx.moveTo(PB.x, y); ctx.lineTo(PB.x + PB.w, y); ctx.stroke();
       ctx.globalAlpha = 1;
       var txt = (wl.side === 'bid' ? L('تجمع شراء #', 'Bid cluster #') : L('تجمع بيع #', 'Ask cluster #')) +
-                (wl.rank || '') + ' ' + fmtPrice(wl.price) + ' · ' + fmtQty(wl.qty);
+                (wl.rank || '') + ' ' + fmtPrice(wl.price) + ' · ' + fmtQty(wl.qty) +
+                (wl.distPct != null ? ' (' + (wl.distPct > 0 ? '+' : '') + wl.distPct.toFixed(2) + '%)' : '') +
+                (offEdge === 'up' ? ' ↑' : offEdge === 'down' ? ' ↓' : '');
       var tw = ctx.measureText ? ctx.measureText(txt).width : txt.length * 6;
       if (tw > PB.w - 16) { /* narrow plot: price only, never over the axis */
         txt = fmtPrice(wl.price);
@@ -944,7 +973,7 @@
          Was a 248px bar across mid-chart (Khaled screenshot 06:35). */
       el.style.width = 'auto'; el.style.right = 'auto'; el.style.top = 'auto';
       el.style.left = Math.max(4, r.left + 8) + 'px';
-      el.style.bottom = Math.max(8, vh - r.bottom + 64) + 'px';
+      el.style.bottom = 'calc(66px + env(safe-area-inset-bottom, 0px))'; /* v54: below chart, above tab bar — never over candles */
       el.style.setProperty('max-height', '40px', 'important');
       return;
     }

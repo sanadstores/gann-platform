@@ -2090,3 +2090,18 @@ a#tv-attr-logo svg{display:none!important}
   .disclaimer{padding:3px 10px}
   #tvwrap{height:min(62dvh,calc(100dvh - 300px - var(--paneTotal,0px)))}
 }
+
+/* v54 mobile chrome: tabs/preset rows fully visible, never clipped.
+   Khaled screenshot: top rows half-cut. Rows get fixed min-height,
+   centred content, no negative margins, horizontal scroll only. */
+@media(max-width:640px){
+  .tabs{padding:4px 8px 0;min-height:48px;align-items:stretch;
+    overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  .tabs button{min-height:44px;padding:8px 11px;display:inline-flex;
+    align-items:center;flex:0 0 auto}
+  .presetbar{min-height:50px;padding:5px 6px!important;align-items:center;
+    overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  .presetbtn{flex:0 0 auto}
+  .controls{min-height:48px;align-items:center}
+  .liq-readout.liq-fixed.liq-collapsed{max-width:150px!important}
+}

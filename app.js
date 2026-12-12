@@ -7177,6 +7177,8 @@ function setLiquidityOn(on, silent) {
     syncLiquidityMarket(); // actual source first, then enable
     LIQUIDITY.setIntensity(LIQ.intensity);
     LIQUIDITY.setEnabled(LIQ.on);
+    if (!LIQ.on && window.GannChart && GannChart.setLiquidityRange)
+      GannChart.setLiquidityRange(null, null);
   }
   syncLiquidityUI();
   if (!silent && LIQ.on && typeof tvToast === 'function')
@@ -7202,6 +7204,13 @@ function mountLiquidity() {
     avoidRects: () => ((window.GannChart && GannChart.drawingLabelRects)
       ? GannChart.drawingLabelRects() : [])
       .concat(paintOverlays._sanadPills || []),
+    onClusters: (walls, mid) => {
+      if (!window.GannChart || !GannChart.setLiquidityRange) return;
+      if (!LIQ.on || !walls || !walls.length || !mid) { GannChart.setLiquidityRange(null, null); return; }
+      const lo = Math.min.apply(null, walls.map(w => w.price));
+      const hi = Math.max.apply(null, walls.map(w => w.price));
+      GannChart.setLiquidityRange(lo, hi);
+    },
     getLang: () => LANG,
     onStatus: st => { LIQ.status = (st && (st.text || st.status)) || String(st || ''); syncLiquidityUI(); },
   });
