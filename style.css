@@ -2065,3 +2065,28 @@ html[data-theme="light"] .liq-readout.liq-fixed{
 html[data-theme="light"] a#tv-attr-logo{color:#2a3040!important}
 a#tv-attr-logo .tv-attr-text{display:block;white-space:nowrap}
 a#tv-attr-logo svg{display:none!important}
+
+/* v51 mobile: compact top chrome + small liquidity chip.
+   Khaled phone screenshot 2026-12-12 06:35: collapsed liquidity
+   bar stood across mid-chart; tall search/preset/toolbar rows
+   squeezed the chart. Desktop unchanged. */
+@media(max-width:640px){
+  .liq-readout.liq-fixed.liq-collapsed{max-height:40px!important;
+    border-radius:99px!important;padding:0 12px!important;
+    width:auto!important;max-width:170px!important}
+  .liq-readout.liq-fixed.liq-collapsed .liq-head{min-height:38px!important;
+    padding:0!important;gap:8px;font-size:12px;white-space:nowrap}
+  .controls{padding:3px 8px;gap:6px}
+  .controls select,.controls input{min-height:38px!important;padding:4px 8px}
+  .presetbar{padding:3px 6px!important;gap:5px!important}
+  .presetbtn{min-height:38px!important;padding:5px 10px!important;font-size:12.5px}
+  .presetlabel{display:none}
+  .tvtoolbar{padding:3px 5px;gap:5px}
+  .toolgroup button{min-height:38px;padding:5px 7px}
+  .toolgroup select{min-height:38px}
+  .autobtn{min-height:38px;padding:6px 9px}
+  .topbar{min-height:42px;padding:3px 10px}
+  .tabs button{padding:6px 10px}
+  .disclaimer{padding:3px 10px}
+  #tvwrap{height:min(62dvh,calc(100dvh - 300px - var(--paneTotal,0px)))}
+}

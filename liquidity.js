@@ -808,6 +808,16 @@
       el.style.removeProperty('max-height');
       return;
     }
+    if (mobile && S.collapsed) {
+      /* v51: phone collapsed = small chip in chart bottom-left corner,
+         clear of the TradingView plate (bottom:34) and candles centre.
+         Was a 248px bar across mid-chart (Khaled screenshot 06:35). */
+      el.style.width = 'auto'; el.style.right = 'auto'; el.style.top = 'auto';
+      el.style.left = Math.max(4, r.left + 8) + 'px';
+      el.style.bottom = Math.max(8, vh - r.bottom + 64) + 'px';
+      el.style.setProperty('max-height', '40px', 'important');
+      return;
+    }
     var w = Math.min(mobile ? 248 : 312, Math.max(180, r.width - 20));
     var top = Math.max(8, r.top + (mobile ? 96 : 100));
     el.style.width = w + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto';
@@ -882,7 +892,9 @@
         'style="pointer-events:auto;display:flex;justify-content:space-between;align-items:center;' +
         'background:none;border:none;color:inherit;font:inherit;font-weight:700;' +
         'cursor:pointer;padding:2px 0;min-height:44px;text-align:start">' +
-        '<span>' + (ar ? 'السيولة — الأوامر المعلقة' : 'Liquidity — pending orders') + '</span>' +
+        '<span>' + ((S.collapsed && typeof window !== 'undefined' && window.innerWidth <= 640)
+          ? (ar ? 'السيولة' : 'Liquidity')
+          : (ar ? 'السيولة — الأوامر المعلقة' : 'Liquidity — pending orders')) + '</span>' +
         '<span aria-hidden="true">' + (S.collapsed ? '▸' : '▾') + '</span></button>' +
       '<div class="liq-body"' + (S.collapsed ? ' style="display:none"' : '') + '>' +
       '<div><span style="display:inline-block;padding:1px 8px;border-radius:99px;font-weight:700;' +
