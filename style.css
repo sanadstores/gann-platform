@@ -1939,3 +1939,67 @@ a#tv-attr-logo svg{width:35px!important;height:19px!important;
   .drawrail .rail-extra{display:none}
   .railflyout{left:62px}
 }
+
+/* ============================================================
+   v49: v48 live-audit defects.
+   (A) Liquidity panel STILL ~80-90px strip with RSI pane.
+       REAL root cause: legacy rules dock the panel with
+       bottom:88px (bottom:64px with panes, !important) and
+       v48 added top:100px!important + a viewport max-height.
+       With BOTH top and bottom set and height:auto, the used
+       height is the STRETCH height (wrap - top - bottom);
+       max-height can only shrink it, never grow it. RSI
+       shrinks #tvwrap, so the strip shrank with it; without
+       panes wrap is tall enough to look full (~280px).
+       Also body[data-panes] rules (specificity 1,2,1) beat the
+       v48 selector (1,2,0), so even its max-height never
+       applied with panes on. Fix: bottom:auto!important
+       with pane-state selectors that outrank them, so
+       height is content-driven, with explicit min-height
+       300px and viewport max-height; it overlays the pane
+       below the plot (chartwrap is the only overflow:hidden
+       ancestor and it contains the panes + TF bar, so the
+       panel is not clipped by #tvwrap). Collapsed state
+       keeps its bottom dock. Panel z 8 stays under the
+       drawing rail (z 12) and under the TV logo plate (z 40).
+   (B) TV logo bottom-clipped in every layout + panel over it.
+       Anchor was pinned to exactly 35x19 with the svg at
+       35x19 and overflow visible, yet glyphs clipped at the
+       bottom edge live. Give the anchor a real plate box:
+       41x25 border-box, 3px padding, svg 35x19 centred,
+       opaque var(--bg) plate, z-index 40 (above panel z 8),
+       bottom offsets clear of the 26px time-axis row (main
+       34px) and inside panes (8px). chart.js syncAttribution
+       sets the same geometry inline !important. Pane logos
+       are LWC's per-chart attribution; both stay, whole.
+   (C) «المزيد» squeezed by ⋯ with SMC+scanner: no-shrink,
+       min-width, label nowrap.
+   ============================================================ */
+#tvwrap .liq-readout:not(.liq-collapsed),
+body[data-panes="1"] #tvwrap .liq-readout:not(.liq-collapsed),
+body[data-panes="2"] #tvwrap .liq-readout:not(.liq-collapsed){
+  bottom:auto!important;height:auto!important;
+  min-height:300px!important;
+  max-height:max(300px,min(430px,calc(100dvh - 190px)))!important;
+  overflow-y:auto!important}
+@media(max-width:640px){
+  #tvwrap .liq-readout:not(.liq-collapsed),
+  body[data-panes="1"] #tvwrap .liq-readout:not(.liq-collapsed),
+  body[data-panes="2"] #tvwrap .liq-readout:not(.liq-collapsed){
+    bottom:auto!important;min-height:260px!important;
+    max-height:max(260px,min(380px,calc(100dvh - 170px)))!important}
+}
+#tvwrap a#tv-attr-logo,#rsipane a#tv-attr-logo,#macdpane a#tv-attr-logo{
+  width:41px!important;height:25px!important;min-width:41px!important;
+  max-width:41px!important;min-height:25px!important;max-height:25px!important;
+  padding:3px!important;box-sizing:border-box!important;
+  background:var(--bg)!important;border-radius:3px!important;
+  overflow:visible!important;z-index:40!important;left:12px!important}
+#tvwrap a#tv-attr-logo{bottom:34px!important}
+#rsipane a#tv-attr-logo,#macdpane a#tv-attr-logo{bottom:8px!important}
+a#tv-attr-logo svg{width:35px!important;height:19px!important;
+  min-width:35px!important;max-width:35px!important;
+  min-height:19px!important;max-height:19px!important;
+  display:block!important;margin:0 auto!important}
+.toolmore{flex:none!important;min-width:84px;white-space:nowrap}
+.toolmore .btnlabel{flex:none;white-space:nowrap}

@@ -102,7 +102,7 @@
   }
   function syncAttribution() {
     try {
-      const jobs = [['tvwrap', 38], ['rsipane', 34], ['macdpane', 34]];
+      const jobs = [['tvwrap', 34], ['rsipane', 8], ['macdpane', 8]]; /* v49 plate geometry */
       for (const [id, bottom] of jobs) {
         const box = document.getElementById(id);
         if (!box) continue;
@@ -112,11 +112,16 @@
         const set = (k, v) => { if (st.getPropertyValue(k) !== v) st.setProperty(k, v, 'important'); };
         set('position', 'absolute'); set('left', '12px');
         set('bottom', bottom + 'px'); set('top', 'auto'); set('right', 'auto');
-        set('width', '35px'); set('height', '19px');
-        set('padding', '0'); set('margin', '0'); set('border', '0');
+        set('width', '41px'); set('height', '25px');
+        set('min-width', '41px'); set('max-width', '41px');
+        set('min-height', '25px'); set('max-height', '25px');
+        set('padding', '3px'); set('margin', '0'); set('border', '0');
         set('display', 'block'); set('overflow', 'visible');
-        set('line-height', '0'); set('z-index', '30');
-        set('background', 'transparent'); set('box-sizing', 'content-box');
+        set('line-height', '0'); set('z-index', '40');
+        /* v49: opaque plate so glyphs stay whole/readable even
+           where the expanded liquidity panel passes beneath */
+        set('background', 'var(--bg)'); set('box-sizing', 'border-box');
+        set('border-radius', '3px');
         set('transform', 'none'); set('clip-path', 'none');
         set('opacity', '1'); set('visibility', 'visible');
         const svg = logo.querySelector('svg');
@@ -134,7 +139,10 @@
           ss.setProperty('width', '35px', 'important');
           ss.setProperty('height', '19px', 'important');
           ss.setProperty('min-width', '35px', 'important');
-          ss.setProperty('max-width', '35px', 'important'); }
+          ss.setProperty('max-width', '35px', 'important');
+          ss.setProperty('min-height', '19px', 'important');
+          ss.setProperty('max-height', '19px', 'important');
+          ss.setProperty('margin', '0 auto', 'important'); }
       }
     } catch (e) { /* attribution cosmetics must never break paint */ }
   }
