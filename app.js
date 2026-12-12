@@ -2631,6 +2631,11 @@ function paintOverlays(ctx, H) {
       if (!fanOnPlot) {
         const dEnd = deltas.length ? deltas[deltas.length - 1] : 0;
         edgeTickY(A.fan.price + dEnd * unit, col);
+        /* v40: on 15m the fan can sit wholly outside the viewport —
+           say so instead of looking broken (edge tick shows direction). */
+        info.push('⚠️ ' + planetName(pl) + (ar
+          ? ' فان: الخطوط خارج نطاق العرض الحالي — صغّر الزوم أو اضغط ملاءمة'
+          : ' fan: lines outside current view — zoom out or Fit'));
       }
       const l1 = planetLon(pl, last.t - 86400000, system), l2 = planetLon(pl, last.t, system);
       let motion = l2 - l1; if (motion > 180) motion -= 360; if (motion < -180) motion += 360;
@@ -3018,6 +3023,19 @@ function paintOverlays(ctx, H) {
           (SANAD.pre && SANAD.pre.atr ? SANAD.pre.atr[cs.length - 1] : 0) * 0.4);
     } catch (e) { liveConf = null; }
     if (setup) setup._liveConf = liveConf;
+    /* v40: footer/panel confluence must never disagree transiently —
+       when the live-book verdict changes, refresh the Sanad panel
+       (which now shows the same row) on the next frame. */
+    const _lcSig = liveConf && liveConf.live
+      ? (liveConf.block || ('+' + liveConf.score + ' ' + liveConf.notes.join('+'))) : '';
+    if (paintOverlays._sanadLiveSig !== _lcSig) {
+      paintOverlays._sanadLiveSig = _lcSig;
+      if (!paintOverlays._sanadSyncPending) {
+        paintOverlays._sanadSyncPending = true;
+        setTimeout(() => { paintOverlays._sanadSyncPending = false;
+          if (typeof renderProPanels === 'function') renderProPanels(); }, 0);
+      }
+    }
     if (!setup || !SANAD.visible) return; // eye off: pill+bands hidden, config survives
     ctx.globalAlpha = Math.max(typeof baseAlpha !== 'undefined' ? baseAlpha : 0.85, 0.85); // v39: never opaque over candles
     const pre = SANAD.pre || null;
@@ -3127,13 +3145,16 @@ function paintOverlays(ctx, H) {
         label: '⭐ ' + fmtPrice(setup.level) + (src ? ' • ' + src.slice(0, 30) : '') });
     } else if (gpl && (gpl.below || gpl.above)) {
       const watch = ar ? 'مراقبة' : 'Watch';
+      /* v40: no GPL-labelled pill remains after GPL is switched off;
+         Sanad's own watch level is labelled as such. */
+      const gplTag = on('tGPL') ? ' GPL ' : ' ';
       if (setup.dir > 0 && gpl.below)
-        bands.push({ p: gpl.below.p, primary: true, label: '⭐ ' + watch + ' GPL ' + fmtPrice(gpl.below.p) });
+        bands.push({ p: gpl.below.p, primary: true, label: '⭐ ' + watch + gplTag + fmtPrice(gpl.below.p) });
       else if (setup.dir < 0 && gpl.above)
-        bands.push({ p: gpl.above.p, primary: true, label: '⭐ ' + watch + ' GPL ' + fmtPrice(gpl.above.p) });
+        bands.push({ p: gpl.above.p, primary: true, label: '⭐ ' + watch + gplTag + fmtPrice(gpl.above.p) });
       else { // no trend yet: band both watch levels, price between them
-        if (gpl.below) bands.push({ p: gpl.below.p, primary: false, label: '⭐ ' + watch + ' GPL ' + fmtPrice(gpl.below.p) });
-        if (gpl.above) bands.push({ p: gpl.above.p, primary: false, label: '⭐ ' + watch + ' GPL ' + fmtPrice(gpl.above.p) });
+        if (gpl.below) bands.push({ p: gpl.below.p, primary: false, label: '⭐ ' + watch + gplTag + fmtPrice(gpl.below.p) });
+        if (gpl.above) bands.push({ p: gpl.above.p, primary: false, label: '⭐ ' + watch + gplTag + fmtPrice(gpl.above.p) });
       }
     }
     if (!bands.length) // last resort: never an empty chart when ON
@@ -3170,7 +3191,7 @@ function paintOverlays(ctx, H) {
       pill(plotW - 4, clampY(Y(b.p)) - (hasLines && b.primary ? 21 : 0),
            b.label, 'rgba(122,90,10,.78)', '#ffe9b0');
     /* secondary confluence source line (GPL on the trade side) */
-    if (setup.level != null && gpl) {
+    if (setup.level != null && gpl && on('tGPL')) { // v40: secondary GPL pill only while GPL on
       const side = setup.dir > 0 ? gpl.below : setup.dir < 0 ? gpl.above : null;
       if (side && Math.abs(side.p - setup.level) > tol * 1.2) {
         if (hline(side.p, 'rgba(255,209,102,.45)', [3, 5], 1))
@@ -3431,7 +3452,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=39');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=40');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -5854,9 +5875,13 @@ const tt = k => (TVL[LANG] && TVL[LANG][k]) || TVL.ar[k] || k;
 function tvToast(msg) {
   const el = $('tvToast'); if (!el) return;
   el.style.zIndex = '320'; // above the immersive chart layer (z200)
-  el.textContent = localizeChartMsg(msg); el.hidden = false;
+  const text = localizeChartMsg(msg);
+  el.textContent = text; el.hidden = false;
+  /* v40: restart entry animation so a 2-line toast reflows fully
+     (2nd line was clipped when replacing a 1-line toast). */
+  el.style.animation = 'none'; void el.offsetHeight; el.style.animation = '';
   clearTimeout(tvToast._t);
-  tvToast._t = setTimeout(() => { el.hidden = true; }, 6000);
+  tvToast._t = setTimeout(() => { el.hidden = true; }, text.length > 90 ? 9000 : 6000);
 }
 /* In-app confirm for clear-drawings (native window.confirm is auto-
    dismissed by automated browsers and poor mobile UX). Returns a
@@ -7264,6 +7289,10 @@ function renderProPanels() {
           '<div class="autocell"><span>' + t('sanadRisk') + '</span><b>' + setup.riskPct.toFixed(2) + '%</b></div></div>' +
           '<p class="muted">' + t('sanadInvalid') + '</p>'
         : '') +
+      (() => { const lc = setup._liveConf; return lc && lc.live
+        ? '<div class="autorow"><span>' + (ar ? 'كتاب حي (غير مختبر تاريخيًا)' : 'Live book (not backtested)') +
+          '</span><span>' + (lc.block ? (ar ? 'انتظار — ' : 'Wait — ') + lc.block
+            : '+' + lc.score + ' ' + lc.notes.join('+')) + '</span></div>' : ''; })() +
       relation +
       (waitTxt.length ? '<div class="autorow"><span>⛔ ' + t('sanadNoTrade') + '</span><span>' +
         waitTxt.join('<br>') + '</span></div>' : '') +
@@ -7686,6 +7715,7 @@ function openIndicatorSettings(name) {
 /* Permanent watchlist on desktop (≥1100px), drawer on phone. */
 let _wasDesktopWatch = isDesktopWatch();
 if (_wasDesktopWatch) toggleWatchlist(true);
+else toggleWatchlist(false); // v40: mobile default closed, chart first
 let _resizeDebounce = null;
 window.addEventListener('resize', () => {
   const now = isDesktopWatch();
@@ -7704,7 +7734,7 @@ document.addEventListener('fullscreenchange', () => setTimeout(settleChartLayout
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp30 = window.GannApp31 = window.GannApp32 = window.GannApp33 = window.GannApp34 = window.GannApp35 = window.GannApp36 = window.GannApp37 = window.GannApp38 = window.GannApp39 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp30 = window.GannApp31 = window.GannApp32 = window.GannApp33 = window.GannApp34 = window.GannApp35 = window.GannApp36 = window.GannApp37 = window.GannApp38 = window.GannApp39 = window.GannApp40 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,

@@ -2994,7 +2994,7 @@
       toastEl.style.cssText = 'position:absolute;bottom:36px;left:50%;transform:translateX(-50%);z-index:31;' +
         'background:rgba(30,34,45,.95);color:#d1d4dc;border:1px solid #363a45;border-radius:10px;' +
         'padding:10px 16px;font-size:13px;pointer-events:none;opacity:0;transition:opacity .25s;' +
-        'font-family:-apple-system,\'Segoe UI\',Tahoma,Arial,sans-serif;white-space:nowrap';
+        'font-family:-apple-system,\'Segoe UI\',Tahoma,Arial,sans-serif;white-space:normal;max-width:min(92%,560px);line-height:1.5;text-align:center;overflow-wrap:anywhere';
       wrap.appendChild(toastEl);
     }
     toastEl.textContent = msg;

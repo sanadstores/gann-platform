@@ -1782,3 +1782,27 @@ html[data-theme="light"]{--bg:#f6f7fb;--panel:#ffffff;--panel2:#f0f2f8;
   .sidebody{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 }
 @media(hover:none){.btn:hover{transform:none}}
+
+/* ============================================================
+   v40 polish (v39 audit minors + mobile robustness).
+   Toast: 2nd line clipped — explicit wrap/line-height/width,
+   no height cap. Mobile: panel/watchlist overlays bounded,
+   chart height robust at 360/390/412/430 portrait.
+   ============================================================ */
+.tvtoast{width:max-content;max-width:min(92vw,560px);height:auto;
+  max-height:calc(100dvh - 180px);overflow:visible;white-space:normal;
+  overflow-wrap:anywhere;line-height:1.5;padding:10px 16px}
+@media(max-width:640px){
+  .tvtoast{max-width:calc(100vw - 24px);font-size:13.5px;
+    bottom:calc(132px + var(--infoH,0px) + env(safe-area-inset-bottom,0px))}
+  :root{--chartH:clamp(280px,calc(100dvh - 320px - var(--infoH,0px) - var(--paneTotal,0px)),60dvh)}
+  .chartrow{min-height:0}
+  #tvwrap{min-height:260px}
+  body[data-panes="1"] #tvwrap,body[data-panes="2"] #tvwrap{min-height:160px}
+  #tvwrap .liq-readout{width:min(248px,calc(100% - 16px));
+    max-width:calc(100% - 16px)!important;top:96px!important}
+  .watchpanel{right:64px;width:min(240px,calc(100% - 72px));
+    max-width:calc(100% - 72px);z-index:30}
+  .tfbar{min-height:53px}
+  .mobiletabbar{min-height:58px}
+}

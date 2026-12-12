@@ -34,7 +34,7 @@
     market: { kind: 'none', symbol: '', label: '' },
     ws: null, wsGen: 0, reconnectTimer: null, reconnectDelay: 1000,
     reconnectAttempts: 0, lastMsgAt: 0, lastDataAt: 0, lastReadoutAt: 0,
-    watchdogTimer: null, syncTimer: null, connectTimer: null, collapsed: false,
+    watchdogTimer: null, syncTimer: null, connectTimer: null, collapsed: (typeof window !== 'undefined' && window.innerWidth <= 640), // v40 mobile default collapsed
     /* v24: Binance host rotation (sticky last-good; rotate on a socket
        that dies before ever going live / a failed snapshot host). */
     binanceHostIdx: 0, binanceRestIdx: 0, _liveSinceConnect: false,
@@ -522,9 +522,13 @@
     if (maxDot > 0) {
       for (var di = visDots.length - 1; di >= 0; di -= dotStride) {
         var d = visDots[di];
-        var r = 2 + 12 * Math.sqrt(d.qty / maxDot); /* r ∝ sqrt(qty), capped */
+        var r = 2 + 7 * Math.sqrt(d.qty / maxDot); /* v40: smaller cap */
+        /* v40: keep big dots off the last candle tip — shift left
+           when the dot would sit on the live edge. */
+        var dx = d.x;
+        if (dx > PB.x + PB.w - 26) dx = Math.max(PB.x + r + 2, dx - r - 14);
         ctx.beginPath();
-        ctx.arc(d.x, d.y, r, 0, Math.PI * 2);
+        ctx.arc(dx, d.y, r, 0, Math.PI * 2);
         ctx.fillStyle = d.side === 'buy' ? 'rgba(38,222,129,0.75)' : 'rgba(255,71,87,0.75)';
         ctx.fill();
       }
