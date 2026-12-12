@@ -336,13 +336,55 @@
     S._binnedCache = { rev: S._bookRev || 0, mid: S.mid, val: val };
     return val;
   }
-  function currentWalls() {
+  /* v53: ONE cluster snapshot shared by chart paint + readout panel.
+     Live defect: panel throttled ~1/s while chart painted 5fps, so
+     chart label rank disagreed with panel rank. Snapshot refreshes
+     at most every 900ms; both surfaces render the identical walls
+     array (same rev/at), and render() forces a panel repaint when
+     it paints a snapshot the panel has not shown yet. */
+  var SNAP_MS = 900;
+  function clusterSnapshot() {
     var b = currentBinned();
-    if (!b) return [];
-    if (S._wallsCache && S._wallsCache.binned === b) return S._wallsCache.walls;
-    var walls = computeClusters(b);
-    S._wallsCache = { binned: b, walls: walls };
-    return walls;
+    if (!b) return { rev: -1, at: 0, walls: [] };
+    var c = S._snapCache, now = Date.now();
+    if (c && c.snap.at && now - c.snap.at < SNAP_MS) return c.snap;
+    if (c && c.binned === b) { c.snap.at = now; return c.snap; }
+    var snap = { rev: S._bookRev || 0, at: now, walls: computeClusters(b) };
+    S._snapCache = { binned: b, snap: snap };
+    return snap;
+  }
+  function currentWalls() { return clusterSnapshot().walls; }
+  /* v53 pure: cluster zone band geometry. On a wide 1D scale
+     (30k-100k) a ±0.1% cluster span is sub-pixel and vanished;
+     guarantee a minimum pixel height centred on the cluster price,
+     clamped inside the plot. */
+  function clusterBandRect(y, yHi, yLo, top, bottom, minH) {
+    minH = minH || 14;
+    var t = Math.min(yHi, yLo), h = Math.abs(yLo - yHi);
+    if (h < minH) { t = y - minH / 2; h = minH; }
+    if (t < top) t = top;
+    if (t + h > bottom) t = Math.max(top, bottom - h);
+    return { top: t, height: Math.max(0, Math.min(h, bottom - top)) };
+  }
+  /* v53 pure: label selection NEVER drops the labels that matter.
+     #1 overall + top bid + top ask are guaranteed first, then the
+     rest by rank. (Old layout merged labels within one row and
+     silently dropped all but one — the live defect.) */
+  function selectClusterLabels(items, max) {
+    max = max || 6;
+    if (!items || items.length <= max) return (items || []).slice();
+    var chosen = [];
+    function take(it) {
+      if (it && chosen.indexOf(it) < 0 && chosen.length < max) chosen.push(it);
+    }
+    var byRank = items.slice().sort(function (a, b) {
+      return (a.rank || 99) - (b.rank || 99);
+    });
+    take(byRank[0]);
+    take(byRank.filter(function (i) { return i.side === 'bid'; })[0]);
+    take(byRank.filter(function (i) { return i.side === 'ask'; })[0]);
+    byRank.forEach(take);
+    return chosen;
   }
   /* Absorption heuristic (INFERENCE, labelled as such): heavy aggressive
      volume into one side over 20s while mid barely moved and that side's
@@ -553,21 +595,26 @@
           var q0 = col.data[i0]; if (q0 <= 0) continue;
           var yHi0 = priceToY(col.lo + (i0 + 1) * col.binW), yLo0 = priceToY(col.lo + i0 * col.binW);
           if (yHi0 === null || yLo0 === null) continue;
-          paintCell(q0, Math.min(yHi0, yLo0), Math.max(1, Math.abs(yLo0 - yHi0)));
+          paintCell(q0, Math.min(yHi0, yLo0) - Math.max(0, (3 - Math.abs(yLo0 - yHi0)) / 2), Math.max(3, Math.abs(yLo0 - yHi0))); /* v53 min 3px cell */
         }
         continue;
       }
       var rowH = (yBot - yTop) / col.rows; /* >0: price up = y down */
       if (Math.abs(rowH) >= 1) {
+        /* v53: min 3px cell height, centred on the bin, so clusters
+           stay visible when the price scale compresses them */
+        var cellH = Math.max(3, Math.abs(rowH));
         for (var i = 0; i < col.rows; i++)
-          paintCell(col.data[i], Math.min(yBot - i * rowH, yBot - (i + 1) * rowH), Math.max(1, Math.abs(rowH)));
+          paintCell(col.data[i],
+            Math.min(yBot - i * rowH, yBot - (i + 1) * rowH) - (cellH - Math.abs(rowH)) / 2,
+            cellH);
       } else {
-        /* sub-pixel bins: one cell per pixel row, max qty in the row */
+        /* sub-pixel bins: one cell per 3px band, max qty in the band */
         var curY = null, curQ = 0;
         for (var j = 0; j <= col.rows; j++) {
-          var yj = j < col.rows ? Math.floor(Math.min(yBot - j * rowH, yBot - (j + 1) * rowH)) : null;
+          var yj = j < col.rows ? Math.floor(Math.min(yBot - j * rowH, yBot - (j + 1) * rowH) / 3) * 3 : null;
           if (yj !== curY) {
-            if (curY !== null) paintCell(curQ, curY, 1);
+            if (curY !== null) paintCell(curQ, curY, 3);
             curY = yj; curQ = 0;
           }
           if (j < col.rows && col.data[j] > curQ) curQ = col.data[j];
@@ -613,7 +660,9 @@
     /* Wall outlines + labels INSIDE the plot, right-aligned to the
        plot edge (never under the price axis), with a readable pill
        background and de-overlapped label rows. */
-    var walls = currentWalls();
+    var snap = clusterSnapshot();
+    S._paintedSnapRev = snap.rev;
+    var walls = snap.walls;
     ctx.font = '11px system-ui, sans-serif';
     var labelItems = [];
     walls.forEach(function (wl) {
@@ -626,11 +675,14 @@
       var yLo = priceToY(wl.lo != null ? wl.lo : wl.price);
       var strength = wl.strength != null ? wl.strength : 0.5;
       if (yHi !== null && yLo !== null) {
-        var bandTop = Math.min(yHi, yLo), bandH = Math.max(3, Math.abs(yLo - yHi));
+        /* v53: min-pixel band (10-16px by strength) regardless of
+           price scale; brightness scales with strength. No forced
+           rescale of the user's chart. */
+        var band = clusterBandRect(y, yHi, yLo, PB.y, PB.y + PB.h, 10 + 6 * strength);
         ctx.fillStyle = wl.side === 'bid'
-          ? 'rgba(38,222,129,' + (0.07 + 0.16 * strength).toFixed(3) + ')'
-          : 'rgba(255,71,87,' + (0.07 + 0.16 * strength).toFixed(3) + ')';
-        ctx.fillRect(PB.x, bandTop, PB.w, bandH);
+          ? 'rgba(38,222,129,' + (0.10 + 0.22 * strength).toFixed(3) + ')'
+          : 'rgba(255,71,87,' + (0.10 + 0.22 * strength).toFixed(3) + ')';
+        ctx.fillRect(PB.x, band.top, PB.w, band.height);
       }
       ctx.strokeStyle = col;
       ctx.globalAlpha = 0.55 + 0.45 * strength;
@@ -644,7 +696,7 @@
         txt = fmtPrice(wl.price);
         tw = ctx.measureText ? ctx.measureText(txt).width : txt.length * 6;
       }
-      labelItems.push({ y: y, txt: txt, tw: tw, col: col });
+      labelItems.push({ y: y, txt: txt, tw: tw, col: col, rank: wl.rank, side: wl.side });
     });
     var liveY = null;
     try { liveY = S.opts.liveY ? S.opts.liveY() : null; } catch (e) { liveY = null; }
@@ -655,6 +707,15 @@
     try { avoidRects = S.opts.avoidRects ? S.opts.avoidRects() : null; }
     catch (e) { avoidRects = null; }
     layoutWallLabels(labelItems, PB, 18, liveY, avoidRects).forEach(function (it) {
+      /* v53 leader line when de-overlap offset the pill from its zone */
+      if (Math.abs((it.ly - 4) - it.y) > 8) {
+        ctx.strokeStyle = it.col; ctx.globalAlpha = 0.8; ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(it.lx - 3, it.ly - 4);
+        ctx.lineTo(it.lx - 11, it.ly - 4);
+        ctx.lineTo(it.lx - 11, it.y);
+        ctx.stroke(); ctx.globalAlpha = 1;
+      }
       /* v32: plate follows page theme (was always dark) */
       ctx.fillStyle = (document.documentElement.dataset.theme === 'light')
         ? 'rgba(255,255,255,0.88)' : 'rgba(19,23,34,0.82)';
@@ -663,23 +724,24 @@
       if (ctx.fillText) ctx.fillText(it.txt, it.lx, it.ly);
     });
     ctx.restore();
+    /* v53: panel must show the snapshot the chart just painted */
+    if (S.readoutEl && S._readoutSnapRev !== snap.rev) updateReadout(true);
   }
   /* v21 wall-label layout: sort by y, enforce min spacing with a
      forward+backward pass (never pushed past the plot bottom), clamp x
      inside the plot (left of the price axis). Pure — harness-tested. */
   function layoutWallLabels(items, PB, minGap, liveY, avoidRects) {
     minGap = minGap || 18;
-    /* v22: merge labels whose walls sit within one row (BTC walls stack
-       at near-identical prices) — keep first per cluster, max 6 labels,
-       stagger x so neighbours never print over each other. */
-    var byY = items.slice().sort(function (a, b) { return a.y - b.y; });
-    var merged = [];
-    byY.forEach(function (it) {
-      if (merged.length && Math.abs(it.y - merged[merged.length - 1].y) < minGap) return;
-      merged.push(it);
-    });
-    var sorted = merged.slice(0, 6);
+    /* v53: labels are NEVER dropped for proximity (v22 merge kept
+       only one of six stacked clusters — live defect). Selection
+       guarantees #1 + top bid + top ask; de-overlap below offsets
+       pills vertically (leader lines in render) instead. Gap
+       compresses only if the plot is too short for all labels. */
+    var sorted = selectClusterLabels(items, 6)
+      .sort(function (a, b) { return a.y - b.y; });
     var top = PB.y + 12, bottom = PB.y + PB.h - 4;
+    if (sorted.length > 1)
+      minGap = Math.min(minGap, Math.max(14, (bottom - top) / (sorted.length - 1)));
     sorted.forEach(function (it, i) {
       it.ly = Math.max(top, Math.min(bottom, it.y - 8));
       if (i > 0 && it.ly < sorted[i - 1].ly + minGap) it.ly = sorted[i - 1].ly + minGap;
@@ -829,7 +891,8 @@
       bidCoverPct: imb.bidCoverPct, askCoverPct: imb.askCoverPct, reaches1: imb.reaches1,
       spread: (S.bestBid !== null && S.bestAsk !== null) ? S.bestAsk - S.bestBid : null,
       cvd: S.cvd,
-      walls: currentWalls().map(function (w) {
+      snapRev: clusterSnapshot().rev,
+      walls: clusterSnapshot().walls.map(function (w) {
         return { side: w.side, price: w.price, qty: w.qty, rank: w.rank,
                  lo: w.lo, hi: w.hi, strength: w.strength, distPct: w.distPct };
       }),
@@ -921,6 +984,7 @@
     }
     S._lastReadoutPaint = nowR;
     var r = getReadout(), ar = lang() === 'ar';
+    S._readoutSnapRev = r.snapRev;
     S.readoutEl.style.display = S.enabled ? '' : 'none';
     if (!S.enabled) return;
     positionReadout();
@@ -1572,6 +1636,8 @@
       binanceDiffAction: binanceDiffAction, binanceBufferPlan: binanceBufferPlan,
       fmtPrice: fmtPrice, fmtSpread: fmtSpread, plotBounds: plotBounds,
       layoutWallLabels: layoutWallLabels, scheduleReconnect: scheduleReconnect,
+      clusterBandRect: clusterBandRect, selectClusterLabels: selectClusterLabels,
+      clusterSnapshot: clusterSnapshot,
       sample: sample, render: render, recoverIfDead: recoverIfDead,
       closeSocket: closeSocket,
       binanceWsHosts: BINANCE_WS_HOSTS, binanceRestHosts: BINANCE_REST_HOSTS,
