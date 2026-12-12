@@ -777,6 +777,60 @@
       reconnectAttempts: S.reconnectAttempts
     };
   }
+
+  /* v50 STRUCTURAL: the readout panel is NOT a child of the chart
+     pane any more. Three CSS-only attempts (v47-v49) failed live
+     because ~30 legacy #tvwrap .liq-readout rules + pane-shrink
+     geometry kept clipping it at the RSI separator. The panel now
+     lives on document.body (or the fullscreen element) with
+     position:fixed, JS-anchored to the chart rect: left beside the
+     drawing rail (the rail is left of #tvwrap, so rect.left is
+     already clear of it), top below the legend, height
+     fit-content with a 300px floor. No chart ancestor can clip it.
+     Repositioned on container resize (scanner dock, pane toggle),
+     window resize/scroll, and every readout paint. */
+  function positionReadout() {
+    if (!S.readoutEl || !S.container || typeof window === 'undefined') return;
+    var el = S.readoutEl;
+    if (!S.enabled) { el.style.visibility = ''; return; }
+    if (!S.container.getBoundingClientRect) return;
+    var r = S.container.getBoundingClientRect();
+    var vw = window.innerWidth || r.width, vh = window.innerHeight || r.height;
+    var mobile = vw <= 640;
+    var off = r.bottom < 70 || r.top > vh - 60 || r.width < 40;
+    el.style.visibility = off ? 'hidden' : '';
+    if (off) return;
+    if (mobile && !S.collapsed) {
+      /* phone: full-width-ish sheet above the bottom tab bar */
+      el.style.left = '8px'; el.style.right = '8px'; el.style.width = 'auto';
+      el.style.top = 'auto';
+      el.style.bottom = 'calc(66px + env(safe-area-inset-bottom, 0px))';
+      el.style.removeProperty('max-height');
+      return;
+    }
+    var w = Math.min(mobile ? 248 : 312, Math.max(180, r.width - 20));
+    var top = Math.max(8, r.top + (mobile ? 96 : 100));
+    el.style.width = w + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto';
+    el.style.left = Math.max(4, Math.min(r.left + (mobile ? 8 : 10), vw - w - 4)) + 'px';
+    el.style.top = top + 'px';
+    if (S.collapsed) { el.style.setProperty('max-height', '52px', 'important'); return; }
+    /* Cap height so the panel bottom stays above the TV attribution
+       zone at the chartwrap bottom when there is room; the 300px
+       readability floor wins over that cap on short charts. */
+    var wrap = S.container.closest ? S.container.closest('.chartwrap') : null;
+    var wrapBottom = wrap ? wrap.getBoundingClientRect().bottom : r.bottom;
+    var avail = (wrapBottom - 64) - top;
+    var maxH = Math.min(430, vh - 190);
+    if (avail >= 300) maxH = Math.min(maxH, avail);
+    el.style.setProperty('max-height', Math.max(300, maxH) + 'px', 'important');
+  }
+  function onViewportChange() { positionReadout(); }
+  function onFullscreenChange() {
+    if (!S.readoutEl || typeof document === 'undefined') return;
+    var host = document.fullscreenElement || document.body;
+    if (host && S.readoutEl.parentNode !== host) host.appendChild(S.readoutEl);
+    positionReadout();
+  }
   function updateReadout(force) {
     if (!S.readoutEl) return;
     /* v25: full innerHTML rebuild at most ~1/s on the live path
@@ -792,6 +846,7 @@
     var r = getReadout(), ar = lang() === 'ar';
     S.readoutEl.style.display = S.enabled ? '' : 'none';
     if (!S.enabled) return;
+    positionReadout();
     if (S.replay) {
       S.readoutEl.innerHTML = '<div style="font-weight:700">' +
         (ar ? 'السيولة — الأوامر المعلقة' : 'Liquidity — pending orders') + '</div>' +
@@ -852,6 +907,7 @@
         (ar ? 'تنبيه تعليمي: الأوامر المعلقة ممكن تتسحب قبل ما السعر يوصلها، وأوامر الوقف مش باينة في الدفتر أصلًا. الخريطة بتتبني منذ فتح الصفحة فقط — دي مش إشارة تداول لوحدها.'
             : 'Educational note: pending orders can be pulled before price reaches them, and stop orders never show in the book. History builds only since page open — not a trading signal by itself.') +
       '</div></div>';
+    positionReadout();
     var head = S.readoutEl.querySelector('.liq-head');
     if (head) head.onclick = function () { S.collapsed = !S.collapsed; updateReadout(true); };
   }
@@ -1303,20 +1359,26 @@
       S.canvas = canvas;
       S.ctx = canvas.getContext ? canvas.getContext('2d') : null;
       var ro = document.createElement('div');
-      ro.className = 'liq-readout';
+      ro.className = 'liq-readout liq-fixed';
       ro.dir = lang() === 'ar' ? 'rtl' : 'ltr';
-      ro.style.cssText = 'position:absolute;top:100px;left:10px;right:auto;z-index:6;' +
-        'background:rgba(19,23,34,0.88);color:#d1d4dc;border:1px solid #2a2e39;' +
+      /* v50: fixed on document.body, JS-anchored (positionReadout).
+         z 35: above chart canvas + TV text attribution (z 5),
+         below drawing flyout (40), draw settings (45), dialog (90),
+         side panel (150). pointer-events auto (v25 scroll lesson). */
+      ro.style.cssText = 'position:fixed;top:100px;left:10px;right:auto;bottom:auto;z-index:35;' +
+        'background:rgba(19,23,34,0.94);color:#d1d4dc;border:1px solid #2a2e39;' +
         'border-radius:8px;padding:6px 8px;font:12px system-ui,sans-serif;' +
-        'max-width:min(300px,calc(100% - 96px));max-height:calc(100% - 196px);' +
-        /* v25: pointer-events MUST stay auto — with none, wheel/touch
-           fell through to the chart and the readout's overflow-y:auto
-           could never scroll, hiding bid rows + note in SMC state. */
-        'overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;display:none;';
-      containerEl.appendChild(ro);
+        'height:fit-content;overflow-y:auto;overscroll-behavior:contain;' +
+        'pointer-events:auto;display:none;box-sizing:border-box;';
+      (document.body || containerEl).appendChild(ro);
       S.readoutEl = ro;
+      if (typeof window !== 'undefined' && window.addEventListener) {
+        window.addEventListener('resize', onViewportChange);
+        window.addEventListener('scroll', onViewportChange, { passive: true, capture: true });
+        document.addEventListener('fullscreenchange', onFullscreenChange);
+      }
       if (typeof ResizeObserver !== 'undefined') {
-        S.resizeObs = new ResizeObserver(function () { requestRender(); });
+        S.resizeObs = new ResizeObserver(function () { requestRender(); positionReadout(); });
         S.resizeObs.observe(containerEl);
       }
       sizeCanvas();
@@ -1401,6 +1463,11 @@
       if (S.sampleTimer) { clearInterval(S.sampleTimer); S.sampleTimer = null; }
       if (S.renderTimer) { clearTimeout(S.renderTimer); S.renderTimer = null; }
       if (S._readoutTimer) { clearTimeout(S._readoutTimer); S._readoutTimer = null; }
+      if (typeof window !== 'undefined' && window.removeEventListener) {
+        window.removeEventListener('resize', onViewportChange);
+        window.removeEventListener('scroll', onViewportChange, { capture: true });
+        document.removeEventListener('fullscreenchange', onFullscreenChange);
+      }
       if (S.resizeObs) { try { S.resizeObs.disconnect(); } catch (e) { dbgWarn('caught', e); } S.resizeObs = null; }
       if (S.canvas && S.canvas.parentNode) S.canvas.parentNode.removeChild(S.canvas);
       if (S.readoutEl && S.readoutEl.parentNode) S.readoutEl.parentNode.removeChild(S.readoutEl);

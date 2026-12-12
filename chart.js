@@ -102,47 +102,41 @@
   }
   function syncAttribution() {
     try {
-      const jobs = [['tvwrap', 34], ['rsipane', 8], ['macdpane', 8]]; /* v49 plate geometry */
+      const jobs = [['tvwrap', 34], ['rsipane', 8], ['macdpane', 8]];
       for (const [id, bottom] of jobs) {
         const box = document.getElementById(id);
         if (!box) continue;
         const logo = box.querySelector('a#tv-attr-logo');
         if (!logo) continue;
+        /* v50 STRUCTURAL: the injected SVG glyph bottom-clipped in
+           every layout through v35-v49 (plate, clipPath dedupe and
+           pinned geometry all failed live) and its z40 plate leaked
+           over panel/flyout text. Replace the glyph with plain text
+           attribution — small, whole, cannot clip. The anchor stays
+           in its native LWC parent with LWC's own href/title/target
+           (never reparented, v35 lesson); only its children change.
+           LWC recreates the anchor on theme-variant change, so this
+           re-converts on the next paint. z 5: above the chart
+           canvas, below the fixed liquidity panel (35) and the
+           drawing flyout (40). */
+        if (logo.querySelector('svg') || !logo.querySelector('.tv-attr-text'))
+          logo.innerHTML = '<span class="tv-attr-text">TradingView</span>';
         const st = logo.style;
         const set = (k, v) => { if (st.getPropertyValue(k) !== v) st.setProperty(k, v, 'important'); };
         set('position', 'absolute'); set('left', '12px');
         set('bottom', bottom + 'px'); set('top', 'auto'); set('right', 'auto');
-        set('width', '41px'); set('height', '25px');
-        set('min-width', '41px'); set('max-width', '41px');
-        set('min-height', '25px'); set('max-height', '25px');
-        set('padding', '3px'); set('margin', '0'); set('border', '0');
+        set('width', 'auto'); set('height', 'auto');
+        set('min-width', '0'); set('max-width', 'none');
+        set('min-height', '0'); set('max-height', 'none');
+        set('padding', '2px 6px'); set('margin', '0');
+        set('border', '1px solid var(--line2)'); set('border-radius', '3px');
         set('display', 'block'); set('overflow', 'visible');
-        set('line-height', '0'); set('z-index', '40');
-        /* v49: opaque plate so glyphs stay whole/readable even
-           where the expanded liquidity panel passes beneath */
+        set('font', '600 10px/1.4 system-ui,sans-serif');
+        set('letter-spacing', '.2px'); set('text-decoration', 'none');
+        set('white-space', 'nowrap'); set('z-index', '5');
         set('background', 'var(--bg)'); set('box-sizing', 'border-box');
-        set('border-radius', '3px');
         set('transform', 'none'); set('clip-path', 'none');
         set('opacity', '1'); set('visibility', 'visible');
-        const svg = logo.querySelector('svg');
-        if (svg) { svg.setAttribute('width', '35'); svg.setAttribute('height', '19');
-          svg.setAttribute('viewBox', '0 0 35 19');
-          svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-          /* v48: every pane logo ships clipPath id="a"; url(#a)
-             resolves to the FIRST in the document, so pane logos
-             clipped against another chart's clip (partial glyphs).
-             Paths already fit the viewBox — drop the clip. */
-          svg.querySelectorAll('[clip-path]').forEach(n => n.removeAttribute('clip-path'));
-          const ss = svg.style;
-          ss.setProperty('display', 'block', 'important');
-          ss.setProperty('overflow', 'visible', 'important');
-          ss.setProperty('width', '35px', 'important');
-          ss.setProperty('height', '19px', 'important');
-          ss.setProperty('min-width', '35px', 'important');
-          ss.setProperty('max-width', '35px', 'important');
-          ss.setProperty('min-height', '19px', 'important');
-          ss.setProperty('max-height', '19px', 'important');
-          ss.setProperty('margin', '0 auto', 'important'); }
       }
     } catch (e) { /* attribution cosmetics must never break paint */ }
   }

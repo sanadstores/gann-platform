@@ -2003,3 +2003,65 @@ a#tv-attr-logo svg{width:35px!important;height:19px!important;
   display:block!important;margin:0 auto!important}
 .toolmore{flex:none!important;min-width:84px;white-space:nowrap}
 .toolmore .btnlabel{flex:none;white-space:nowrap}
+
+/* ============================================================
+   v50 STRUCTURAL (v49 live audit: panel still clipped at the
+   RSI separator, TV glyph still bottom-clipped + z40 plate
+   leaking over text — CSS-only fixes exhausted).
+   (A) Liquidity panel is now a document.body child with
+       position:fixed (liquidity.js positionReadout JS-anchors
+       it to the chart rect; fullscreen re-parents it into the
+       fullscreen element). None of the ~30 legacy
+       #tvwrap .liq-readout rules can reach it. Height is
+       fit-content, 300px floor expanded, internal scroll only
+       past the JS/CSS max. z 35 < drawing flyout 40.
+       Phone expanded = bottom sheet above the tab bar.
+   (B) TV attribution is plain text (chart.js syncAttribution
+       swaps the SVG glyph for a span, anchor/href untouched).
+       Small opaque plate, z 5: above canvas, below panel 35
+       and flyout 40. Panel height is JS-capped above the
+       attribution zone when room allows.
+   ============================================================ */
+.liq-readout.liq-fixed{position:fixed!important;z-index:35!important;
+  height:fit-content!important;box-sizing:border-box!important;
+  max-width:calc(100vw - 16px)!important;overflow-x:hidden!important;
+  overflow-y:auto!important;overscroll-behavior:contain;
+  pointer-events:auto!important;touch-action:pan-y;
+  font-size:11px!important;line-height:1.35;
+  box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.liq-readout.liq-fixed:not(.liq-collapsed){
+  min-height:300px!important;
+  max-height:max(300px,min(430px,calc(100dvh - 190px)))!important}
+.liq-readout.liq-fixed.liq-collapsed{
+  min-height:0!important;max-height:52px!important;overflow:hidden!important}
+.liq-readout.liq-fixed .liq-head{position:sticky;top:-6px;z-index:5;
+  width:100%;background:inherit}
+.liq-readout.liq-fixed .liq-body{line-height:1.35;overflow-wrap:anywhere}
+.liq-readout.liq-fixed .liq-body>div{overflow-wrap:anywhere;min-width:0}
+.liq-readout.liq-fixed::-webkit-scrollbar{width:10px}
+.liq-readout.liq-fixed::-webkit-scrollbar-track{background:transparent}
+.liq-readout.liq-fixed::-webkit-scrollbar-thumb{background:var(--line2);
+  border-radius:5px;border:2px solid transparent;background-clip:padding-box}
+html[data-theme="light"] .liq-readout.liq-fixed{
+  background:rgba(255,255,255,.96)!important;color:#2a3040!important;
+  border-color:#c9d1e2!important}
+@media(max-width:640px){
+  .liq-readout.liq-fixed:not(.liq-collapsed){
+    min-height:260px!important;
+    max-height:max(260px,min(430px,55dvh))!important}
+}
+@media print{.liq-readout.liq-fixed{display:none!important}}
+#tvwrap a#tv-attr-logo,#rsipane a#tv-attr-logo,#macdpane a#tv-attr-logo{
+  width:auto!important;height:auto!important;min-width:0!important;
+  max-width:none!important;min-height:0!important;max-height:none!important;
+  padding:2px 6px!important;box-sizing:border-box!important;
+  background:var(--bg)!important;border:1px solid var(--line2)!important;
+  border-radius:3px!important;overflow:visible!important;z-index:5!important;
+  left:12px!important;color:#d1d4dc!important;
+  font:600 10px/1.4 system-ui,sans-serif!important;
+  letter-spacing:.2px;text-decoration:none!important;white-space:nowrap}
+#tvwrap a#tv-attr-logo{bottom:34px!important}
+#rsipane a#tv-attr-logo,#macdpane a#tv-attr-logo{bottom:8px!important}
+html[data-theme="light"] a#tv-attr-logo{color:#2a3040!important}
+a#tv-attr-logo .tv-attr-text{display:block;white-space:nowrap}
+a#tv-attr-logo svg{display:none!important}
