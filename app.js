@@ -538,6 +538,7 @@ const STATE = {
         .map(x => ({ type: x.type, planet: x.planet || null, created: x.created || 0, fired: (x.fired && typeof x.fired === 'object') ? x.fired : {} }))
     : []; })(),
   marketId: 'btc', code: 'BTC/USDT', sourceSym: '', loading: false,
+  loadError: null, // v47 {market, source, reason} — analysis panels + error box share it
   anchors: {}, // planted tool anchors per marketId:tf — pan/zoom/tick never move them
   lastCrossings: [],
   gsqPivotIdx: null, weekly: [], barWeek: [],
@@ -918,6 +919,44 @@ function wireUnitChangeBtn() {
 }
 function showChartError() { const el = $('chartError'); if (el) el.hidden = false; }
 function hideChartError() { const el = $('chartError'); if (el) el.hidden = true; }
+/* v47 (unified review): classify a candle-load failure into a short,
+   honest reason; error surfaces always name market + source + reason.
+   Pure — unit-tested via tests/fallback_test.js (extracted). */
+function classifyLoadError(e) {
+  const m = String((e && e.message) || e || '');
+  if (/429/.test(m)) return 'rate-limit (HTTP 429)';
+  if (/timeout|timed out|abort/i.test(m)) return 'timeout';
+  if (/failed to fetch|network|cors|load failed/i.test(m)) return 'network/CORS blocked';
+  if (/empty|no source/i.test(m)) return 'empty response';
+  const http = m.match(/HTTP\s*(\d{3})/i) || m.match(/\b(4\d\d|5\d\d)\b/);
+  if (http) return 'HTTP ' + http[1];
+  return m ? m.slice(0, 80) : 'unknown';
+}
+/* v47: REST retry pacing while the chart has NO candles — never give
+   up after 3 tries and sit empty (review session). Backoff capped. */
+function loadRetryDelayMs(attempt) {
+  return Math.min(30000, 5000 * Math.pow(2, Math.max(0, attempt - 1)));
+}
+function loadErrorText() {
+  const le = STATE.loadError;
+  if (!le) return t('connErr');
+  const ar = LANG === 'ar';
+  return (ar ? 'تعذر تحميل شموع ' : 'Could not load candles for ') + le.market +
+    (ar ? ' من ' : ' from ') + le.source +
+    (ar ? ' — السبب: ' : ' — reason: ') + le.reason +
+    (ar ? '. بنعيد المحاولة تلقائيًا عبر REST…' : '. Retrying automatically via REST…');
+}
+/* v47: analysis-panel state when candles failed: explicit error +
+   retry, never endless loading / ambiguous «لا توجد بيانات». */
+/* v47 loadRetryDelegation: panel retry buttons (innerHTML-built) */
+document.addEventListener('click', e => {
+  if (e.target.closest && e.target.closest('[data-load-retry]')) loadMarket();
+});
+function panelLoadErrorHtml(title) {
+  return '<h4>' + title + '</h4><p class="down">' + escHtml(loadErrorText()) +
+    '</p><button type="button" class="btn gold mini" data-load-retry="1">' +
+    t('retry') + '</button>';
+}
 function showLoading(on) { const el = $('chartLoading'); if (el) el.hidden = !on; }
 function updateLastPrice() {
   const last = STATE.candles[STATE.candles.length - 1];
@@ -1361,13 +1400,15 @@ async function loadMarket(isAutoRetry) {
   const seq = ++LIVE.seq;
   if (LIVE.retryTimer) { clearTimeout(LIVE.retryTimer); LIVE.retryTimer = null; }
   if (LIVE.slowTimer) { clearTimeout(LIVE.slowTimer); LIVE.slowTimer = null; }
+  STATE.loadError = null;
   hideChartError(); showLoading(true);
   /* Slow connection: surface error+retry WHILE still trying (never a
      blank spinner forever); success hides it again. */
   LIVE.slowTimer = setTimeout(() => {
     if (seq === LIVE.seq && STATE.loading) {
       const p = $('chartError') && $('chartError').querySelector('p');
-      if (p) p.textContent = t('loadSlow');
+      if (p) p.textContent = t('loadSlow') + ' — ' + def.code + ' · ' +
+        def.sources.map(s => SOURCE_NAME[s[0]] || s[0]).join('/');
       showChartError();
     }
   }, 6000);
@@ -1391,7 +1432,7 @@ async function loadMarket(isAutoRetry) {
     STATE.symbol = marketLabel(def.id, kind, sym);
     syncLiquidityMarket(); // ACTUAL source after any fallback
     if (LIVE.slowTimer) { clearTimeout(LIVE.slowTimer); LIVE.slowTimer = null; }
-    hideChartError();
+    hideChartError(); STATE.loadError = null;
     STATE.loading = false; showLoading(false); applyCandles(cs); setLiveBadge();
     if (kind === 'binance') startBinanceLive(sym, STATE.tf, seq);
     else startAltRefresh(def, seq);
@@ -1403,19 +1444,26 @@ async function loadMarket(isAutoRetry) {
     $('lastPrice').textContent = '';
     $('dataBadge').textContent = t('noConn'); $('dataBadge').className = 'badge err';
     GannChart.setCandles([]); drawChart(); tickClock();
+    STATE.loadError = { market: def.code + ' ' + tfLabel(STATE.tf),
+      source: def.sources.map(s => SOURCE_NAME[s[0]] || s[0]).join('/'),
+      reason: classifyLoadError(e) };
     const ep = $('chartError') && $('chartError').querySelector('p');
-    if (ep) ep.textContent = t('connErr');
+    if (ep) ep.textContent = loadErrorText();
     showChartError();
     if (typeof renderProPanels === 'function') renderProPanels();
-    /* Designed last-resort state + automatic retry (max 3, backoff). */
-    if (autoRetryCount < 3) {
-      autoRetryCount++;
-      const wait = 8000 * Math.pow(2, autoRetryCount - 1) + Math.random() * 1000;
-      LIVE.retryTimer = setTimeout(() => {
-        LIVE.retryTimer = null;
-        if (seq === LIVE.seq && !STATE.candles.length) loadMarket(true);
-      }, wait);
-    }
+    if (AUTO.on) { const p = $('autoPanel');
+      if (p) { p.removeAttribute('aria-busy');
+        p.innerHTML = '<p class="down">' + escHtml(loadErrorText()) + '</p>' +
+          '<button type="button" class="btn gold mini" data-load-retry="1">' + t('retry') + '</button>'; } }
+    /* v47: keep retrying the REST chain (paced, capped backoff) until
+       candles land — chart must never sit empty while REST works.
+       Manual retry / market switch resets via seq + autoRetryCount. */
+    autoRetryCount++;
+    const wait = loadRetryDelayMs(autoRetryCount) + Math.random() * 1000;
+    LIVE.retryTimer = setTimeout(() => {
+      LIVE.retryTimer = null;
+      if (seq === LIVE.seq && !STATE.candles.length) loadMarket(true);
+    }, wait);
   }
 }
 /* --- Binance live: WebSocket kline stream; REST polling (5s) as fallback --- */
@@ -6908,15 +6956,23 @@ document.addEventListener('keydown', e => {
   const moreBtn = $('toolMoreBtn'), panel = $('toolOverflow');
   if (!group || !moreBtn || !panel) return;
   const original = [...group.children];
+  /* v47: medium widths were crowded too (review) — overflow applies
+     <=1100px; brief/alerts panels join the less-used set. Panel
+     buttons have no ids: matched by data-panel below. */
   const SECONDARY = ['undoBtn', 'redoBtn', 'alertBtn', 'tplBtn', 'watchBtn',
     'fsBtn', 'gearBtn', 'logBtn', 'fitBtn', 'rtBtn', 'shotBtn'];
+  const SECONDARY_PANELS = ['brief', 'alerts'];
   let phoneMode = null;
   const layout = () => {
-    const phone = (window.innerWidth || 900) <= 640;
+    const phone = (window.innerWidth || 900) <= 1100;
     if (phone === phoneMode) return;
     phoneMode = phone;
     if (phone) {
       for (const id of SECONDARY) { const b = $(id); if (b) panel.appendChild(b); }
+      for (const name of SECONDARY_PANELS) {
+        const b = group.querySelector('button[data-panel="' + name + '"]');
+        if (b) panel.appendChild(b);
+      }
     } else {
       panel.hidden = true;
       moreBtn.setAttribute('aria-expanded', 'false');
@@ -7358,6 +7414,8 @@ function renderProPanels() {
     sp.innerHTML = '<div class="autorow"><span>⭐ ' + t('sanadName') + '</span><span class="muted">' +
       (ar ? 'مطفأ — فعّله من أدوات جان أو المؤشرات السريعة' : 'Off — enable it from Gann tools or quick indicators') +
       '</span></div>';
+  } else if (STATE.loadError && !STATE.candles.length) {
+    sp.innerHTML = panelLoadErrorHtml('⭐ ' + t('sanadName'));
   } else if (STATE.loading || !STATE.candles.length) {
     sp.innerHTML = '<h4>⭐ ' + t('sanadName') + '</h4><p class="muted">' +
       (STATE.loading ? t('proLoading') : t('proEmpty')) + '</p>';
@@ -7411,7 +7469,9 @@ function renderProPanels() {
   }
   /* --- Multi-timeframe summary --- */
   const mp = $('mtfPanel');
-  if (STATE.loading) {
+  if (STATE.loadError && !STATE.candles.length) {
+    mp.innerHTML = panelLoadErrorHtml(t('mtfTitle'));
+  } else if (STATE.loading) {
     /* v32: never old-market MTF under the new heading while loading */
     mp.innerHTML = '<h4>' + t('mtfTitle') + '</h4><p class="muted">' + t('proLoading') + '</p>';
   } else if (!STATE.candles.length && !PRO.loading) {
@@ -7462,8 +7522,10 @@ function renderKeyLevels() {
   /* v32: loading = loading everywhere, no old levels under new market */
   const levels = STATE.loading ? null : keyLevelsData();
   if (!levels || !levels.length) {
-    kp.innerHTML = '<h4>' + t('keyTitle') + '</h4><p class="muted">' +
-      (STATE.loading ? t('proLoading') : t('proEmpty')) + '</p>';
+    kp.innerHTML = (STATE.loadError && !STATE.candles.length)
+      ? panelLoadErrorHtml(t('keyTitle'))
+      : '<h4>' + t('keyTitle') + '</h4><p class="muted">' +
+        (STATE.loading ? t('proLoading') : t('proEmpty')) + '</p>';
     return;
   }
   kp.innerHTML = '<h4>' + t('keyTitle') + ' — ' + fmtPrice(levels[0].price) +

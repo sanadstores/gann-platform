@@ -91,6 +91,19 @@
     return L('لا يوجد دفتر أوامر مجاني لهذا السوق', 'No free order book for this market');
   }
 
+  /* v47: explicit state chip — جارٍ الاتصال / مباشر / بيانات قديمة /
+     غير مدعوم. Pure, unit-tested. Numbers render ONLY in live states. */
+  function stateLabel(code, ar) {
+    switch (code) {
+      case 'live': case 'partial': return ar ? 'مباشر' : 'Live';
+      case 'stale': case 'reconnecting': return ar ? 'بيانات قديمة' : 'Stale data';
+      case 'none': return ar ? 'غير مدعوم' : 'Unsupported';
+      case 'replay': return ar ? 'إعادة تشغيل' : 'Replay';
+      case 'off': return ar ? 'مقفولة' : 'Off';
+      default: return ar ? 'جارٍ الاتصال' : 'Connecting';
+    }
+  }
+  function isLiveState(code) { return code === 'live' || code === 'partial'; }
   function statusFor(code) {
     var src = sourceLabel();
     switch (code) {
@@ -793,7 +806,10 @@
         (w.side === 'bid' ? (ar ? 'جدار شراء' : 'Bid wall') : (ar ? 'جدار بيع' : 'Ask wall')) + '</span>' +
         '<span>' + fmtPrice(w.price) + '</span><span>' + fmtQty(w.qty) + '</span></div>';
     }).join('') : '<div style="color:#8b949e">' + (ar ? 'لا جدران واضحة دلوقتي' : 'No clear walls right now') + '</div>';
-    var imbHtml = (r.bidPct === null)
+    var liveNow = isLiveState(S.statusCode) && !r.stale;
+    var imbHtml = !liveNow
+      ? '<div style="color:#8b949e">' + (ar ? 'أرقام الدفتر مخفية لحد ما الاتصال يبقى مباشر' : 'Book numbers hidden until the connection is live') + '</div>'
+      : (r.bidPct === null)
       ? '<div style="color:#8b949e">' + (ar ? 'توازن الدفتر: —' : 'Book imbalance: —') + '</div>'
       : '<div>' + (ar ? 'شراء واقف' : 'Resting bids') + ' <b style="color:#26de81">' + r.bidPct.toFixed(1) + '%</b> · ' +
         (ar ? 'بيع واقف' : 'Resting asks') + ' <b style="color:#ff4757">' + r.askPct.toFixed(1) + '%</b>' +
@@ -814,18 +830,24 @@
         '<span>' + (ar ? 'السيولة — الأوامر المعلقة' : 'Liquidity — pending orders') + '</span>' +
         '<span aria-hidden="true">' + (S.collapsed ? '▸' : '▾') + '</span></button>' +
       '<div class="liq-body"' + (S.collapsed ? ' style="display:none"' : '') + '>' +
+      '<div><span style="display:inline-block;padding:1px 8px;border-radius:99px;font-weight:700;' +
+        'background:' + (liveNow ? 'rgba(38,222,129,.18);color:#26de81' :
+          (S.statusCode === 'none' ? 'rgba(139,148,158,.2);color:#8b949e' : 'rgba(255,180,174,.16);color:#ffb4ae')) +
+        '">' + escapeHtml(stateLabel(r.stale && liveNow ? 'stale' : S.statusCode, ar)) + '</span></div>' +
       '<div style="color:#d4a017">' + escapeHtml(r.source) + '</div>' +
       '<div style="color:#8b949e">' + escapeHtml(r.status) + '</div>' +
       staleHtml +
       '<div style="color:#8b949e">' + (ar ? 'آخر تحديث: ' : 'Last update: ') +
         '<span dir="ltr">' + lastTxt + '</span></div>' +
       imbHtml +
-      '<div style="direction:ltr;text-align:' + (ar ? 'right' : 'left') + '">' +
-        'Spread: ' + fmtSpread(r.spread) + ' · CVD: ' +
-        '<b style="color:' + (r.cvd >= 0 ? '#26de81' : '#ff4757') + '">' +
-        (r.cvd >= 0 ? '+' : '') + fmtQty(r.cvd) + '</b></div>' +
+      (liveNow
+        ? '<div style="direction:ltr;text-align:' + (ar ? 'right' : 'left') + '">' +
+          'Spread: ' + fmtSpread(r.spread) + ' · CVD: ' +
+          '<b style="color:' + (r.cvd >= 0 ? '#26de81' : '#ff4757') + '">' +
+          (r.cvd >= 0 ? '+' : '') + fmtQty(r.cvd) + '</b></div>'
+        : '') +
       wallsHtml +
-      (r.absorption ? '<div style="color:#ffd33d">' + escapeHtml(r.absorption.label) + '</div>' : '') +
+      (liveNow && r.absorption ? '<div style="color:#ffd33d">' + escapeHtml(r.absorption.label) + '</div>' : '') +
       '<div style="color:#8b949e;font-size:11px;line-height:1.6">' +
         (ar ? 'تنبيه تعليمي: الأوامر المعلقة ممكن تتسحب قبل ما السعر يوصلها، وأوامر الوقف مش باينة في الدفتر أصلًا. الخريطة بتتبني منذ فتح الصفحة فقط — دي مش إشارة تداول لوحدها.'
             : 'Educational note: pending orders can be pulled before price reaches them, and stop orders never show in the book. History builds only since page open — not a trading signal by itself.') +
@@ -1398,7 +1420,8 @@
       layoutWallLabels: layoutWallLabels, scheduleReconnect: scheduleReconnect,
       sample: sample, render: render, recoverIfDead: recoverIfDead,
       closeSocket: closeSocket,
-      binanceWsHosts: BINANCE_WS_HOSTS, binanceRestHosts: BINANCE_REST_HOSTS
+      binanceWsHosts: BINANCE_WS_HOSTS, binanceRestHosts: BINANCE_REST_HOSTS,
+      stateLabel: stateLabel, isLiveState: isLiveState, statusFor: statusFor
     }
   };
   function getComputedStyleSafe(el) {
