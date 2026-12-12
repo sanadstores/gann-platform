@@ -370,6 +370,7 @@
         d.settings.extendLeft = false; d.settings.extendRight = false;
         d.settings.extendExplicit = false;
       }
+      if (isFinite(d.settings.fill)) d.settings.fill = Math.max(0, Math.min(0.35, d.settings.fill)); // v39 translucent migration
       if (d.color && !d.settings.color) d.settings.color = d.color;
       if (d.width && !d.settings.width) d.settings.width = d.width;
       return syncPts(d);
@@ -1521,7 +1522,7 @@
         p3: ghostPts[2] || null, pts: ghostPts,
         settings: DT && DT.defaults ? DT.defaults(tool) : {} };
       if (toolPoints(tool) === 1) { ghost.p2 = null; ghost.pts = [pending[0]]; }
-      ctx.save(); ctx.globalAlpha = 0.85;
+      ctx.save(); ctx.globalAlpha = 0.55;
       drawOne(ctx, H, ghost, true);
       // Pending anchors stay visible on touch (no hover) so the user sees
       // exactly where the planted point is.
@@ -4212,7 +4213,7 @@
       '<label>النمط <select data-ds="style">' +
         ['solid','dash','dot'].map(v => '<option value="' + v + '"' + (st.style === v ? ' selected' : '') + '>' +
           ({solid:'متصل',dash:'متقطع',dot:'منقط'})[v] + '</option>').join('') + '</select></label>' +
-      '<label>التعبئة <input type="range" min="0" max="0.6" step="0.02" data-ds="fill" value="' + (st.fill != null ? st.fill : 0.08) + '"></label>' +
+      '<label>التعبئة <input type="range" min="0" max="0.35" step="0.01" data-ds="fill" value="' + (st.fill != null ? st.fill : 0.08) + '"></label>' +
       '<label class="ds-check"><input type="checkbox" data-ds="extendLeft"' + (st.extendLeft ? ' checked' : '') + '> تمديد لليسار</label>' +
       '<label class="ds-check"><input type="checkbox" data-ds="extendRight"' + (st.extendRight ? ' checked' : '') + '> تمديد لليمين</label>' +
       '<label class="ds-check"><input type="checkbox" data-ds="showLabels"' + (st.showLabels !== false ? ' checked' : '') + '> إظهار المستويات والأسعار</label>' +

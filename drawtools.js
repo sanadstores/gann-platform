@@ -231,14 +231,14 @@
 
   function defaults(type) {
     var s = {
-      color: COLORS[type] || '#4da3ff', width: 1.6, style: 'solid', fill: 0.12,
+      color: COLORS[type] || '#4da3ff', width: 1.6, style: 'solid', fill: 0.08,
       extendLeft: false, extendRight: false, extendExplicit: false,
       midline: true, quarters: true,
       showLabels: true, reverse: false, text: '', qty: null, account: 10000,
       riskPct: 1, bins: 24, divisions: 8
     };
     if (type === 'brush') s.width = 3;
-    if (type === 'highlighter') { s.width = 14; s.fill = 0.35; }
+    if (type === 'highlighter') { s.width = 10; s.fill = 0.22; }
     /* v19: fills are a tint, never an opaque block over the candles.
        Shape/channel/gann fills default to 8% (was 12% everywhere, and
        the selection halo re-painted the fill on top of itself). */
@@ -309,7 +309,7 @@
     if (d.settings) for (var k in d.settings) if (d.settings[k] !== undefined) S[k] = d.settings[k];
     if (d.color) S.color = d.color; /* legacy chart.js field */
     var color = S.color, width = num(S.width, 1.6), dash = dashOf(S.style);
-    var fillA = clamp(num(S.fill, 0.12), 0, 1);
+    var fillA = clamp(num(S.fill, 0.08), 0, 0.35);
     var labels = S.showLabels !== false;
 
     var raw = normalizePts(d);
@@ -881,8 +881,8 @@
         var zx2 = b.x > a.x + 30 ? b.x : Math.min(plotR, a.x + 160);
         if (zx2 - zx1 < 40) zx2 = Math.min(plotR, zx1 + 40);
         var yE = Y(entry), yT = Y(targetP), yS = Y(stopP);
-        rect(zx1, Math.min(yE, yT), zx2 - zx1, Math.abs(yT - yE), GREEN, 1.1, rgba(GREEN, 0.18));
-        rect(zx1, Math.min(yE, yS), zx2 - zx1, Math.abs(yS - yE), RED, 1.1, rgba(RED, 0.18));
+        rect(zx1, Math.min(yE, yT), zx2 - zx1, Math.abs(yT - yE), GREEN, 1.1, rgba(GREEN, Math.min(fillA, 0.14)));
+        rect(zx1, Math.min(yE, yS), zx2 - zx1, Math.abs(yS - yE), RED, 1.1, rgba(RED, Math.min(fillA, 0.14)));
         seg({ x: zx1, y: yE }, { x: zx2, y: yE }, color, width, dash);
         var rrRatio = risk > 0 ? reward / risk : 0;
         var qty = (S.qty != null && isFinite(S.qty)) ? +S.qty
@@ -970,7 +970,7 @@
               var up = cd.c >= cd.o, col = up ? GREEN : RED;
               seg({ x: gx, y: Y(cd.h + baseOff) }, { x: gx, y: Y(cd.l + baseOff) }, rgba(col, 0.7), 1, null);
               rect(gx - barW / 2, Y(Math.max(cd.o, cd.c) + baseOff), barW,
-                Math.max(1, Math.abs(Y(cd.o + baseOff) - Y(cd.c + baseOff))), col, 0, rgba(col, 0.55));
+                Math.max(1, Math.abs(Y(cd.o + baseOff) - Y(cd.c + baseOff))), col, 0, rgba(col, 0.35));
             });
             text(b.x + 6, b.y - 14, 'Bars pattern', color, 11, 'left');
           }
@@ -1030,7 +1030,7 @@
             var bw = maxV > 0 ? vols[bj] / maxV * maxBarW : 0;
             var isPoc = bj === pocI;
             rect(vpX, Math.min(yTop, yBot), bw, Math.max(1, Math.abs(yBot - yTop) - 1),
-              isPoc ? POC_COLOR : color, 0, rgba(isPoc ? POC_COLOR : color, isPoc ? 0.85 : 0.45));
+              isPoc ? POC_COLOR : color, 0, rgba(isPoc ? POC_COLOR : color, isPoc ? 0.55 : Math.min(fillA, 0.30)));
           }
           var pocPrice = lo + (pocI + 0.5) * binH;
           seg({ x: vpX, y: Y(pocPrice) }, { x: vpX + maxBarW, y: Y(pocPrice) }, POC_COLOR, 1.2, [5, 4]);
@@ -1071,7 +1071,7 @@
         var tip = { x: a.x, y: a.y + (down ? 14 : -14) };
         var baseY = a.y + (down ? -6 : 6);
         poly([{ x: a.x - 8, y: baseY }, { x: a.x + 8, y: baseY }, tip], true,
-          color, 1.2, null, rgba(color, 0.9));
+          color, 1.2, null, rgba(color, 0.65));
         seg({ x: a.x, y: baseY }, { x: a.x, y: baseY + (down ? -12 : 12) }, color, width, null);
         break;
       }
@@ -1161,9 +1161,9 @@
         break;
       case 'pricelabel':
         poly([{ x: a.x, y: a.y }, { x: a.x + 10, y: a.y - 9 }, { x: a.x + 10, y: a.y + 9 }],
-          true, color, 0, null, rgba(color, 0.95));
+          true, color, 0, null, rgba(color, 0.72));
         prims.push({ k: 'text', x: a.x + 14, y: a.y, str: fmtP(a.price),
-          color: '#ffffff', size: 12, align: 'left', bg: rgba(color, 0.95) });
+          color: '#ffffff', size: 12, align: 'left', bg: rgba(color, 0.72) });
         break;
       case 'signpost':
         seg(a, { x: a.x, y: a.y - 44 }, color, width, null);
@@ -1174,7 +1174,7 @@
       case 'flag':
         seg(a, { x: a.x, y: a.y - 48 }, color, width, null);
         poly([{ x: a.x, y: a.y - 48 }, { x: a.x + 34, y: a.y - 40 }, { x: a.x, y: a.y - 30 }],
-          true, color, 1.2, null, rgba(color, 0.9));
+          true, color, 1.2, null, rgba(color, 0.65));
         dot(a);
         if (S.text) prims.push({ k: 'text', x: a.x + 40, y: a.y - 40, str: String(S.text),
           color: color, size: num(S.size, 12), align: 'left', bg: null });

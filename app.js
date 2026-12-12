@@ -96,7 +96,7 @@ const I18N = {
     macdDiv: 'دايفرجنس MACD', rsiDiv: 'دايفرجنس RSI', astroSR: 'أقرب دعم/مقاومة فلكية',
     nearestAbove: 'أقرب خط فوق', nearestBelow: 'أقرب خط تحت', gplClass: 'تصنيف الخط عند الدايفرجنس',
     scanTf: 'الإطار', scanDivType: 'نوع الدايفرجنس', scanMaxDist: 'أقصى بعد عن خط GPL %', scanLookback: 'نافذة الحداثة (شمعة)',
-    fanDynamic: 'ATR-based 1×1 (ديناميكي مدى/شموع)', fanAtr: 'ATR-based 1×1 (ATR14)', fanScaleLock: 'Price Unit (كلاسيكي 1×1)', fanCustom: 'مخصص',
+    fanDynamic: 'ديناميكي 1×1 (المدى ÷ الشموع)', fanAtr: 'ATR-based 1×1 (ATR14)', fanScaleLock: 'Price Unit (كلاسيكي 1×1)', fanCustom: 'مخصص',
     searchResults: 'نتائج البحث', watchLoading: 'جارٍ تحميل الأسعار الحقيقية…',
     autoBusy: 'جارٍ التحليل…', btBusy: 'الاختبار الراجع يُحسب…',
     valPending: 'لا تحقق خارج عينة لهذا الإطار بعد — الأرقام أدناه من الشارت الحالي فقط',
@@ -281,7 +281,7 @@ const I18N = {
     macdDiv: 'MACD divergence', rsiDiv: 'RSI divergence', astroSR: 'Nearest astro support/resistance',
     nearestAbove: 'Nearest line above', nearestBelow: 'Nearest line below', gplClass: 'GPL line class at divergence',
     scanTf: 'Timeframe', scanDivType: 'Divergence type', scanMaxDist: 'Max distance to GPL line %', scanLookback: 'Recency window (bars)',
-    fanDynamic: 'ATR-based 1×1 (dynamic range/bars)', fanAtr: 'ATR-based 1×1 (ATR14)', fanScaleLock: 'Price Unit (classical 1×1)', fanCustom: 'Custom',
+    fanDynamic: 'Dynamic 1×1 (range ÷ bars)', fanAtr: 'ATR-based 1×1 (ATR14)', fanScaleLock: 'Price Unit (classical 1×1)', fanCustom: 'Custom',
     searchResults: 'Search results', watchLoading: 'Loading real prices…',
     autoBusy: 'Analyzing…', btBusy: 'Backtest computing…',
     valPending: 'No out-of-sample validation for this timeframe yet — figures below are from this chart only',
@@ -581,7 +581,7 @@ const SANAD = { on: false, sens: 'balanced', setup: null, setupKey: '', pre: nul
 /* v18 liquidity (Bookmap layer): persisted on/off + intensity. */
 const LIQ = (() => { const p = safeJSON('gannLiq', {});
   return { on: !!(p && p.on), intensity: (p && isFinite(p.intensity))
-    ? Math.max(0.1, Math.min(1, +p.intensity)) : 0.85, mounted: false, status: '' }; })();
+    ? Math.max(0.1, Math.min(1, +p.intensity)) : 0.6, mounted: false, status: '' }; })();
 /* v24: last kind|symbol|label sent to LIQUIDITY (dedupe in
    syncLiquidityMarket). Declared HERE, not beside that function:
    mountLiquidity() runs long before its definition line (TDZ). */
@@ -594,7 +594,8 @@ function fillPlanetSelects() {
     const sel = $(id); if (!sel) continue;
     const cur = sel.value;
     // Moon races 13°/day — meaningless as a GPL/fan line; exclude it there.
-    const list = (id === 'gplPlanet' || id === 'fanPlanet') ? ASTRO_LINE_PLANETS : PLANET_LIST;
+    const list = (id === 'gplPlanet' || id === 'fanPlanet') ? ASTRO_LINE_PLANETS
+      : id === 'scanPlanet' ? ['Sun','Earth','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto','Node'] : PLANET_LIST;
     sel.innerHTML = list.map(b => `<option value="${b}">${planetName(b)}</option>`).join('');
     sel.value = (cur && list.includes(cur)) ? cur : defaults[id];
   }
@@ -1896,7 +1897,7 @@ function nearestAstroSR(price, ms, opts) {
   for (const planet of planets) {
     const lon = planetLon(planet, ms, system);
     for (const fam of fams) {
-      for (const cyc of [-1, 0, 1]) {
+      for (const cyc of gplCycleOffsets(o.cycles || 2)) {
         const p = gplLinePrice(fam, lon, ppd, price, cyc);
         if (!isFinite(p) || p <= 0) continue;
         const rec = { p, planet, asp: fam.asp, family: fam.label, src: 'GPL ' + planetName(planet) + ' ' + fam.label };
@@ -1941,6 +1942,34 @@ function fanPriceAt(anchor, dir, unit, ratio, bars) {
 function priceTimeDegree(price, ppd) {
   return { deg: rev(price / ppd), bandUp: price + 360 * ppd, bandDown: price - 360 * ppd };
 }
+/* v39 pure method helpers (CHANNEL_METHODS §2/§3/§9):
+   dynamic fan unit = price range / bars between the two pivots;
+   Square-of-9 full cycle adds 2 to sqrt, Hexagon adds 1.75;
+   Fibonacci retracement depth reads trend strength. */
+function dynamicFanUnit(rangePrice, bars) {
+  return bars > 0 && isFinite(rangePrice) ? Math.abs(rangePrice) / bars : NaN;
+}
+function hexagonLevels(pivot, unit, angles) {
+  const u = unit && unit > 0 ? unit : 1, sq = Math.sqrt(pivot / u);
+  return (angles || [90, 180, 270, 360]).map(ang => {
+    const f = 1.75 * ang / 360;
+    return { ang, up: Math.pow(sq + f, 2) * u, down: sq > f ? Math.pow(sq - f, 2) * u : null };
+  });
+}
+function fibTrendStrength(depth) {
+  if (!(depth >= 0)) return 'unknown';
+  if (depth <= 0.236) return 'very-strong';
+  if (depth <= 0.382) return 'strong';
+  if (depth <= 0.5) return 'weakening';
+  if (depth <= 0.618) return 'weak';
+  return 'broken';
+}
+function priceTimeIntervals(anchorI, currentI) {
+  const elapsed = Math.max(0, currentI - anchorI);
+  const marks = [52, 90, 144, 180, 288, 360, 432];
+  const next = marks.find(m => m > elapsed) || null;
+  return { elapsed, marks, next, toNext: next == null ? null : next - elapsed };
+}
 /* Accumulated longitude travel between two instants, sub-stepped at
    <=1 day so fast bodies never alias: the Moon moves ~13.2deg/day,
    ~395deg per 1M bar — a single unwrap per bar would fold that to
@@ -1984,7 +2013,7 @@ function gannSquareGeometry(x0, p0, x1, p1, gridSel) {
    10/100; BTC 60,600 range -> /100 = 606 bars). Band = lo..hi. */
 function rangeSquarePlan(loI, loP, hiI, hiP) {
   const rangeP = Math.abs(hiP - loP);
-  const factor = Math.pow(10, Math.max(-6, Math.min(6, Math.ceil(Math.log10(rangeP / 620)))));
+  const factor = Math.pow(10, Math.max(0, Math.min(6, Math.ceil(Math.log10(rangeP / 620))))); // small range stays 1:1 (60 -> 60 bars)
   const bars = rangeP / factor;
   const x0 = Math.max(loI, hiI);
   return { x0, x1: x0 + bars, pLo: Math.min(loP, hiP), pHi: Math.max(loP, hiP),
@@ -2017,8 +2046,8 @@ function so9DisplayUnitFor(pivot) {
 function so9AnglesFor() {
   const sel = document.getElementById('so9Angles');
   const v = sel ? sel.value : 'cardinal';
-  if (v === 'all') return [45, 90, 135, 180, 225, 270, 315, 360];
-  if (v === 'ext') return [45, 90, 135, 180, 225, 270, 315, 360, 450, 540, 630, 720];
+  if (v === 'all') return [45, 90, 135, 144, 180, 225, 270, 288, 315, 360, 432];
+  if (v === 'ext') return [45, 90, 135, 144, 180, 225, 270, 288, 315, 360, 432, 450, 540, 630, 720];
   return [90, 180, 270, 360]; // cardinal default
 }
 /* Gann number levels 144/288/432 (× price unit) from the pivot. */
@@ -2034,7 +2063,7 @@ function squareUnit(cs, N, pivotPrice) {
   let mn = Infinity, mx = -Infinity;
   for (const c of win) { mn = Math.min(mn, c.l); mx = Math.max(mx, c.h); }
   const range = (mx > mn) ? (mx - mn) : ((pivotPrice || 100) * 0.1);
-  return Math.pow(10, Math.round(Math.log10(range / Math.max(1, N || 144))));
+  return Math.pow(10, Math.round(Math.log10(range / 144))); // unit matches chart scale, independent of N
 }
 /* Direction-correct Fibonacci (audit 18): retracements measured back into
    the leg, extensions beyond its end — mirrored for down-legs. */
@@ -2181,7 +2210,7 @@ function captureAnchors(only) {
   if ((want('tFan') || want('tAstroFan')) && mp) {
     const bars = Math.max(1, Math.abs(mp.hi.i - mp.lo.i));
     A.fan = { t: cs[mp.pivot.i].t, price: mp.pivot.price, type: mp.pivot.type,
-              dynUnit: Math.abs(mp.hi.price - mp.lo.price) / bars, atrUnit: atr(cs) };
+              dynUnit: dynamicFanUnit(mp.hi.price - mp.lo.price, bars), atrUnit: atr(cs) };
   }
   if (want('tSquare') && lastPivot) A.pts = { t: cs[lastPivot.i].t, price: lastPivot.price, type: lastPivot.type };
   if (want('tFib') && mp) A.fib = { lo: { t: cs[mp.lo.i].t, price: mp.lo.price },
@@ -2224,14 +2253,16 @@ function squareRepeatPlan(pvIdx, pvPrice, dirS, N, height, repeat, cs) {
     const p0 = base, p1 = base + dirS * height;
     const top = Math.max(p0, p1), bot = Math.min(p0, p1);
     let exit = 'flat';
-    const probeI = Math.min(cs.length - 1, Math.round(x1));
-    if (probeI > x0 && cs[probeI]) {
+    const probeI = Math.round(x1);
+    if (probeI > x0 && probeI < cs.length && cs[probeI]) {
       const c = cs[probeI].c;
       exit = c > top ? 'up' : c < bot ? 'down' : 'flat';
     }
     plan.push({ x0, x1, p0, p1, exit });
-    if (exit === 'up') base = top;
-    else if (exit === 'down') base = bot - dirS * height;
+    // Next copy sits ABOVE on up-exit, BELOW on down-exit, regardless
+    // of pivot direction (channel §B7); base is its origin edge.
+    if (exit === 'up') base = dirS > 0 ? top : top + height;
+    else if (exit === 'down') base = dirS > 0 ? bot - height : bot;
     // flat: same band, next square continues in time
   }
   return plan;
@@ -2589,7 +2620,7 @@ function paintOverlays(ctx, H) {
         ctx.lineWidth = r === 1 ? 1.8 : 1;
         ctx.beginPath(); let started = false;
         for (let i = Math.max(start, anchorI); i < endVis; i++) {
-          const p = A.fan.price + dir * deltas[i - anchorI] * unit * r;
+          const p = A.fan.price + deltas[i - anchorI] * unit * r; // v39: planetary line follows longitude (channel §1.8), leg dir does not flip sign
           if (p < mn - pad * 6 || p > mx + pad * 6) { started = false; continue; }
           if (!started) { ctx.moveTo(X(i), Y(p)); started = true; } else ctx.lineTo(X(i), Y(p));
           const fy = Y(p);
@@ -2599,7 +2630,7 @@ function paintOverlays(ctx, H) {
       }
       if (!fanOnPlot) {
         const dEnd = deltas.length ? deltas[deltas.length - 1] : 0;
-        edgeTickY(A.fan.price + dir * dEnd * unit, col);
+        edgeTickY(A.fan.price + dEnd * unit, col);
       }
       const l1 = planetLon(pl, last.t - 86400000, system), l2 = planetLon(pl, last.t, system);
       let motion = l2 - l1; if (motion > 180) motion -= 360; if (motion < -180) motion += 360;
@@ -2669,7 +2700,8 @@ function paintOverlays(ctx, H) {
       });
       const clusters = events.filter((e, i) => clusterAt[i]).map(e => e.date.getTime());
       const nextEv = events.find(e => e.date.getTime() >= last.t);
-      info.push(t('sqInfo') + ': ' + deg.toFixed(1) + '° • Price Unit ' + ppd +
+      const ptIv = priceTimeIntervals(idxAtTime(cs, A.pts.t), cs.length - 1);
+      info.push(t('sqInfo') + ': ' + deg.toFixed(1) + '° • Price Unit ' + ppd + ' • ' + ptIv.elapsed + ' bars' + (ptIv.next ? ' →' + ptIv.next + ' (' + ptIv.toNext + ')' : '') +
         ' • ' + inWindow + (ar ? ' عبور داخل النافذة' : ' crossings in window') +
         (nextEv ? ' • ' + (ar ? 'التالي: ' : 'next: ') + planetName(nextEv.planet) +
           (nextEv.kind === 'hit' ? '◎ ' : '↗ ') + fmtDate(nextEv.date.getTime()) : '') +
@@ -2841,7 +2873,9 @@ function paintOverlays(ctx, H) {
       }
       const near = [...levels].sort((x, y) => Math.abs(x.p - last.c) - Math.abs(y.p - last.c))[0];
       if (!drawn && near) edgeTickY(near.p, '#e8eaf2');
-      if (near) info.push('Fib ' + (dir >= 0 ? '▲' : '▼') + ' ' + fmtPrice(A.fib.lo.price) + '→' + fmtPrice(A.fib.hi.price) +
+      const depth = Math.abs(A.fib.hi.price - last.c) / Math.max(1e-12, Math.abs(A.fib.hi.price - A.fib.lo.price));
+      const strength = dir >= 0 ? fibTrendStrength(Math.min(1, depth)) : fibTrendStrength(Math.min(1, Math.abs(last.c - A.fib.lo.price) / Math.max(1e-12, Math.abs(A.fib.hi.price - A.fib.lo.price))));
+      if (near) info.push('Fib ' + (dir >= 0 ? '▲' : '▼') + ' ' + fmtPrice(A.fib.lo.price) + '→' + fmtPrice(A.fib.hi.price) + ' • ' + strength +
         ' • nearest ' + (near.f * 100).toFixed(1) + '% ' + fmtPrice(near.p) +
         ' • ' + drawn + (ar ? ' مستوى ظاهر' : ' levels in view'));
     }
@@ -2977,8 +3011,15 @@ function paintOverlays(ctx, H) {
     let setup = null;
     try { if (SANAD.on) setup = sanadCurrentSetup(); } catch (e) { dbgWarn('caught', e); }
     syncSanadChip(setup); // DOM legend chip mirrors the canvas pill
+    let liveConf = null;
+    try {
+      if (setup && window.LIQUIDITY && LIQUIDITY.getReadout && LIQ.on)
+        liveConf = sanadLiveConfluence(setup, LIQUIDITY.getReadout(),
+          (SANAD.pre && SANAD.pre.atr ? SANAD.pre.atr[cs.length - 1] : 0) * 0.4);
+    } catch (e) { liveConf = null; }
+    if (setup) setup._liveConf = liveConf;
     if (!setup || !SANAD.visible) return; // eye off: pill+bands hidden, config survives
-    ctx.globalAlpha = 1; // the requested indicator is never dimmed away
+    ctx.globalAlpha = Math.max(typeof baseAlpha !== 'undefined' ? baseAlpha : 0.85, 0.85); // v39: never opaque over candles
     const pre = SANAD.pre || null;
     const sens = SANAD.sens || 'balanced';
     const sensP = (typeof SANAD_SENS !== 'undefined' && SANAD_SENS[sens]) || { tolATR: 0.4 };
@@ -3069,7 +3110,7 @@ function paintOverlays(ctx, H) {
         const x = X(m.i);
         if (!isFinite(x) || x < plotX || x > plotW) continue;
         const y = clampY(m.dir > 0 ? Y(cs[m.i].l) + 15 : Y(cs[m.i].h) - 15);
-        arrow(x, y, m.dir, 7, '#ffd166', m.dir > 0 ? '#26a69a' : '#ef5350');
+        arrow(x, y, m.dir, 5, 'rgba(255,209,102,.75)', m.dir > 0 ? '#26a69a' : '#ef5350');
         if (m.entry != null && isFinite(Y(m.entry))) {
           ctx.fillStyle = m.dir > 0 ? '#26a69a' : '#ef5350';
           ctx.beginPath(); ctx.arc(x, clampY(Y(m.entry)), 2.2, 0, 7); ctx.fill();
@@ -3106,7 +3147,7 @@ function paintOverlays(ctx, H) {
       const offPlot = yBot < 0 || yTop > plotH;
       const cyTop = offPlot ? (yC < 0 ? 0 : plotH - 9) : Math.max(0, yTop);
       const cyBot = offPlot ? (yC < 0 ? 9 : plotH) : Math.min(plotH, yBot);
-      ctx.fillStyle = b.primary ? 'rgba(255,209,102,.14)' : 'rgba(255,209,102,.08)';
+      ctx.fillStyle = b.primary ? 'rgba(255,209,102,.07)' : 'rgba(255,209,102,.04)';
       ctx.fillRect(plotX, cyTop, plotW - plotX, Math.max(3, cyBot - cyTop));
       ctx.strokeStyle = b.primary ? 'rgba(255,209,102,.65)' : 'rgba(255,209,102,.40)';
       ctx.lineWidth = 1;
@@ -3116,7 +3157,7 @@ function paintOverlays(ctx, H) {
       }
       ctx.setLineDash([]);
       if (!offPlot) { // solid centre line of the confluence level
-        ctx.strokeStyle = '#ffd166'; ctx.lineWidth = b.primary ? 1.7 : 1.2;
+        ctx.strokeStyle = 'rgba(255,209,102,.8)'; ctx.lineWidth = b.primary ? 1.2 : 1;
         ctx.beginPath(); ctx.moveTo(plotX, yC); ctx.lineTo(plotW, yC); ctx.stroke();
       } else edgeTickY(b.p, '#ffd166');
       return clampY(yC);
@@ -3127,7 +3168,7 @@ function paintOverlays(ctx, H) {
     const hasLines = setup.entry != null && setup.stop != null && setup.target != null;
     for (const b of bands)
       pill(plotW - 4, clampY(Y(b.p)) - (hasLines && b.primary ? 21 : 0),
-           b.label, 'rgba(122,90,10,.92)', '#ffe9b0');
+           b.label, 'rgba(122,90,10,.78)', '#ffe9b0');
     /* secondary confluence source line (GPL on the trade side) */
     if (setup.level != null && gpl) {
       const side = setup.dir > 0 ? gpl.below : setup.dir < 0 ? gpl.above : null;
@@ -3176,15 +3217,15 @@ function paintOverlays(ctx, H) {
       if (Math.abs(pT - clampY(yE)) < 19) pT = clampY(clampY(yE) - dir * 19);
       if (Math.abs(pS - clampY(yE)) < 19) pS = clampY(clampY(yE) + dir * 19);
       pill(plotW - 4, clampY(yE),
-           (ar ? 'دخول ' : 'Entry ') + fmtPrice(setup.entry), 'rgba(122,90,10,.95)', '#fff3cf');
+           (ar ? 'دخول ' : 'Entry ') + fmtPrice(setup.entry), 'rgba(122,90,10,.78)', '#fff3cf');
       pill(plotW - 4, pS,
            (ar ? 'وقف ' : 'Stop ') + fmtPrice(setup.stop), 'rgba(120,25,25,.92)', '#ffd9d6');
       pill(plotW - 4, pT,
            (ar ? 'هدف 2R ' : 'Target 2R ') + fmtPrice(setup.target), 'rgba(10,80,70,.92)', '#c9f5ec');
       /* arrow at the trigger candle: solid = tradeable, hollow = forming */
       const ay = clampY(dir > 0 ? Y(last.l) + 17 : Y(last.h) - 17);
-      if (setup.tradeable) arrow(xLast, ay, dir, 10, '#ffd166', 'rgba(19,23,34,.9)');
-      else arrow(xLast, ay, dir, 9, 'rgba(255,209,102,.25)', '#ffd166', [3, 3]);
+      if (setup.tradeable) arrow(xLast, ay, dir, 6, 'rgba(255,209,102,.8)', 'rgba(19,23,34,.9)');
+      else arrow(xLast, ay, dir, 6, 'rgba(255,209,102,.18)', '#ffd166', [3, 3]);
     }
     if (!setup.tradeable) {
       /* Wait state: dashed trigger line + ⏳ marker + what it waits for */
@@ -3204,12 +3245,13 @@ function paintOverlays(ctx, H) {
         ctx.beginPath(); ctx.moveTo(xLast, 0); ctx.lineTo(xLast, plotH); ctx.stroke();
         ctx.setLineDash([]);
       }
-      ctx.fillStyle = 'rgba(19,23,34,.92)';
-      ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(xLast, yTrig, 11, 0, 7); ctx.fill(); ctx.stroke();
-      ctx.font = '12px system-ui, sans-serif';
+      const waitX = Math.min(plotW - 10, xLast + Math.max(14, bw + 10));
+      ctx.fillStyle = 'rgba(19,23,34,.72)';
+      ctx.strokeStyle = 'rgba(255,209,102,.8)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(waitX, yTrig, 7, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.font = '9px system-ui, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('⏳', xLast, yTrig + 0.5);
+      ctx.fillText('⏳', waitX, yTrig + 0.5);
       pill(plotW - 4, clampY(yTrig + 22),
            '⏳ ' + (ar ? 'انتظار' : 'Wait') + (waitReason ? ': ' + waitReason : '') +
            ' • ' + setup.score.toFixed(1),
@@ -3220,12 +3262,14 @@ function paintOverlays(ctx, H) {
          '⭐ ' + (ar ? 'مؤشر سند' : 'Sanad Pro') + ' ' +
          (setup.tradeable ? (setup.dir > 0 ? '▲' : '▼') : '⏳') +
          ' ' + setup.score.toFixed(1),
-         'rgba(122,90,10,.95)', '#fff3cf', true);
+         'rgba(122,90,10,.78)', '#fff3cf', true);
     info.push('⭐ ' + t('sanadName') + ': ' + (setup.tradeable
       ? (setup.dir > 0 ? t('buySig') : t('sellSig')) + ' @ ' + fmtPrice(setup.entry) +
         ' • SL ' + fmtPrice(setup.stop) + ' • TP ' + fmtPrice(setup.target) + ' (2R)'
       : t('sanadWait')) + ' • ' + t('sanadScore') + ' ' + setup.score.toFixed(1) +
-      (setup.sources.length ? ' • ' + setup.sources.join(' + ') : ''));
+      (setup.sources.length ? ' • ' + setup.sources.join(' + ') : '') +
+      (liveConf && liveConf.live ? ' • ' + (ar ? 'كتاب حي (غير مختبر تاريخيًا): ' : 'live book (not backtested): ') +
+        (liveConf.block ? (ar ? 'انتظار — ' : 'Wait — ') + liveConf.block : '+' + liveConf.score + ' ' + liveConf.notes.join('+')) : ''));
   });
   ctx.globalAlpha = 1; ctx.setLineDash([]);
   const infoText = info.join('\n');
@@ -3387,7 +3431,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=38');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=39');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -3693,6 +3737,7 @@ $('scanBtn').onclick = async () => {
   SCAN._yields = 0; SCAN._renders = 0; /* v25 perf introspection */
   $('scanBtn').disabled = true; $('scanBtn').setAttribute('aria-busy', 'true');
   const planet = $('scanPlanet').value;
+  if (typeof tvToast === 'function') tvToast((LANG === 'ar' ? 'السكانر: ' : 'Scanner: ') + planetName(planet));
   const tf = ($('scanTf') || {}).value || '1d';
   SCAN.tf = tf;
   const divType = ($('scanDivType') || {}).value || 'both'; /* v31: matches title MACD+RSI */
@@ -4641,7 +4686,7 @@ function sanadPrecompute(cs) {
 function sanadGplLevels(price, ms) {
   const ppd = Math.pow(10, Math.round(Math.log10(price / 360))) || 1;
   let below = null, above = null;
-  for (const planet of ['Mars', 'Jupiter', 'Saturn']) {
+  for (const planet of ['Earth', 'Venus', 'Mars', 'Jupiter', 'Saturn']) {
     const lon = geoLongitude(planet, new Date(ms));
     for (const asp of [0, 90, 180]) {
       for (const sign of (asp === 0 || asp === 180) ? [1] : [1, -1]) {
@@ -4840,6 +4885,44 @@ function sanadSimulate(cs, setup) {
   if (R === null) R = dir * (cs[exitI].c - entry) / risk;
   const feeR = 0.002 * entry / risk; // 0.1% per side, round trip
   return { R: R - feeR, grossR: R, mae: Math.max(0, mae), exitI, exitKind, feeR };
+}
+/* v39 live book confirmation: pure, downgrade-only. Historical
+   stats never included order-book data, so this layer can only
+   annotate or turn a tradeable setup into Wait — never upgrade,
+   and it is labelled live/untested wherever shown. */
+function sanadLiveConfluence(setup, readout, tol) {
+  const out = { score: 0, notes: [], block: null, live: false };
+  if (!setup || !setup.dir || !readout || readout.stale) return out;
+  if (readout.statusCode && !['live','partial'].includes(readout.statusCode)) return out;
+  out.live = true;
+  const dir = setup.dir, level = setup.level, entry = setup.entry, target = setup.target;
+  const t = tol > 0 ? tol : Math.abs(entry || level || 1) * 0.001;
+  for (const w of (readout.walls || [])) {
+    if (level != null && Math.abs(w.price - level) <= t &&
+        ((dir > 0 && w.side === 'bid') || (dir < 0 && w.side === 'ask'))) {
+      out.score += 1; out.notes.push('wall@level');
+    }
+    if (entry != null && target != null &&
+        ((dir > 0 && w.side === 'ask' && w.price > entry && w.price < target) ||
+         (dir < 0 && w.side === 'bid' && w.price < entry && w.price > target))) {
+      out.block = 'wall-in-path'; out.notes.push('wall-in-path');
+    }
+  }
+  if (readout.reaches1 && readout.bidPct != null) {
+    if ((dir > 0 && readout.bidPct >= 60) || (dir < 0 && readout.askPct >= 60)) {
+      out.score += 0.5; out.notes.push('imbalance');
+    } else if ((dir > 0 && readout.askPct >= 65) || (dir < 0 && readout.bidPct >= 65)) {
+      out.block = out.block || 'imbalance-against'; out.notes.push('imbalance-against');
+    }
+  }
+  if (readout.absorption && readout.absorption.side &&
+      ((dir > 0 && readout.absorption.side === 'bid') || (dir < 0 && readout.absorption.side === 'ask'))) {
+    out.score += 0.5; out.notes.push('absorption');
+  }
+  if (setup.risk > 0 && readout.spread != null && readout.spread > 0.05 * setup.risk) {
+    out.block = out.block || 'spread'; out.notes.push('spread>5%risk');
+  }
+  return out;
 }
 /*SANAD-CORE-END*/
 
@@ -5617,8 +5700,17 @@ function frameToolAnchor(id) {
     GannChart.setVisibleRange(Math.min(idx, lastI) - 8, Math.max(lastI + 14, idx + 40));
   } catch (e) { /* framing is feedback, never a blocker */ }
 }
+function selectedPlanetNames(id) {
+  if (id === 'tGPL') return [...new Set([($('gplPlanet')||{}).value || 'Jupiter',
+    ...[...document.querySelectorAll('.gplPlanetChk:checked')].map(c => c.value)])].map(planetName);
+  if (id === 'tAstroFan') return [...new Set([($('fanPlanet')||{}).value || 'Venus',
+    ...[...document.querySelectorAll('.fanPlanetChk:checked')].map(c => c.value)])].map(planetName);
+  return [];
+}
 function toolToastText(id) {
   const name = t(id) !== id ? t(id) : id;
+  const planets = selectedPlanetNames(id);
+  if (planets.length) return '✓ ' + name + ' — ' + planets.join(' + ');
   const info = ($('chartInfo') && $('chartInfo').textContent || '').split('\n')[0];
   return '✓ ' + name + (LANG === 'ar' ? ' — رُسمت على الشارت' : ' — drawn on chart') +
     (info ? ' • ' + info.slice(0, 90) : '');
@@ -5628,7 +5720,7 @@ function scrollChartIntoView() {
   const wrap = $('tvwrap');
   if (wrap && wrap.scrollIntoView) wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-for (const id of ['tGPL', 'tSO9', 'tGSq', 'gsqMode', 'gsqN', 'gsqUnit', 'gsqGrid', 'gsqCustomN', 'tFan', 'tAstroFan', 'tSquare', 'tSMC', 'tEvents', 'tMoon', 'tElliott', 'tFib', 'tSignals', 'tNatal', 'gplPlanet', 'gplScale', 'gplScaleCustom', 'fanPlanet', 'natalDate', 'orbInput', 'gplSystem', 'gplCycles', 'gplStyle', 'gplMirror', 'so9Unit', 'so9UnitCustom', 'so9Angles', 'fanSystem', 'fanScale', 'fanUnitSel', 'fanModeSel', 'ptsHits', 'ptsMoves', 'gsqCircle', 'gsqCross', 'gsqRepeat', 'scanTf', 'scanDivType', 'scanMaxDist', 'scanLookback', 'fibDir', 'smcEvents', 'smcOB', 'smcFVG', 'evDensity', 'evAspects', 'evStations', 'moonQuarters', 'ellCount', 'ellMarkers', 'fibToolDir', 'fibExt', 'rsiDivShow', 'rsiDivKind', 'sigMin', 'sigTicks', 'natalLevels']) {
+for (const id of ['tGPL', 'tSO9', 'tGSq', 'gsqMode', 'gsqN', 'gsqUnit', 'gsqGrid', 'gsqCustomN', 'tFan', 'tAstroFan', 'tSquare', 'tSMC', 'tEvents', 'tMoon', 'tElliott', 'tFib', 'tSignals', 'tNatal', 'gplPlanet', 'gplScale', 'gplScaleCustom', 'fanPlanet', 'natalDate', 'orbInput', 'gplSystem', 'gplCycles', 'gplStyle', 'gplMirror', 'so9Unit', 'so9UnitCustom', 'so9Angles', 'fanSystem', 'fanScale', 'fanUnitSel', 'fanModeSel', 'ptsHits', 'ptsMoves', 'gsqCircle', 'gsqCross', 'gsqRepeat', 'scanTf', 'scanDivType', 'scanMaxDist', 'scanLookback', 'scanPlanet', 'cycPlanet', 'alertPlanet', 'fibDir', 'smcEvents', 'smcOB', 'smcFVG', 'evDensity', 'evAspects', 'evStations', 'moonQuarters', 'ellCount', 'ellMarkers', 'fibToolDir', 'fibExt', 'rsiDivShow', 'rsiDivKind', 'sigMin', 'sigTicks', 'natalLevels']) {
   const el = $(id); if (!el) continue;
   el.addEventListener('change', () => {
     if (id === 'fanPlanet') el.dataset.userSet = '1'; // persists (audit 7)
@@ -7612,7 +7704,7 @@ document.addEventListener('fullscreenchange', () => setTimeout(settleChartLayout
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp30 = window.GannApp31 = window.GannApp32 = window.GannApp33 = window.GannApp34 = window.GannApp35 = window.GannApp36 = window.GannApp37 = window.GannApp38 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp30 = window.GannApp31 = window.GannApp32 = window.GannApp33 = window.GannApp34 = window.GannApp35 = window.GannApp36 = window.GannApp37 = window.GannApp38 = window.GannApp39 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,

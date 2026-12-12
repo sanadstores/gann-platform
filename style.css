@@ -1743,3 +1743,42 @@ body.chart-immersive #tvwrap .liq-readout,
   .layout{grid-template-columns:minmax(0,1fr)}
   .layout>*{width:100%;max-width:100%;min-width:0}
 }
+
+/* v39 calm respectable polish: lighter surfaces, softer accent,
+   subtle motion (reduced-motion already honoured above),
+   mobile-first smoothness. */
+:root{--panel:#232836;--panel2:#202633;--panel3:#2e3547;
+  --line:#2e3548;--line2:#3b435c;--text:#d7dbe6;--muted:#a7adbd;
+  --blue:#3563d6;--blue2:#7aa7ff;--gold:#c2a15c;--gold2:#e3c078;--green:#35a894;--red:#e06a64;
+  --radius:8px;--shadow-card:0 1px 2px rgba(0,0,0,.25),0 6px 20px rgba(0,0,0,.16)}
+html[data-theme="light"]{--bg:#f6f7fb;--panel:#ffffff;--panel2:#f0f2f8;
+  --panel3:#e6eaf3;--line:#dde2ee;--line2:#c9d1e2;--text:#2a3040;
+  --bright:#141926;--muted:#5d6579;--blue:#3b6fe0;--blue2:#2f5fc4}
+.card,.btn,select,input,.tabs button,.tfbar button,.drawrail button{
+  transition:background .18s var(--ease),border-color .18s var(--ease),
+  color .18s var(--ease),transform .14s var(--ease-out),box-shadow .18s var(--ease)}
+.card{border-radius:10px}
+.btn{border-radius:8px}
+.btn:hover{transform:translateY(-1px)}
+#tvToast{backdrop-filter:blur(8px);border-radius:10px;
+  box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.sidepanel,.marketresults,.dialog{border-radius:12px}
+@media(max-width:640px){
+  .topbar{min-height:52px}
+  .brand h1{font-size:15px}
+  .controls{gap:6px;padding:8px}
+  .card{padding:10px;border-radius:10px}
+  .tfbar button{padding:8px 10px}
+  button,.btn,select,input{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+}
+
+.topbar::after{opacity:.45}
+.railflyout,.tooloverflow,.drawsettings,.marketresults{animation:fadeSlide .16s var(--ease-out)}
+.mobiletabbar button,.presetbtn{transition:background .15s,color .15s,transform .12s var(--ease-out)}
+.mobiletabbar button:active{transform:scale(.96)}
+@media(max-width:640px){
+  .setlab select,.toolsettings select,select{font-size:16px}
+  .topbar{padding-top:calc(6px + env(safe-area-inset-top,0px))}
+  .sidebody{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+}
+@media(hover:none){.btn:hover{transform:none}}

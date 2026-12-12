@@ -44,7 +44,7 @@
     synced: false, syncing: false, buffer: [], pendingSnapshot: null,
     lastUpdateId: null, syncFailures: 0, fallbackPartial: false,
     columns: [], dots: new Map(), cvd: 0, trades: [], // trades: {t,price,qty,side}
-    intensity: 0.85, statusCode: 'off', statusText: '',
+    intensity: 0.6, statusCode: 'off', statusText: '',
     bestBid: null, bestAsk: null, mid: null, lastTradePrice: null,
     resizeObs: null, rafId: null
   };
@@ -476,9 +476,9 @@
         if (q <= 0 || y + hh < 0 || y > H) return;
         /* Cap intensity: full-alpha white/yellow hid the candles
            under the heatmap. t and alpha both saturate below 1. */
-        var t = Math.min(0.92, Math.log1p(q) / logMax);
+        var t = Math.min(0.80, Math.log1p(q) / logMax);
         var a = (0.08 + 0.50 * t) * S.intensity;
-        if (alphaBoost > 1) a = Math.min(0.92, 1 - Math.pow(1 - a, alphaBoost));
+        if (alphaBoost > 1) a = Math.min(0.45, 1 - Math.pow(1 - a, alphaBoost));
         ctx.fillStyle = colorFor(t, a);
         ctx.fillRect(x, y, w, hh);
       };
