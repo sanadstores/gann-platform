@@ -931,9 +931,13 @@ function updateLastPrice() {
    framing only when they would strand the live bar off-screen. */
 function defaultViewportWidth() {
   const w = ($('tvwrap') && $('tvwrap').clientWidth) || window.innerWidth || 900;
-  if (w <= 480) return Math.max(60, Math.min(80, Math.round((w - 90) / 3.6))); // >=3px/bar on 360px (plot ~230)
-  if (w <= 900) return 110;
-  return 120; // v41: recent action readable (was 180 = compressed default)
+  /* v42: daily/weekly default frames RECENT bars only — 120 daily
+     bars dragged the price axis over a 40-88k history range and
+     squashed recent candles. 75d/60w keeps scale on recent range. */
+  const tfBars = STATE.tf === '1d' ? 75 : STATE.tf === '1w' ? 60 : 0;
+  if (w <= 480) return Math.max(55, Math.min(tfBars || 80, Math.round((w - 90) / 3.6)));
+  if (w <= 900) return tfBars || 110;
+  return tfBars || 120; // v41: recent action readable
 }
 function refitViewport(endIndex, forceDefaultWidth) {
   const n = STATE.candles.length;
@@ -945,7 +949,7 @@ function refitViewport(endIndex, forceDefaultWidth) {
   const curW = cur && isFinite(cur.from) && isFinite(cur.to) ? cur.to - cur.from : 0;
   const width = (!forceDefaultWidth && curW >= (w <= 480 ? 55 : 30) && curW <= maxW)
     ? Math.round(curW) : defaultViewportWidth();
-  const to = end + (w <= 480 ? 8 : 20);
+  const to = end + (w <= 480 ? 8 : 24); // v42 right margin: current candle clear of labels/axis
   const from = to - width;
   GannChart.setVisibleRange(from, to);
   return { from: from, to: to, width: width };
@@ -3023,7 +3027,7 @@ function paintOverlays(ctx, H) {
        (which now shows the same row) on the next frame. */
     const _lcSig = liveConf
       ? (liveConf.paused ? 'paused' : liveConf.live
-        ? (liveConf.block || ('+' + liveConf.score + ' ' + liveConf.notes.join('+'))) : '') : '';
+        ? sanadLiveConfText(liveConf, ar) : '') : '';
     if (paintOverlays._sanadLiveSig !== _lcSig) {
       paintOverlays._sanadLiveSig = _lcSig;
       if (!paintOverlays._sanadSyncPending) {
@@ -3044,7 +3048,7 @@ function paintOverlays(ctx, H) {
     const pill = (x, y, text, bg, fg, alignLeft) => {
       ctx.font = '700 11px system-ui, sans-serif';
       let tw = ctx.measureText ? ctx.measureText(text).width : text.length * 7;
-      const pw = Math.min(plotW - plotX - 4, tw + 12), ph = 17;
+      const pw = Math.min(plotW - plotX - 16, tw + 12), ph = 17; // v42: never touch axis edge
       /* v41: long Wait labels were clipped at the plot edge — fit
          the text inside the pill with an ellipsis instead. */
       if (ctx.measureText && tw > pw - 12) {
@@ -3052,8 +3056,8 @@ function paintOverlays(ctx, H) {
           text = text.slice(0, -1);
         text += '…'; tw = ctx.measureText(text).width;
       }
-      const px = alignLeft ? Math.max(plotX + 2, Math.min(x, plotW - pw - 2))
-                           : Math.max(plotX + 2, Math.min(x - pw, plotW - pw - 2));
+      const px = alignLeft ? Math.max(plotX + 2, Math.min(x, plotW - pw - 10))
+                           : Math.max(plotX + 2, Math.min(x - pw, plotW - pw - 10));
       const py = Math.max(2, Math.min(y - ph / 2, plotH - ph - 2));
       ctx.fillStyle = bg; ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(px, py, pw, ph, 4); else ctx.rect(px, py, pw, ph);
@@ -3276,11 +3280,14 @@ function paintOverlays(ctx, H) {
       ctx.font = '9px system-ui, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('⏳', waitX, yTrig + 0.5);
-      let waitY = clampY(yTrig + 24);
-      if (levelY != null && Math.abs(waitY - levelY) < 20)
-        waitY = clampY(levelY + 24);
+      /* v42: level below price sits near plot bottom — Wait pill goes
+         ABOVE it, never clipped by the bottom/TF edge. */
+      let waitY = (levelY != null && levelY > plotH - 46)
+        ? clampY(levelY - 24) : clampY(yTrig + 24);
       if (levelY != null && Math.abs(waitY - levelY) < 20)
         waitY = clampY(levelY - 24);
+      if (levelY != null && Math.abs(waitY - levelY) < 20)
+        waitY = clampY(levelY + 24);
       pill(plotW - 4, waitY,
            '⏳ ' + (ar ? 'انتظار' : 'Wait') + (waitReason ? ': ' + waitReason : '') +
            ' • ' + setup.score.toFixed(1),
@@ -3455,7 +3462,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=41');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=42');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -4921,9 +4928,11 @@ function sanadLiveConfluence(setup, readout, tol) {
   out.live = true;
   const dir = setup.dir, level = setup.level, entry = setup.entry, target = setup.target;
   const t = tol > 0 ? tol : Math.abs(entry || level || 1) * 0.001;
+  let wallCounted = false; // v42: one wall-at-level credit, not per wall
   for (const w of (readout.walls || [])) {
-    if (level != null && Math.abs(w.price - level) <= t &&
+    if (!wallCounted && level != null && Math.abs(w.price - level) <= t &&
         ((dir > 0 && w.side === 'bid') || (dir < 0 && w.side === 'ask'))) {
+      wallCounted = true;
       out.score += 1; out.notes.push('wall@level');
     }
     if (entry != null && target != null &&
@@ -4961,13 +4970,13 @@ function sanadLiveConfState(setup) {
   let readout = null;
   try { readout = LIQUIDITY.getReadout(); } catch (e) { return null; }
   const key = [STATE.marketId, STATE.tf, setup.dir, setup.level,
-    setup.entry, setup.target, readout && readout.lastUpdateAt,
-    readout && readout.statusCode].join('|');
-  if (SANAD._liveConfKey === key && SANAD._liveConf) return SANAD._liveConf;
+    setup.entry, setup.target, readout && readout.statusCode].join('|');
+  if (SANAD._liveConfKey === key && SANAD._liveConf &&
+      Date.now() - (SANAD._liveConfAt || 0) < 4000) return SANAD._liveConf;
   const tol = (SANAD.pre && SANAD.pre.atr
     ? SANAD.pre.atr[STATE.candles.length - 1] : 0) * 0.4;
   const lc = sanadLiveConfluence(setup, readout, tol);
-  SANAD._liveConfKey = key; SANAD._liveConf = lc;
+  SANAD._liveConfKey = key; SANAD._liveConf = lc; SANAD._liveConfAt = Date.now();
   setup._liveConf = lc;
   return lc;
 }
@@ -4975,9 +4984,20 @@ function sanadLiveConfText(lc, ar) {
   if (!lc) return '';
   if (lc.paused) return ar ? 'السيولة متوقفة في الإعادة' : 'liquidity paused in replay';
   if (!lc.live) return '';
-  return (ar ? 'كتاب حي (غير مختبر تاريخيًا): ' : 'live book (not backtested): ') +
-    (lc.block ? (ar ? 'انتظار — ' : 'Wait — ') + lc.block
-              : '+' + lc.score + ' ' + lc.notes.join('+'));
+  /* v42: human-readable breakdown, never raw codes joined by '+'. */
+  const names = ar
+    ? { 'wall@level': 'جدار طلبات عند المستوى (+1)', 'wall-in-path': 'جدار معاكس في طريق الهدف',
+        imbalance: 'اختلال كتاب لصالح الاتجاه (+0.5)', 'imbalance-against': 'اختلال كتاب ضد الاتجاه',
+        absorption: 'امتصاص عند المستوى (+0.5)', 'spread>5%risk': 'السبريد واسع مقارنة بالمخاطرة', spread: 'السبريد واسع مقارنة بالمخاطرة' }
+    : { 'wall@level': 'order wall at the level (+1)', 'wall-in-path': 'opposing wall in the target path',
+        imbalance: 'book imbalance with direction (+0.5)', 'imbalance-against': 'book imbalance against direction',
+        absorption: 'absorption at the level (+0.5)', 'spread>5%risk': 'spread wide vs risk', spread: 'spread wide vs risk' };
+  const uniq = [...new Set(lc.notes || [])].map(n => names[n] || n);
+  const head = ar ? 'كتاب حي (غير مختبر تاريخيًا): ' : 'live book (not backtested): ';
+  if (lc.block) return head + (ar ? 'انتظار — ' : 'Wait — ') +
+    (names[lc.block] || lc.block) + (uniq.length ? ' • ' + uniq.join('، ') : '');
+  return head + '+' + lc.score.toFixed(1) +
+    (uniq.length ? ' — ' + uniq.join(ar ? '، ' : ', ') : (ar ? ' — لا تأكيد إضافي' : ' — no extra confirmation'));
 }
 
 function runAutoAnalysis(opts) {
@@ -6922,16 +6942,21 @@ function sanadCurrentSetup() {
   if (!cs.length) { SANAD.setup = null; return null; }
   const sens = ($('sanadSens') || {}).value || SANAD.sens || 'balanced';
   SANAD.sens = sens;
+  /* v42: ONE setup snapshot shared by painter footer + panel.
+     Intrabar ticks must not recompute between the two surfaces
+     (transient level disagreement); refresh at most every 4s,
+     instantly on new bar/market/TF/sensitivity. */
   const key = STATE.marketId + ':' + STATE.tf + ':' + cs.length + ':' +
-    cs[cs.length - 1].t + ':' + cs[cs.length - 1].c + ':' + sens;
-  if (SANAD.setupKey === key && SANAD.setup) return SANAD.setup;
+    cs[cs.length - 1].t + ':' + sens;
+  if (SANAD.setupKey === key && SANAD.setup &&
+      Date.now() - (SANAD.setupAt || 0) < 4000) return SANAD.setup;
   const preKey = STATE.marketId + ':' + STATE.tf + ':' + cs.length + ':' + cs[cs.length - 1].t;
   if (SANAD.preKey !== preKey || !SANAD.pre) {
     SANAD.pre = sanadPrecompute(cs);
     SANAD.preKey = preKey;
   }
   SANAD.setup = sanadAt(cs, cs.length - 1, SANAD.pre, sens);
-  SANAD.setupKey = key;
+  SANAD.setupKey = key; SANAD.setupAt = Date.now();
   return SANAD.setup;
 }
 function setSanadOn(on, silent) {
@@ -7336,8 +7361,7 @@ function renderProPanels() {
             '</span><span>' + (ar ? 'متوقفة في الإعادة' : 'paused in replay') + '</span></div>';
         return lc && lc.live
         ? '<div class="autorow"><span>' + (ar ? 'كتاب حي (غير مختبر تاريخيًا)' : 'Live book (not backtested)') +
-          '</span><span>' + (lc.block ? (ar ? 'انتظار — ' : 'Wait — ') + lc.block
-            : '+' + lc.score + ' ' + lc.notes.join('+')) + '</span></div>' : ''; })() +
+          '</span><span>' + sanadLiveConfText(lc, ar).replace(/^[^:]*: /, '') + '</span></div>' : ''; })() +
       relation +
       (waitTxt.length ? '<div class="autorow"><span>⛔ ' + t('sanadNoTrade') + '</span><span>' +
         waitTxt.join('<br>') + '</span></div>' : '') +
@@ -7794,7 +7818,7 @@ document.addEventListener('fullscreenchange', () => setTimeout(settleChartLayout
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp30 = window.GannApp31 = window.GannApp32 = window.GannApp33 = window.GannApp34 = window.GannApp35 = window.GannApp36 = window.GannApp37 = window.GannApp38 = window.GannApp39 = window.GannApp40 = window.GannApp41 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp30 = window.GannApp31 = window.GannApp32 = window.GannApp33 = window.GannApp34 = window.GannApp35 = window.GannApp36 = window.GannApp37 = window.GannApp38 = window.GannApp39 = window.GannApp40 = window.GannApp41 = window.GannApp42 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,

@@ -2151,7 +2151,7 @@
         (vr.to - vr.from) < 20 || (vr.to - vr.from) > 400)) {
       const phone = el.clientWidth <= 480;
       const width = defaultViewWidth();
-      const to = end + (phone ? 8 : 20);
+      const to = end + (phone ? 8 : 24);
       try { chart.timeScale().setVisibleLogicalRange(
         { from: Math.max(-20, to - width), to: to }); } catch (e) {}
       info.reanchored = true;
@@ -2576,13 +2576,15 @@
      radius and precise drawing was impossible. Phone opens at 60-80 bars
      (~3.2px/bar, TradingView-mobile-like); desktop keeps 180. */
   /* Future bars shown past the last candle: phone plot is precious. */
-  function futureOffset() { return (el && el.clientWidth <= 480) ? 8 : 20; }
+  function futureOffset() { return (el && el.clientWidth <= 480) ? 8 : 24; } // v42 right margin
   function defaultViewWidth() {
     const w = el ? el.clientWidth : 900;
     if (w <= 480) {
       const H = helpers();
       return Math.max(60, Math.min(80, Math.round((w - 90) / 3.6))); // >=3px/bar phone
     }
+    if (tfKey === '1d') return 75; /* v42 daily: recent range, not 40-88k history */
+    if (tfKey === '1w') return 60;
     return 120; /* v22 recent framing */
   }
   function setCandles(cs, o) {
