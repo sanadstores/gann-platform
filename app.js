@@ -934,7 +934,7 @@ function defaultViewportWidth() {
   /* v42: daily/weekly default frames RECENT bars only — 120 daily
      bars dragged the price axis over a 40-88k history range and
      squashed recent candles. 75d/60w keeps scale on recent range. */
-  const tfBars = STATE.tf === '1d' ? 75 : STATE.tf === '1w' ? 60 : 0;
+  const tfBars = STATE.tf === '1d' ? 83 : STATE.tf === '1w' ? 68 : 0; // v44: 75/60 candles + 8 margin
   if (w <= 480) return Math.max(55, Math.min(tfBars || 80, Math.round((w - 90) / 3.6)));
   if (w <= 900) return tfBars || 110;
   return tfBars || 120; // v41: recent action readable
@@ -953,7 +953,7 @@ function refitViewport(endIndex, forceDefaultWidth) {
   const curW = cur && isFinite(cur.from) && isFinite(cur.to) ? cur.to - cur.from : 0;
   const width = (!forceDefaultWidth && curW >= (w <= 480 ? 55 : 30) && curW <= maxW)
     ? Math.round(curW) : defW;
-  const to = end + (w <= 480 ? 8 : 24); // v42 right margin: current candle clear of labels/axis
+  const to = end + 8; // v44 right margin ~8 bars (24 was ~30% empty)
   const from = to - width;
   GannChart.setVisibleRange(from, to);
   return { from: from, to: to, width: width };
@@ -2294,11 +2294,13 @@ function syncChartInfoReserve(infoEl) {
   try {
     const elx = infoEl || elC('chartInfo');
     if (!elx) return;
-    const key = (elx.textContent || '') + '|' + (elx.clientWidth || 0);
+    const sEl = elC('sanadInfo');
+    const key = (elx.textContent || '') + '|' + (sEl ? sEl.textContent : '') + '|' + (elx.clientWidth || 0);
     if (syncChartInfoReserve._key === key) return;
     syncChartInfoReserve._key = key;
-    const extra = elx.textContent
-      ? Math.max(0, (elx.offsetHeight || 0) - 10) : 0;
+    const extra = (elx.textContent
+      ? Math.max(0, (elx.offsetHeight || 0) - 10) : 0) +
+      (sEl && !sEl.hidden ? (sEl.offsetHeight || 0) : 0); // v44
     const v = extra + 'px';
     if (syncChartInfoReserve._v !== v) {
       syncChartInfoReserve._v = v;
@@ -2322,6 +2324,7 @@ function paintOverlays(ctx, H) {
   const X = H.x, Y = H.y;
   const bw = Math.max(1, Math.abs(H.x(1) - H.x(0)) * 0.65);
   const info = [];
+  paintOverlays._sanadLine = ''; // v44 independent footer, set by Sanad branch
   const last = cs[cs.length - 1];
   const barMs = TF_MS[STATE.tf] || 86400000;
   const timeAt = i => (H.timeAtIndex && H.timeAtIndex(i) != null) ? H.timeAtIndex(i)
@@ -3040,7 +3043,18 @@ function paintOverlays(ctx, H) {
           if (typeof renderProPanels === 'function') renderProPanels(); }, 0);
       }
     }
-    if (!setup || !SANAD.visible) return; // eye off: pill+bands hidden, config survives
+    if (!setup) { /* v44: footer line independent — always when Sanad on */
+      paintOverlays._sanadLine = SANAD.on
+        ? '⭐ ' + t('sanadName') + ': ' + t('sanadWait') : '';
+      return;
+    }
+    if (!SANAD.visible) { // eye off: pill+bands hidden, footer stays
+      paintOverlays._sanadLine = '⭐ ' + t('sanadName') + ': ' +
+        (setup.tradeable ? (setup.dir > 0 ? t('buySig') : t('sellSig')) +
+          ' @ ' + fmtPrice(setup.entry) : t('sanadWait')) +
+        ' • ' + t('sanadScore') + ' ' + setup.score.toFixed(1);
+      return;
+    }
     ctx.globalAlpha = Math.max(typeof baseAlpha !== 'undefined' ? baseAlpha : 0.85, 0.85); // v39: never opaque over candles
     const pre = SANAD.pre || null;
     const sens = SANAD.sens || 'balanced';
@@ -3304,17 +3318,23 @@ function paintOverlays(ctx, H) {
     }
     /* v41: no canvas badge pill — the DOM Sanad chip is the badge.
        The duplicate pill sat on the chip/logo zone and clipped. */
-    info.push('⭐ ' + t('sanadName') + ': ' + (setup.tradeable
+    paintOverlays._sanadLine = '⭐ ' + t('sanadName') + ': ' + (setup.tradeable
       ? (setup.dir > 0 ? t('buySig') : t('sellSig')) + ' @ ' + fmtPrice(setup.entry) +
         ' • SL ' + fmtPrice(setup.stop) + ' • TP ' + fmtPrice(setup.target) + ' (2R)'
       : t('sanadWait')) + ' • ' + t('sanadScore') + ' ' + setup.score.toFixed(1) +
       (setup.sources.length ? ' • ' + setup.sources.join(' + ') : '') +
-      (sanadLiveConfText(liveConf, ar) ? ' • ' + sanadLiveConfText(liveConf, ar) : ''));
+      (sanadLiveConfText(liveConf, ar) ? ' • ' + sanadLiveConfText(liveConf, ar) : '');
   });
   ctx.globalAlpha = 1; ctx.setLineDash([]);
   const infoText = info.join('\n');
   const infoEl = elC('chartInfo');
   if (infoEl && infoEl.textContent !== infoText) infoEl.textContent = infoText;
+  const sanadEl = elC('sanadInfo'); // v44: never buried under preset lines
+  if (sanadEl) {
+    const st = paintOverlays._sanadLine || '';
+    if (sanadEl.textContent !== st) sanadEl.textContent = st;
+    sanadEl.hidden = !st;
+  }
   syncChartInfoReserve(infoEl);
 }
 
@@ -3471,7 +3491,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=43');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=44');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -7831,7 +7851,7 @@ document.addEventListener('fullscreenchange', () => setTimeout(settleChartLayout
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp30 = window.GannApp31 = window.GannApp32 = window.GannApp33 = window.GannApp34 = window.GannApp35 = window.GannApp36 = window.GannApp37 = window.GannApp38 = window.GannApp39 = window.GannApp40 = window.GannApp41 = window.GannApp43 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp30 = window.GannApp31 = window.GannApp32 = window.GannApp33 = window.GannApp34 = window.GannApp35 = window.GannApp36 = window.GannApp37 = window.GannApp38 = window.GannApp39 = window.GannApp40 = window.GannApp41 = window.GannApp42 = window.GannApp43 = window.GannApp44 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,

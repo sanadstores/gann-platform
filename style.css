@@ -1830,3 +1830,8 @@ body.chart-immersive #tvwrap .liq-readout,
   body[data-panes="2"] #tvwrap .liq-readout{
     max-height:max(96px,min(320px,calc(100% - 240px)))!important}
 }
+
+/* v44: Sanad footer line independent of scrollable tool summary */
+.sanadinfo{font-size:12.5px;line-height:1.45;padding:2px 12px 6px;color:var(--gold,#f0c86e);white-space:pre-wrap}
+.sanadinfo[hidden]{display:none!important}
+body.chart-immersive .sanadinfo,.chartwrap:fullscreen .sanadinfo{display:none!important}

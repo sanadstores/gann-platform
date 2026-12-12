@@ -21,7 +21,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=43">
+<link rel="stylesheet" href="style.css?v=44">
 </head>
 <body>
 <a class="skiplink" href="#tvwrap" data-shell-i18n="skipChart">تخطَّ إلى الشارت</a>
@@ -29,7 +29,7 @@
   <div class="brand">
     <img src="icon-192.png" alt="" class="logo">
     <div>
-      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v43</span></h1>
+      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v44</span></h1>
       <p class="tag" data-i18n="appTag">أدوات جان الفلكية والزمنية — تعليمي فقط</p>
     </div>
   </div>
@@ -422,6 +422,7 @@
       </aside>
       </div>
       <div id="chartInfo" class="chartinfo" aria-live="polite"></div>
+      <div id="sanadInfo" class="sanadinfo" aria-live="polite" hidden></div>
       <div class="tfbar scrollfade" id="tfBar" role="group" aria-label="الإطار الزمني · Timeframe">
       <button data-tf="30s">30s</button><button data-tf="1m">1m</button><button data-tf="3m">3m</button><button data-tf="5m">5m</button><button data-tf="15m">15m</button><button data-tf="30m">30m</button><button data-tf="1h">1H</button><button data-tf="2h">2H</button><button data-tf="4h">4H</button><button data-tf="12h">12H</button><button data-tf="1d" class="active">1D</button><button data-tf="1w">1W</button><button data-tf="1M">1M</button>
     </div>
@@ -560,18 +561,18 @@
   <p class="sigfoot" data-i18n="sigDisclaimer">⚠️ علامات الشراء/البيع على الشارت إشارات تعليمية ناتجة عن التقاء الأدوات (SMC + دايفرجنس RSI + المستويات الكوكبية) لدراسة الأساليب تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.</p>
 </footer>
 
-<script src="lightweight-charts.js?v=43"></script>
-<script src="astro.js?v=43"></script>
-<script src="drawtools.js?v=43"></script>
-<script src="chart.js?v=43"></script>
-<script src="liquidity.js?v=43"></script>
-<script src="app.js?v=43"></script>
+<script src="lightweight-charts.js?v=44"></script>
+<script src="astro.js?v=44"></script>
+<script src="drawtools.js?v=44"></script>
+<script src="chart.js?v=44"></script>
+<script src="liquidity.js?v=44"></script>
+<script src="app.js?v=44"></script>
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').then(reg => { try { reg.update(); } catch (e) {} }).catch(()=>{});
   // When a NEW service worker takes control (new version deployed), reload
   // once so the phone never keeps running the old design/code.
-  const APP_VERSION = '43'; // keep in sync with ?v= assets + sw.js VERSION
+  const APP_VERSION = '44'; // keep in sync with ?v= assets + sw.js VERSION
   let swReloaded = false;
   try { swReloaded = sessionStorage.getItem('gannSwReload') === APP_VERSION; } catch (e) {}
   navigator.serviceWorker.addEventListener('controllerchange', () => {

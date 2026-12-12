@@ -2003,9 +2003,9 @@
     if (c == null || !isFinite(c)) return r;
     /* v22 axis framing: persisted/wide axis (40k-52k, 35% empty below)
        must not survive; frame recent bars + live with sane margins. */
-    if (vr && (vr.to - vr.from) > 90) {
+    if (vr && (vr.to - vr.from) > 60 && end > vr.to - 13) { // v44 live near right edge
       let rLo = Infinity, rHi = -Infinity;
-      for (let i = Math.max(0, end - 89); i <= end; i++) {
+      for (let i = Math.max(0, Math.floor(vr.from)); i <= end; i++) { // v44 visible recent only
         if (candles[i].l < rLo) rLo = candles[i].l;
         if (candles[i].h > rHi) rHi = candles[i].h;
       }
@@ -2024,9 +2024,8 @@
          gate unchanged. */
       const emptyBelow = (rLo - r.priceRange.minValue) / oW;
       const emptyAbove = (r.priceRange.maxValue - rHi) / oW;
-      if (oW > rW * (boosted ? 1.4 : 2.6) &&
-          (emptyBelow > (boosted ? 0.28 : 0.32) ||
-           (boosted && emptyAbove > 0.28))) {
+      if (oW > rW * 1.4 &&
+          (emptyBelow > 0.28 || emptyAbove > 0.28)) { // v44 price not squeezed to an edge
         const pad = rW * 0.10;
         return { priceRange: { minValue: rLo - pad, maxValue: rHi + pad }, margins: r.margins };
       }
@@ -2151,7 +2150,7 @@
         (vr.to - vr.from) < 20 || (vr.to - vr.from) > Math.max(140, defaultViewWidth() * 1.6))) { // v43
       const phone = el.clientWidth <= 480;
       const width = defaultViewWidth();
-      const to = end + (phone ? 8 : 24);
+      const to = end + 8; // v44
       try { chart.timeScale().setVisibleLogicalRange(
         { from: Math.max(-20, to - width), to: to }); } catch (e) {}
       info.reanchored = true;
@@ -2576,15 +2575,15 @@
      radius and precise drawing was impossible. Phone opens at 60-80 bars
      (~3.2px/bar, TradingView-mobile-like); desktop keeps 180. */
   /* Future bars shown past the last candle: phone plot is precious. */
-  function futureOffset() { return (el && el.clientWidth <= 480) ? 8 : 24; } // v42 right margin
+  function futureOffset() { return 8; } // v44 right margin ~8 bars all widths
   function defaultViewWidth() {
     const w = el ? el.clientWidth : 900;
     if (w <= 480) {
       const H = helpers();
       return Math.max(60, Math.min(80, Math.round((w - 90) / 3.6))); // >=3px/bar phone
     }
-    if (tfKey === '1d') return 75; /* v42 daily: recent range, not 40-88k history */
-    if (tfKey === '1w') return 60;
+    if (tfKey === '1d') return 83; /* v44: ~75 visible daily candles + 8 right margin */
+    if (tfKey === '1w') return 68;
     return 120; /* v22 recent framing */
   }
   function setCandles(cs, o) {
