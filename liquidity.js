@@ -24,9 +24,20 @@
 
   var ROWS = 160;            // price bins per heatmap column
   var MAX_COLS = 3600;       // 1s columns = 60 min ring buffer
-  var MAX_DOTS = 4000;       // aggregated volume dots
+  /* Dynamic cluster count (Khaled 2026-12-12: no fixed 3 per side).
+     A cluster shows when its qty is at least 25% of the STRONGEST
+     cluster overall (not per side — a weak side must not fill the
+     chart with clusters that are noise next to the other side's
+     parked orders), capped at 8 per side for readability, with a
+     minimum of 1 per side when that side has any real parked
+     liquidity outside the touch band. Below a quarter of the
+     biggest wall a cluster rarely moves price and only covers
+     candles (ERROR_AVOIDANCE #18). */
+  var CLUSTER_MIN_STRENGTH = 0.25;
+  var CLUSTER_MAX_PER_SIDE = 8;
+  var CLUSTER_LABEL_MAX = 10; // numbered pills on chart; panel lists all
   var SAMPLE_MS = 1000;
-  var RENDER_MIN_MS = 200;   // <=5 fps (v25 perf: heatmap samples 1/s; 10fps full-canvas repaint saturated the main thread as columns/dots accumulated)
+  var RENDER_MIN_MS = 200;   // <=5 fps (v25 perf: heatmap samples 1/s; 10fps full-canvas repaint saturated the main thread as columns accumulated)
 
   var S = {
     container: null, canvas: null, ctx: null, readoutEl: null,
@@ -43,7 +54,7 @@
     bids: new Map(), asks: new Map(),   // price -> qty (absolute)
     synced: false, syncing: false, buffer: [], pendingSnapshot: null,
     lastUpdateId: null, syncFailures: 0, fallbackPartial: false,
-    columns: [], dots: new Map(), cvd: 0, trades: [], // trades: {t,price,qty,side}
+    columns: [], cvd: 0, trades: [], // trades: {t,price,qty,side} (CVD/absorption only — executed-trade dots are NOT drawn: pending orders only)
     intensity: 0.85, statusCode: 'off', statusText: '',
     bestBid: null, bestAsk: null, mid: null, lastTradePrice: null,
     resizeObs: null, rafId: null
@@ -257,22 +268,42 @@
     var i = Math.ceil(pct / 100 * sortedAsc.length) - 1;
     return sortedAsc[Math.max(0, Math.min(sortedAsc.length - 1, i))];
   }
-  /* Walls: top-3 bins per side at/above the 95th percentile of that side. */
+  /* Walls: bins at/above the 95th percentile of their side, then the
+     same dynamic strength rule as clusters (no fixed 3): keep every
+     wall >= CLUSTER_MIN_STRENGTH of the strongest wall overall,
+     at most CLUSTER_MAX_PER_SIDE per side, at least 1 per side when
+     that side has a candidate. Bids must sit below mid, asks above
+     (when mid is known). */
   function computeWalls(binned) {
     if (!binned) return [];
-    var out = [];
+    var candAll = [];
     [['bid', binned.bidBins], ['ask', binned.askBins]].forEach(function (pair) {
       var side = pair[0], arr = pair[1], nz = [];
       for (var i = 0; i < arr.length; i++) if (arr[i] > 0) nz.push(arr[i]);
       if (!nz.length) return;
       var thr = percentile(nz.slice().sort(function (a, b) { return a - b; }), 95);
-      var cand = [];
-      for (var j = 0; j < arr.length; j++)
-        if (arr[j] >= thr && arr[j] > 0)
-          cand.push({ side: side, price: binned.lo + (j + 0.5) * binned.binW, qty: arr[j], bin: j });
-      cand.sort(function (a, b) { return b.qty - a.qty; });
-      out = out.concat(cand.slice(0, 3));
+      for (var j = 0; j < arr.length; j++) {
+        if (!(arr[j] >= thr && arr[j] > 0)) continue;
+        var price = binned.lo + (j + 0.5) * binned.binW;
+        if (binned.mid && side === 'bid' && price >= binned.mid) continue;
+        if (binned.mid && side === 'ask' && price <= binned.mid) continue;
+        candAll.push({ side: side, price: price, qty: arr[j], bin: j });
+      }
     });
+    var strongest = candAll.reduce(function (m, w) { return Math.max(m, w.qty); }, 0);
+    if (!strongest) return [];
+    var out = [];
+    ['bid', 'ask'].forEach(function (side) {
+      var sideCand = candAll.filter(function (w) { return w.side === side; })
+        .sort(function (a, b) { return b.qty - a.qty; });
+      var kept = sideCand.filter(function (w) {
+        return w.qty >= CLUSTER_MIN_STRENGTH * strongest;
+      }).slice(0, CLUSTER_MAX_PER_SIDE);
+      if (!kept.length && sideCand.length) kept = [sideCand[0]];
+      out = out.concat(kept);
+    });
+    out.slice().sort(function (a, b) { return b.qty - a.qty; })
+      .forEach(function (w, i) { w.rank = i + 1; w.strength = w.qty / strongest; });
     /* Display order = price order (high to low, like the chart and
        the readout list) — selection above stays top-qty per side. */
     out.sort(function (a, b) { return b.price - a.price; });
@@ -282,11 +313,17 @@
      أكتر أوامر بيع وشرا»). Bins at/above the 92nd percentile of
      their side, merged across gaps of <=2 bins into one zone;
      qty = sum over the whole span, price = qty-weighted centre.
-     Top-3 zones per side, ranked overall by qty (rank 1 = biggest
-     parked cluster either side), strength vs the strongest. */
+     Candidate zones are topped up from the largest remaining
+     separated bins (real summed qty, never invented), then the
+     DYNAMIC strength rule decides how many show (Khaled
+     2026-12-12, no fixed 3): every cluster >= CLUSTER_MIN_STRENGTH
+     of the strongest cluster overall, at most
+     CLUSTER_MAX_PER_SIDE per side, at least 1 per side when that
+     side has any candidate. Ranked overall by qty (rank 1 =
+     biggest parked cluster either side), strength vs strongest. */
   function computeClusters(binned) {
     if (!binned) return [];
-    var out = [];
+    var pool = [];
     [['bid', binned.bidBins], ['ask', binned.askBins]].forEach(function (pair) {
       var side = pair[0], arr = pair[1], nz = [], mx = 0;
       for (var i = 0; i < arr.length; i++) if (arr[i] > 0) { nz.push(arr[i]); if (arr[i] > mx) mx = arr[i]; }
@@ -329,20 +366,24 @@
       }
       var picked = [];
       sideZones.forEach(function (z) {
-        if (picked.length < 3 && ladderOk(z, picked)) picked.push(z);
+        if (picked.length < CLUSTER_MAX_PER_SIDE && ladderOk(z, picked)) picked.push(z);
       });
-      /* v55 STABLE LADDER (live defect: buy lines flickered 3->2->1
-         between refreshes): the 92nd-percentile threshold + zone
-         merging can leave a side with <3 zones on a live book.
-         Guarantee 3 per side from the REAL book: fall back to the
-         largest remaining separated bins (qty summed over +-2 bins,
-         price qty-weighted) below the threshold. No invented qty —
-         every fallback number is summed from actual book levels. */
-      if (picked.length < 3) {
+      /* Candidate top-up from the REAL book: the 92nd-percentile
+         zone threshold can hide genuinely strong separated peaks
+         just below it, and a side with parked liquidity must always
+         offer at least its strongest candidate. Scan the largest
+         remaining separated bins (qty summed over +-2 bins, price
+         qty-weighted) until the candidate pool reaches the per-side
+         cap; the strength rule below — not this scan — decides how
+         many actually show, so weak top-up candidates are filtered
+         out again. No invented qty: every number is summed from
+         actual book levels. A top-up window may not overlap an
+         already-picked zone (that would double-count its orders). */
+      if (picked.length < CLUSTER_MAX_PER_SIDE) {
         var bins = [];
         for (var bi = 0; bi < arr.length; bi++) if (arr[bi] > 0) bins.push(bi);
         bins.sort(function (a, b) { return arr[b] - arr[a]; });
-        for (var bj = 0; bj < bins.length && picked.length < 3; bj++) {
+        for (var bj = 0; bj < bins.length && picked.length < CLUSTER_MAX_PER_SIDE; bj++) {
           var c = bins[bj], q2 = 0, w2 = 0, pk2 = 0;
           for (var bk = Math.max(0, c - 2); bk <= Math.min(arr.length - 1, c + 2); bk++) {
             q2 += arr[bk]; w2 += arr[bk] * (binned.lo + (bk + 0.5) * binned.binW);
@@ -353,12 +394,25 @@
                      lo: binned.lo + Math.max(0, c - 2) * binned.binW,
                      hi: binned.lo + (Math.min(arr.length - 1, c + 2) + 1) * binned.binW,
                      bin: c, fallback: true };
-          if (ladderOk(fz, picked)) picked.push(fz);
+          var overlaps = picked.some(function (p) { return fz.lo < p.hi && fz.hi > p.lo; });
+          if (!overlaps && ladderOk(fz, picked)) picked.push(fz);
         }
       }
-      out = out.concat(picked);
+      pool = pool.concat(picked);
     });
-    var strongest = out.reduce(function (m, w) { return Math.max(m, w.qty); }, 0);
+    /* Dynamic count: strength vs the strongest cluster OVERALL. */
+    var strongest = pool.reduce(function (m, w) { return Math.max(m, w.qty); }, 0);
+    if (!strongest) return [];
+    var out = [];
+    ['bid', 'ask'].forEach(function (side) {
+      var sidePool = pool.filter(function (w) { return w.side === side; })
+        .sort(function (a, b) { return b.qty - a.qty; });
+      var kept = sidePool.filter(function (w) {
+        return w.qty >= CLUSTER_MIN_STRENGTH * strongest;
+      }).slice(0, CLUSTER_MAX_PER_SIDE);
+      if (!kept.length && sidePool.length) kept = [sidePool[0]]; // min 1 per side
+      out = out.concat(kept);
+    });
     out.slice().sort(function (a, b) { return b.qty - a.qty; })
       .forEach(function (w, i) {
         w.rank = i + 1;
@@ -420,7 +474,7 @@
      rest by rank. (Old layout merged labels within one row and
      silently dropped all but one — the live defect.) */
   function selectClusterLabels(items, max) {
-    max = max || 6;
+    max = max || CLUSTER_LABEL_MAX;
     if (!items || items.length <= max) return (items || []).slice();
     var chosen = [];
     function take(it) {
@@ -463,7 +517,10 @@
     return null;
   }
 
-  /* ---------------- trades / dots / CVD ---------------- */
+  /* ---------------- trades / CVD (no executed-trade markers:
+     Khaled 2026-12-12 — pending orders only on the chart; trades
+     feed CVD + the absorption inference, nothing is drawn at the
+     live price / moving candle) ---------------- */
   function onTrade(price, qty, aggressor, t) {
     if (!isFinite(price) || !isFinite(qty) || qty <= 0) return;
     t = t || Date.now();
@@ -471,16 +528,6 @@
     S.lastTradePrice = price;
     S.trades.push({ t: t, price: price, qty: qty, side: aggressor });
     if (S.trades.length > 6000) S.trades.splice(0, S.trades.length - 5000); /* v25: chunk trim, not O(n) shift per aggTrade */
-    /* aggregate dots per second per price bucket per side */
-    var bucket = S.mid ? Math.round(price / (S.mid * 0.0002)) : Math.round(price * 1000);
-    var key = Math.floor(t / 1000) + '|' + bucket + '|' + aggressor;
-    var d = S.dots.get(key);
-    if (d) { d.qty += qty; d.price = (d.price * (d.n) + price) / (d.n + 1); d.n++; }
-    else S.dots.set(key, { t: t, price: price, qty: qty, side: aggressor, n: 1 });
-    if (S.dots.size > MAX_DOTS) {
-      var it = S.dots.keys();
-      while (S.dots.size > MAX_DOTS) S.dots.delete(it.next().value);
-    }
     requestRender();
   }
 
@@ -571,7 +618,7 @@
     var ctx = S.ctx, W = S._w || 800, H = S._h || 400;
     ctx.clearRect(0, 0, W, H);
     if (!S.enabled || S.replay || S.market.kind === 'none' || !S.columns.length) return;
-    /* v23: stale book = no heatmap/walls/dots on chart (panel shows
+    /* v23: stale book = no heatmap/clusters on chart (panel shows
        the stale warning + last-update time; never present old walls
        as current). Canvas already cleared above. */
     if (isStale()) return;
@@ -586,16 +633,15 @@
     for (var c = 0; c < S.columns.length; c++) if (S.columns[c].maxQ > maxQ) maxQ = S.columns[c].maxQ;
     if (maxQ <= 0) { ctx.restore(); return; }
     var logMax = Math.log1p(maxQ);
-    /* v25 PERF (the ~60s freeze): columns accumulate 1/s and dots per
-       trade; painting EVERY column x 160 rows + every dot at up to
-       10fps grew without bound (3600 cols = 576k fillRect/render).
+    /* v25 PERF (the ~60s freeze): columns accumulate 1/s; painting
+       EVERY column x 160 rows at up to 10fps grew without bound
+       (3600 cols = 576k fillRect/render).
        Coalesce to a bounded paint budget with the same picture:
        - columns grouped by pixel bucket (<=420 painted), last column
          per bucket wins, alpha boosted for the stacked seconds it
          represents (1-(1-a)^k, the old overpaint result);
        - rows grouped by pixel row (max qty) when bins are sub-pixel;
        - y from two priceToY probes per column, not two per row;
-       - dots stride-sampled to <=700 painted.
        On a daily TF an hour of columns shares ~1px and now paints
        once instead of 3600 times. */
     var visCols = [];
@@ -671,42 +717,11 @@
         }
       }
     }
-    /* volume dots (stride-sampled paint budget, newest kept) */
-    var maxDot = 0, visDots = [];
-    S.dots.forEach(function (d) {
-      if (d.qty > maxDot) maxDot = d.qty;
-      var x = timeToX(d.t), y = priceToY(d.price);
-      if (x === null || y === null || x < -20 || x > W + 20 || y < -20 || y > H + 20) return;
-      visDots.push({ x: x, y: y, qty: d.qty, side: d.side });
-    });
-    var MAX_PAINT_DOTS = 700;
-    var dotStride = Math.max(1, Math.ceil(visDots.length / MAX_PAINT_DOTS));
-    S._lastPaintDots = Math.ceil(visDots.length / dotStride);
-    if (maxDot > 0) {
-      for (var di = visDots.length - 1; di >= 0; di -= dotStride) {
-        var d = visDots[di];
-        var r = 2 + 7 * Math.sqrt(d.qty / maxDot); /* v40: smaller cap */
-        /* v40: keep big dots off the last candle tip — shift left
-           when the dot would sit on the live edge. */
-        var dx = d.x;
-        if (dx > PB.x + PB.w - 26) dx = Math.max(PB.x + r + 2, dx - r - 14);
-        ctx.beginPath();
-        ctx.arc(dx, d.y, r, 0, Math.PI * 2);
-        ctx.fillStyle = d.side === 'buy' ? 'rgba(38,222,129,0.75)' : 'rgba(255,71,87,0.75)';
-        ctx.fill();
-      }
-    }
-    /* best bid / ask lines */
-    [['bid', S.bestBid, 'rgba(38,222,129,0.9)'], ['ask', S.bestAsk, 'rgba(255,71,87,0.9)']]
-      .forEach(function (pair) {
-        if (pair[1] === null) return;
-        var y = priceToY(pair[1]);
-        if (y === null || y < 0 || y > H) return;
-        ctx.strokeStyle = pair[2]; ctx.lineWidth = 1;
-        if (ctx.setLineDash) ctx.setLineDash([5, 4]);
-        ctx.beginPath(); ctx.moveTo(PB.x, y); ctx.lineTo(PB.x + PB.w, y); ctx.stroke();
-        if (ctx.setLineDash) ctx.setLineDash([]);
-      });
+    /* Pending orders only (Khaled 2026-12-12): NO executed-trade
+       dots and NO best-bid/ask touch lines — nothing drawn on the
+       moving candle / live price. What remains is the light
+       pending-book heatmap above and the parked-cluster lines +
+       labels below (price / qty / relative strength each). */
     /* Wall outlines + labels INSIDE the plot, right-aligned to the
        plot edge (never under the price axis), with a readable pill
        background and de-overlapped label rows. */
@@ -746,6 +761,7 @@
       var txt = (wl.side === 'bid' ? L('تجمع شراء #', 'Bid cluster #') : L('تجمع بيع #', 'Ask cluster #')) +
                 (wl.rank || '') + ' ' + fmtPrice(wl.price) + ' · ' + fmtQty(wl.qty) +
                 (wl.distPct != null ? ' (' + (wl.distPct > 0 ? '+' : '') + wl.distPct.toFixed(2) + '%)' : '') +
+                ' · ' + Math.round(strength * 100) + '%' +
                 (offEdge === 'up' ? ' ↑' : offEdge === 'down' ? ' ↓' : '');
       var tw = ctx.measureText ? ctx.measureText(txt).width : txt.length * 6;
       if (tw > PB.w - 16) { /* narrow plot: price only, never over the axis */
@@ -793,7 +809,7 @@
        guarantees #1 + top bid + top ask; de-overlap below offsets
        pills vertically (leader lines in render) instead. Gap
        compresses only if the plot is too short for all labels. */
-    var sorted = selectClusterLabels(items, 6)
+    var sorted = selectClusterLabels(items, CLUSTER_LABEL_MAX)
       .sort(function (a, b) { return a.y - b.y; });
     var top = PB.y + 12, bottom = PB.y + PB.h - 4;
     if (sorted.length > 1)
@@ -1083,7 +1099,8 @@
       return '<div style="display:flex;justify-content:space-between;gap:8px;direction:ltr">' +
         '<span style="color:' + (w.side === 'bid' ? '#26de81' : '#ff4757') + '">#' + (w.rank || '') + ' ' +
         (w.side === 'bid' ? (ar ? 'تجمع شراء' : 'Bid cluster') : (ar ? 'تجمع بيع' : 'Ask cluster')) + '</span>' +
-        '<span>' + fmtPrice(w.price) + dist + '</span><span>' + fmtQty(w.qty) + '</span></div>' +
+        '<span>' + fmtPrice(w.price) + dist + '</span><span>' + fmtQty(w.qty) +
+        ' · ' + Math.round((w.strength || 0) * 100) + '%</span></div>' +
         '<div style="height:5px;border-radius:3px;background:rgba(139,148,158,.25);margin:1px 0 3px">' +
         '<i style="display:block;height:100%;border-radius:3px;background:' +
         (w.side === 'bid' ? '#26de81' : '#ff4757') + ';width:' +
@@ -1185,7 +1202,7 @@
   }
   function resetAll() {
     resetBook();
-    S.columns = []; S.dots.clear(); S.trades = []; S.cvd = 0;
+    S.columns = []; S.trades = []; S.cvd = 0;
     S.syncFailures = 0; S.fallbackPartial = false; S.reconnectDelay = 1000;
     S.reconnectAttempts = 0; S.lastMsgAt = 0; S.lastDataAt = 0;
   }
@@ -1714,6 +1731,9 @@
       fmtPrice: fmtPrice, fmtSpread: fmtSpread, plotBounds: plotBounds,
       layoutWallLabels: layoutWallLabels, scheduleReconnect: scheduleReconnect,
       clusterBandRect: clusterBandRect, selectClusterLabels: selectClusterLabels,
+      clusterMinStrength: CLUSTER_MIN_STRENGTH,
+      clusterMaxPerSide: CLUSTER_MAX_PER_SIDE,
+      clusterLabelMax: CLUSTER_LABEL_MAX,
       clusterSnapshot: clusterSnapshot,
       sample: sample, render: render, recoverIfDead: recoverIfDead,
       closeSocket: closeSocket,

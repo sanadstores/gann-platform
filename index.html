@@ -21,7 +21,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=56">
+<link rel="stylesheet" href="style.css?v=58">
 </head>
 <body>
 <a class="skiplink" href="#tvwrap" data-shell-i18n="skipChart">تخطَّ إلى الشارت</a>
@@ -29,7 +29,7 @@
   <div class="brand">
     <img src="icon-192.png" alt="" class="logo">
     <div>
-      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v56</span></h1>
+      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v58</span></h1>
       <p class="tag" data-i18n="appTag">أدوات جان الفلكية والزمنية — تعليمي فقط</p>
     </div>
   </div>
@@ -117,7 +117,8 @@
       <div class="grp" data-i18n="grpGann">أدوات جان</div>
       <label class="chk"><input type="checkbox" id="tGPL"> <span data-i18n="tGPL">خطوط جان الكوكبية GPL</span></label>
       <div class="sub toolsettings">
-        <div class="muted toolnote" data-shell-i18n="gplNote">GPL = خطوط دعم/مقاومة سعرية مشتقة من موقع الكوكب في دائرة البروج: كل درجة فلكية واحدة = وحدة سعر. لمس السعر للخط منطقة انعكاس محتملة للدراسة.</div>
+        <div class="muted toolnote" data-shell-i18n="gplNote">GPL = خطوط دعم/مقاومة من خط طول الكوكب في دائرة البروج. المعادلة: السعر = (±(خط الطول ± الزاوية) + 360k) × وحدة السعر (ppd) — كل درجة فلكية = ppd سعر، وكل دورة 360° كاملة تتكرر على السعر، والخط يتحرك بسرعة الكوكب نفسه (يرجع للخلف وقت التراجع، وMirror يعكس الاتجاه). تُرسم كل الدورات التي تقطع نطاق السعر الظاهر، فلا تقفز الخطوط عند تحريك الشارت أو تغيير الإطار. لمس السعر للخط منطقة انعكاس محتملة للدراسة.</div>
+        <div class="muted toolnote" id="gplFormula" dir="auto">السعر = (±(خط الطول ± الزاوية) + 360k) × ppd — فعّل الأداة لعرض المقياس المستخدم فعليًا وقيمته.</div>
         <label class="setlab"><span data-i18n="slGplPlanet">الكوكب صاحب الخطوط</span><select id="gplPlanet"></select></label>
         <label class="setlab"><span data-shell-i18n="planetPos">موقع الكوكب داخل الشمعة</span><select id="planetPosSel">
           <option value="open" data-shell-i18n="planetPosOpen" selected>الافتتاح (الافتراضي)</option>
@@ -138,16 +139,16 @@
           <option value="geo" data-shell-i18n="gplGeo">Geocentric · مركز الأرض</option>
           <option value="helio" data-shell-i18n="gplHelio">Heliocentric — مركز الشمس</option>
         </select></label>
-        <label class="setlab"><span data-i18n="slGplCycles">عدد الدورات السعرية الظاهرة</span><select id="gplCycles">
-          <option value="1" data-shell-i18n="gplCycle1">±دورة</option><option value="2" data-shell-i18n="gplCycle2">±دورتين</option><option value="3" data-shell-i18n="gplCycle3">±3 دورات</option>
+        <label class="setlab"><span data-i18n="slGplCycles">الدورات حول نطاق السعر الظاهر</span><select id="gplCycles">
+          <option value="1" data-shell-i18n="gplCycle1">النطاق الظاهر فقط</option><option value="2" data-shell-i18n="gplCycle2">+دورة 360° حوله</option><option value="3" data-shell-i18n="gplCycle3">+دورتين حوله</option>
         </select></label>
         <label class="setlab"><span data-i18n="slGplStyle">شكل الخط</span><select id="gplStyle">
           <option value="solid" data-shell-i18n="gplSolid">متصل Solid</option><option value="dashed" data-shell-i18n="gplDashed">متقطع Dashed</option>
         </select></label>
-        <label class="chk mini"><input type="checkbox" id="gplMirror"> <span data-shell-i18n="gplMirror">المرآة Mirror — خطوط هابطة معكوسة الاتجاه</span></label>
+        <label class="chk mini"><input type="checkbox" id="gplMirror"> <span data-shell-i18n="gplMirror">المرآة Mirror — خطوط معكوسة (تهبط كلما زاد خط الطول)</span></label>
         <div class="setgroup"><span class="settitle" data-shell-i18n="gplAspectsTitle">الزوايا الفلكية Aspect Harmonics (علاقة الكوكب بدرجات محددة)</span>
           <label class="chk mini"><input type="checkbox" class="gplAspect" value="0" checked> <span data-shell-i18n="asp0">اقتران 0°</span></label>
-          <label class="chk mini"><input type="checkbox" class="gplAspect" value="90" checked> <span data-shell-i18n="asp90">تربيع 90°</span></label>
+          <label class="chk mini"><input type="checkbox" class="gplAspect" value="90"> <span data-shell-i18n="asp90">تربيع 90°</span></label>
           <label class="chk mini"><input type="checkbox" class="gplAspect" value="120"> <span data-shell-i18n="asp120">تثليث 120°</span></label>
           <label class="chk mini"><input type="checkbox" class="gplAspect" value="60"> <span data-shell-i18n="asp60">تسديس 60°</span></label>
           <label class="chk mini"><input type="checkbox" class="gplAspect" value="180"> <span data-shell-i18n="asp180">مقابلة 180°</span></label>
@@ -562,18 +563,18 @@
   <p class="sigfoot" data-i18n="sigDisclaimer">⚠️ علامات الشراء/البيع على الشارت إشارات تعليمية ناتجة عن التقاء الأدوات (SMC + دايفرجنس RSI + المستويات الكوكبية) لدراسة الأساليب تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.</p>
 </footer>
 
-<script src="lightweight-charts.js?v=56"></script>
-<script src="astro.js?v=56"></script>
-<script src="drawtools.js?v=56"></script>
-<script src="chart.js?v=56"></script>
-<script src="liquidity.js?v=56"></script>
-<script src="app.js?v=56"></script>
+<script src="lightweight-charts.js?v=58"></script>
+<script src="astro.js?v=58"></script>
+<script src="drawtools.js?v=58"></script>
+<script src="chart.js?v=58"></script>
+<script src="liquidity.js?v=58"></script>
+<script src="app.js?v=58"></script>
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').then(reg => { try { reg.update(); } catch (e) {} }).catch(()=>{});
   // When a NEW service worker takes control (new version deployed), reload
   // once so the phone never keeps running the old design/code.
-  const APP_VERSION = '56'; // keep in sync with ?v= assets + sw.js VERSION
+  const APP_VERSION = '58'; // keep in sync with ?v= assets + sw.js VERSION
   let swReloaded = false;
   try { swReloaded = sessionStorage.getItem('gannSwReload') === APP_VERSION; } catch (e) {}
   navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -611,11 +612,11 @@ const SHELL_EN = {
   toolsHead:'🧰 Gann & astro tools (14)', indQuick:'Quick indicators',
   indQuickHint:'Full settings under the ƒx button above the chart',
   toolsNote:'Switch a tool on and its settings appear right under it. The chart opens clean — add only what you need.',
-  gplNote:'GPL = price support/resistance lines derived from a planet’s zodiac position: one astro degree = one price unit. Price touching a line is a possible reversal zone to study.',
+  gplNote:'GPL = support/resistance lines from a planet’s zodiac longitude. Formula: price = (±(longitude ± aspect) + 360k) × price unit (ppd) — one astro degree = ppd price, every full 360° cycle repeats on the price axis, and the line travels at the planet’s own speed (backwards in retrograde; Mirror reverses it). Every cycle crossing the visible price band is drawn, so lines never jump when you pan or switch timeframe. Price touching a line is a possible reversal zone to study.',
   gplGeo:'Geocentric · Earth', gplHelio:'Heliocentric · Sun',
-  gplCycle1:'One cycle', gplCycle2:'Two cycles', gplCycle3:'3 cycles',
+  gplCycle1:'Visible band only', gplCycle2:'+ one 360° cycle around it', gplCycle3:'+ two cycles around it',
   gplSolid:'Solid', gplDashed:'Dashed',
-  gplMirror:'Mirror — reversed falling lines',
+  gplMirror:'Mirror — reversed lines (fall as longitude rises)',
   gplAspectsTitle:'Aspect harmonics (planet vs fixed degrees)',
   asp0:'Conjunction 0°', asp90:'Square 90°', asp120:'Trine 120°', asp60:'Sextile 60°', asp180:'Opposition 180°',
   unitChange:'Change Price Unit?', closePanel:'Close', planetPos:'Planet position in bar', planetPosOpen:'Open (default)', planetPosMid:'Middle', planetPosClose:'Close', scanWarn:'⚠ Marked markets (perp DEX / tokenised gold) are not spot references — the price comes from a Hyperliquid perpetual contract or a gold token, not the underlying spot market.', gplExtraTitle:'Extra planets — select several at once (all their lines are drawn)', fanExtraTitle:'Extra planets — select several at once', selectAllPlanets:'All', selectNonePlanets:'None',

@@ -103,8 +103,8 @@ const I18N = {
     valLabel: 'تحقق خارج العينة (OOS)', cfNoConfig: 'لا توجد توليفة رابحة ≥2:1 على هذا الفريم بعد الرسوم — قراءة الأداة: انتظار', cfUntested: 'هذا الفريم غير مُختبَر بعد — لا نستعير أرقام فريم آخر', cfLowConf: 'ثقة منخفضة — شموع أسبوعية قليلة، الأرقام إرشادية', cfAgree4: 'اتفاق 4 مدارس', cfAgree5: 'اتفاق 5 مدارس', activeTools: 'الأدوات النشطة', noActiveTools: 'لا أدوات نشطة — فعّل أداة لقراءتها',
     confirmedAt: 'تأكد عند', proxyNote: 'عقد/رمز بديل — ليس الأصل نفسه',
     clearConfirm: 'حذف كل رسومات هذا السوق؟',
-    slGplPlanet: 'الكوكب صاحب الخطوط', slGplScale: 'وحدة السعر (سعر كل درجة فلكية °)',
-    slGplSystem: 'النظام الفلكي (من أين نرصد الكوكب؟)', slGplCycles: 'عدد الدورات السعرية الظاهرة',
+    slGplPlanet: 'الكوكب صاحب الخطوط', slGplScale: 'وحدة السعر ppd (سعر كل درجة فلكية °)',
+    slGplSystem: 'النظام الفلكي (من أين نرصد الكوكب؟)', slGplCycles: 'الدورات حول نطاق السعر الظاهر',
     slGplStyle: 'شكل الخط', slSo9Unit: 'وحدة السعر (حجم خطوة المربع)', slSo9Angles: 'الزوايا',
     slGsqMode: 'نوع المربع', slGsqN: 'حجم المربع N (شمعة × وحدة سعر)', slGsqUnit: 'وحدة السعر لكل خانة',
     slGsqGrid: 'تقسيم الشبكة الداخلية', slGsqRepeat: 'تكرار المربع للأمام Repeat',
@@ -288,8 +288,8 @@ const I18N = {
     valLabel: 'Out-of-sample validation (OOS)', cfNoConfig: 'No profitable ≥2:1 combination on this timeframe after fees — tool reading: Wait', cfUntested: 'This timeframe is not backtested yet — no borrowed numbers from another timeframe', cfLowConf: 'Low confidence — few weekly bars, figures are indicative', cfAgree4: '4 schools agree', cfAgree5: '5 schools agree', activeTools: 'Active tools', noActiveTools: 'No active tools — enable a tool to read it',
     confirmedAt: 'Confirmed at', proxyNote: 'Proxy contract/token — not the underlying itself',
     clearConfirm: 'Delete all drawings for this market?',
-    slGplPlanet: 'Planet owning the lines', slGplScale: 'Price unit (price per astro degree °)',
-    slGplSystem: 'Astro system (observed from where?)', slGplCycles: 'Visible price cycles',
+    slGplPlanet: 'Planet owning the lines', slGplScale: 'Price unit ppd (price per astro degree °)',
+    slGplSystem: 'Astro system (observed from where?)', slGplCycles: 'Cycles around the visible price band',
     slGplStyle: 'Line style', slSo9Unit: 'Price unit (square step size)', slSo9Angles: 'Angles',
     slGsqMode: 'Square type', slGsqN: 'Square size N (bars × price unit)', slGsqUnit: 'Price unit per cell',
     slGsqGrid: 'Inner grid division', slGsqRepeat: 'Repeat square forward',
@@ -581,7 +581,7 @@ const SANAD = { on: false, sens: 'balanced', setup: null, setupKey: '', pre: nul
   visible: safeGet('gannSanadVisible') !== '0' }; // legend-chip eye (persisted; config survives)
 /* v18 liquidity (Bookmap layer): persisted on/off + intensity. */
 const LIQ = (() => { const p = safeJSON('gannLiq', {});
-  return { on: !!(p && p.on), intensity: (p && isFinite(p.intensity))
+  return { on: false, /* v58 clean open: liquidity never auto-restores */ intensity: (p && isFinite(p.intensity))
     ? Math.max(0.1, Math.min(1, +p.intensity)) : 0.85, mounted: false, status: '' }; })();
 /* v24: last kind|symbol|label sent to LIQUIDITY (dedupe in
    syncLiquidityMarket). Declared HERE, not beside that function:
@@ -1881,23 +1881,38 @@ function persistedDisplayUnit(marketId, priceHint) {
   store[key] = unit; safeSet('gannDisplayUnits', JSON.stringify(store));
   return unit;
 }
-function pricePerDegree(manual, priceHint, marketId) {
+/* GPL scale with its SOURCE exposed (v56 audit): the readout must say
+   which ppd is actually in force — auto (persisted display unit,
+   1-2-5 nearest price/5000), a manual preset, a custom value, or the
+   silent auto fallback when "custom" is selected but empty/invalid
+   (previously indistinguishable from a real custom scale). */
+function pricePerDegreeInfo(manual, priceHint, marketId) {
   if (manual === 'custom') {
     const inp = $('gplScaleCustom');
     const v = inp ? parseFloat(inp.value) : NaN;
-    if (v > 0 && isFinite(v)) return v;
-  } else if (manual && manual !== 'auto') {
+    if (v > 0 && isFinite(v)) return { ppd: v, mode: 'custom' };
+    const hint = priceHint || (STATE.candles.length ? STATE.candles[STATE.candles.length - 1].c : 100);
+    return { ppd: persistedDisplayUnit(marketId, hint), mode: 'custom-invalid-auto' };
+  }
+  if (manual && manual !== 'auto') {
     const v = parseFloat(manual); // manual incl. fractional 0.001/0.01
-    if (v > 0 && isFinite(v)) return v;
+    if (v > 0 && isFinite(v)) return { ppd: v, mode: 'manual' };
   }
   const hint = priceHint || (STATE.candles.length ? STATE.candles[STATE.candles.length - 1].c : 100);
-  return persistedDisplayUnit(marketId, hint);
+  return { ppd: persistedDisplayUnit(marketId, hint), mode: 'auto' };
 }
-function gplPriceAt(planet, date, ppd, refPrice, refLon) {
-  // Exact GPL definition: price = (longitude + 360k) * ppd, i.e. price/ppd ≡ lon (mod 360).
-  // k is chosen per point nearest the reference price so the line is continuous
-  // across the 360°→0° longitude wrap (a fixed k produced a 360*ppd jump).
-  const lon = geoLonC(planet, date.getTime());
+function pricePerDegree(manual, priceHint, marketId) {
+  return pricePerDegreeInfo(manual, priceHint, marketId).ppd;
+}
+function gplPriceAt(planet, date, ppd, refPrice, system) {
+  // Exact GPL definition: price = (longitude + 360k) * ppd, i.e.
+  // price/ppd ≡ lon (mod 360). refPrice ONLY picks which rung k of the
+  // infinite ladder is returned (the one nearest it); it never shifts
+  // the ladder itself. system 'helio' reads the heliocentric longitude
+  // (the old signature had an unused refLon and silently forced geo).
+  const lon = (system === 'helio' && typeof planetLon === 'function')
+    ? planetLon(planet, date.getTime(), 'helio')
+    : geoLonC(planet, date.getTime());
   const k = Math.round((refPrice / ppd - lon) / 360);
   return (lon + 360 * k) * ppd;
 }
@@ -1917,6 +1932,21 @@ function gplFamilies(aspects, mirror) {
   return fams;
 }
 function gplBase(fam, lon) { return fam.mir ? -(lon + fam.sign * fam.asp) : (lon + fam.sign * fam.asp); }
+/* One rung of the ladder, absolute k: price = (base + 360k) * ppd.
+   As lon wraps 360°→0° this rung drops by 360*ppd and rung k+1 takes
+   over its exact continuation — the ladder SET is continuous; any
+   single rung is not. Painters must draw the set, not one rung. */
+function gplRungPrice(fam, lon, ppd, k) {
+  return (gplBase(fam, lon) + 360 * k) * ppd;
+}
+/* Nearest-rung price to refPrice (+ cycle rungs). Correct for
+   distance/nearest-level questions (classify, touches, S/R). NOT a
+   drawing primitive: with a fixed refPrice the returned rung is
+   trapped within ±180*ppd of it and teleports by 360*ppd when the
+   planet crosses the opposite point or the anchor is re-planted past
+   a rung midpoint (v56 audit: ref 99,000→100,000 at ppd 20 moved the
+   lon=100° line 95,600→102,800 with the planet standing still, and
+   historical candles far from today's price had no lines at all). */
 function gplLinePrice(fam, lon, ppd, refPrice, cycle) {
   const base = gplBase(fam, lon);
   const k = Math.round((refPrice / ppd - base) / 360) + (cycle || 0);
@@ -1928,17 +1958,57 @@ function gplCycleOffsets(cycles) {
   const out = []; for (let k = -r; k <= r; k++) out.push(k);
   return out;
 }
+/* Every rung k whose price can intersect the price band [lo, hi] while
+   the family's base sweeps [baseMin, baseMax] over the drawn bars.
+   This is the drawing set: it depends only on the band actually on
+   screen, never on a planted anchor, so panning into history, price
+   drifting, or re-toggling the tool cannot teleport a line — rungs
+   enter/leave only at the band edge, exactly like the infinite
+   ladder. Capped at maxRungs (a ppd far too small for the band would
+   need hundreds of rungs and paint the plot solid); when capped, the
+   rungs nearest the band centre are kept and truncated=true so the
+   readout can say so honestly. */
+function gplRungsInBand(baseMin, baseMax, ppd, lo, hi, maxRungs) {
+  if (!(ppd > 0) || !isFinite(ppd) || !(hi >= lo)) return { ks: [], truncated: false, total: 0 };
+  const cap = Math.max(1, maxRungs || 25);
+  const kMin = Math.ceil((lo / ppd - baseMax) / 360);
+  const kMax = Math.floor((hi / ppd - baseMin) / 360);
+  const total = Math.max(0, kMax - kMin + 1);
+  if (!total) return { ks: [], truncated: false, total: 0 };
+  let from = kMin, to = kMax;
+  if (total > cap) {
+    const mid = (lo + hi) / 2 / ppd;
+    const kMid = Math.round((mid - (baseMin + baseMax) / 2) / 360);
+    from = Math.max(kMin, kMid - Math.floor(cap / 2));
+    to = Math.min(kMax, from + cap - 1);
+    from = Math.max(kMin, to - cap + 1);
+  }
+  const ks = []; for (let k = from; k <= to; k++) ks.push(k);
+  return { ks, truncated: total > cap, total };
+}
+/* Signed longitude speed in deg/day at ms (unwrap-safe), so the
+   readout can state how fast a line actually travels: ppd × speed
+   price units per day. Retrograde planets give a negative speed and
+   their direct lines genuinely fall; mirror lines do the opposite. */
+function gplLonSpeedDegPerDay(planet, ms, system) {
+  const a = planetLon(planet, ms, system);
+  const b = planetLon(planet, ms + 86400000, system);
+  let d = b - a; if (d > 180) d -= 360; if (d < -180) d += 360;
+  return d;
+}
 function gplSettings() {
   const aspects = [...document.querySelectorAll('.gplAspect:checked')].map(c => parseFloat(c.value));
   const extra = [...document.querySelectorAll('.gplPlanetChk:checked')].map(c => c.value);
   const primary = $('gplPlanet') ? $('gplPlanet').value : 'Jupiter';
+  const scale = pricePerDegreeInfo($('gplScale') ? $('gplScale').value : 'auto');
   return {
     system: ($('gplSystem') || {}).value || 'geo',
     cycles: parseInt(($('gplCycles') || {}).value || '1'),
     mirror: !!($('gplMirror') && $('gplMirror').checked),
     aspects: aspects.length ? aspects : [0],
     planets: [...new Set([primary, ...extra])],
-    ppd: pricePerDegree($('gplScale') ? $('gplScale').value : 'auto'),
+    ppd: scale.ppd,
+    ppdMode: scale.mode, // auto | manual | custom | custom-invalid-auto
   };
 }
 /* Nearest astro S/R (reference Daily Report core): closest GPL line above
@@ -1953,7 +2023,10 @@ function nearestAstroSR(price, ms, opts) {
   for (const planet of planets) {
     const lon = planetLon(planet, ms, system);
     for (const fam of fams) {
-      for (const cyc of gplCycleOffsets(o.cycles || 2)) {
+      /* At least [-1,0,1]: with cycle 0 alone the nearest rung can sit
+         below price while the true nearest ABOVE is the next rung up,
+         which was then missed entirely (v56 audit). */
+      for (const cyc of gplCycleOffsets(Math.max(2, o.cycles || 2))) {
         const p = gplLinePrice(fam, lon, ppd, price, cyc);
         if (!isFinite(p) || p <= 0) continue;
         const rec = { p, planet, asp: fam.asp, family: fam.label, src: 'GPL ' + planetName(planet) + ' ' + fam.label };
@@ -2430,13 +2503,24 @@ function paintOverlays(ctx, H) {
     return true;
   };
 
-  /* --- GPL: lon±asp families (+ true mirror), symmetric cycles --- */
+  /* --- GPL: lon±asp families (+ true mirror), full ladder in band ---
+     v56 audit fix: the old painter drew ONE rung per family, chosen
+     nearest a planted refPrice (± cycle offsets). That rung is trapped
+     within ±180*ppd of the anchor and teleports by 360*ppd when the
+     planet crosses the opposite point, when the anchor is re-planted
+     past a rung midpoint, or simply never appears near historical
+     candles far from today's price. The ladder itself —
+     price = (±(lon ± asp) + 360k) * ppd for ALL integer k — never
+     moves; only which rungs intersect the visible price band changes.
+     So draw exactly those rungs (gplRungsInBand). The "cycles"
+     setting now widens the band by that many extra 360° cycles on
+     each side instead of anchoring rungs to a planted price. */
   runTool('GPL', () => { if (on('tGPL')) {
-    if (!A.gpl) captureAnchors('tGPL');
     const system = val('gplSystem', 'geo');
-    const cycles = gplCycleOffsets(val('gplCycles', '1'));
+    const cycleSetting = Math.max(1, Math.min(3, parseInt(val('gplCycles', '1')) || 1));
     const mirror = on('gplMirror');
     const dashed = val('gplStyle', 'solid') === 'dashed';
+    const scaleInfo = pricePerDegreeInfo(val('gplScale', 'auto'));
     if (!paintOverlays._aspNodes || !paintOverlays._aspNodes.length)
       paintOverlays._aspNodes = [...document.querySelectorAll('.gplAspect')];
     if (!paintOverlays._plNodes || !paintOverlays._plNodes.length)
@@ -2449,42 +2533,121 @@ function paintOverlays(ctx, H) {
        tool never silently vanishes or silently re-adds 90° (fix pass B). */
     const noAspects = !aspects.length;
     const fams = gplFamilies(noAspects ? [0] : aspects, mirror);
-    const refPrice = (A.gpl && A.gpl.refPrice) || last.c; // planted: cycle choice never jumps on ticks
+    /* v58 (Khaled): one clear line per planet by default. The full
+       ladder (every 360k rung) only when he explicitly opts in via
+       extra aspect angles, Mirror, or cycles > 1. */
+    const singleLine = !mirror && cycleSetting === 1 &&
+      aspects.every(a => a === 0);
+    /* Visible candle band, widened past the axis pad and by the extra
+       cycles the user asked for. mn/mx already carry an 8% pad. */
+    const bandPad = Math.max((mx - mn) * 0.35, 90 * ppd) + (cycleSetting - 1) * 360 * ppd;
+    const bandLo = mn - bandPad, bandHi = mx + bandPad;
     if (dashed || noAspects) ctx.setLineDash([6, 4]);
-    let gplOnPlot = false, gplNearestP = null;
+    let gplOnPlot = false, gplTruncated = false;
     for (const planet of planets) {
       const col = planetColor(planet);
       const lons = new Float64Array(Math.max(0, endVis - start));
       for (let i = start; i < endVis; i++) lons[i - start] = planetLon(planet, planetBarTime(timeAt(i)), system);
+      const lonLast = planetLon(planet, planetBarTime(last.t), system);
       for (const fam of fams) {
-        for (const cyc of cycles) {
-          const main = cyc === 0 && fam.asp === 0 && !fam.mir;
+        let baseMin = Infinity, baseMax = -Infinity;
+        for (let i = 0; i < lons.length; i++) {
+          const b = gplBase(fam, lons[i]);
+          if (b < baseMin) baseMin = b;
+          if (b > baseMax) baseMax = b;
+        }
+        if (!isFinite(baseMin)) continue;
+        const rungs = gplRungsInBand(baseMin, baseMax, ppd, bandLo, bandHi, 25);
+        if (rungs.truncated) gplTruncated = true;
+        /* Bold rung = the 0° rung nearest the live price right now. */
+        const mainK = Math.round((last.c / ppd - gplBase(fam, lonLast)) / 360);
+        const drawKs = singleLine ? [mainK] : rungs.ks;
+        for (const k of drawKs) {
+          const main = k === mainK && fam.asp === 0 && !fam.mir;
           ctx.strokeStyle = col + (main && !noAspects ? '' : '88');
           ctx.lineWidth = main ? 1.6 : 1.1;
-          ctx.beginPath(); let started = false, prevP = null;
+          ctx.beginPath(); let started = false, prevP = null, prevGy = null;
           for (let i = start; i < endVis; i++) {
-            const p = gplLinePrice(fam, lons[i - start], ppd, refPrice, cyc);
-            if (gplNearestP == null || Math.abs(p - last.c) < Math.abs(gplNearestP - last.c)) gplNearestP = p;
-            if (p < mn - pad * 4 || p > mx + pad * 4) { started = false; prevP = null; continue; }
+            const p = gplRungPrice(fam, lons[i - start], ppd, k);
+            /* Longitude wrap: this rung drops 360*ppd and rung k+1
+               continues it — break the segment, never streak. */
             if (prevP != null && Math.abs(p - prevP) > 180 * ppd) started = false;
-            if (!started) { ctx.moveTo(X(i), Y(p)); started = true; } else ctx.lineTo(X(i), Y(p));
             const gy = Y(p);
-            if (gy >= 0 && gy <= plotH) gplOnPlot = true;
-            prevP = p;
+            if (!started) { ctx.moveTo(X(i), gy); started = true; } else ctx.lineTo(X(i), gy);
+            if (isFinite(gy) && ((gy >= 0 && gy <= plotH) ||
+                (prevGy != null && isFinite(prevGy) && (prevGy < 0) !== (gy < 0) && (prevGy > plotH) !== (gy > plotH))))
+              gplOnPlot = true;
+            prevP = p; prevGy = gy;
           }
           ctx.stroke();
+          /* v58: every planetary line is named on-chart (planet +
+             angle) so Khaled always knows what a line is. */
+          if (k === mainK) {
+            const lp = gplRungPrice(fam, lonLast, ppd, k);
+            const ly = Y(lp);
+            if (isFinite(ly) && ly >= 8 && ly <= plotH - 4) {
+              const txt = planetName(planet) + ' ' + (fam.mir ? 'Mirror ' : '') +
+                (fam.asp === 0 ? '0°' : '±' + fam.asp + '°');
+              ctx.save(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+              ctx.font = '600 11px system-ui, sans-serif';
+              const tw = ctx.measureText(txt).width;
+              const lx = Math.max(plotX + 4, plotW - tw - 14);
+              ctx.fillStyle = 'rgba(10,14,22,.78)';
+              ctx.fillRect(lx - 4, ly - 14, tw + 8, 15);
+              ctx.fillStyle = col; ctx.textBaseline = 'alphabetic';
+              ctx.fillText(txt, lx, ly - 3);
+              ctx.restore();
+            }
+          }
         }
       }
     }
     ctx.setLineDash([]);
-    if (!gplOnPlot && gplNearestP != null) edgeTickY(gplNearestP, '#f0c86e'); // zoomed away from every line
     const sr = nearestAstroSR(last.c, last.t, { ppd, system, planets, aspects: noAspects ? [0] : aspects, mirror });
+    if (!gplOnPlot && (sr.above || sr.below)) {
+      const near = !sr.below ? sr.above : !sr.above ? sr.below
+        : (Math.abs(sr.above.p - last.c) < Math.abs(sr.below.p - last.c) ? sr.above : sr.below);
+      edgeTickY(near.p, '#f0c86e'); // zoomed away from every line
+    }
+    /* Readout states the actual logic, not just the tool name: system,
+       ppd in force + where it came from, the formula, what one full
+       360° cycle is worth, and how fast the primary planet's line is
+       travelling right now (ppd × longitude speed). */
+    const modeTxt = scaleInfo.mode === 'auto' ? (ar ? 'تلقائي' : 'auto')
+      : scaleInfo.mode === 'manual' ? (ar ? 'يدوي' : 'manual')
+      : scaleInfo.mode === 'custom' ? (ar ? 'مخصص' : 'custom')
+      : (ar ? '⚠️ مخصص فارغ/غير صالح — يُستخدم التلقائي' : '⚠️ custom empty/invalid — auto in use');
+    const primary = planets[0];
+    const lonNow = planetLon(primary, planetBarTime(last.t), system);
+    const speed = gplLonSpeedDegPerDay(primary, last.t, system);
+    const helioNote = system === 'helio' && planets.includes('Sun')
+      ? (ar ? ' • الشمس Helio = خط طول الأرض' : ' • Helio Sun = Earth longitude') : '';
+    const formula = ar
+      ? 'السعر = (±(خط الطول ± الزاوية) + 360k) × ' + ppd
+      : 'price = (±(lon ± asp) + 360k) × ' + ppd;
     info.push('GPL: ' + planets.map(planetName).join(' + ') + ' • ' + system.toUpperCase() +
-      ' • Price Unit ' + ppd + (mirror ? ' • Mirror' : '') +
+      ' • ppd ' + ppd + (ar ? '/° (' : '/° (') + modeTxt + ')' +
+      ' • 360° = ' + fmtPrice(360 * ppd) + (mirror ? ' • Mirror' : '') +
       ' • ' + (noAspects
         ? (ar ? 'كل الزوايا مطفية — يُرسم خط 0° الأساسي فقط (متقطع)' : 'all aspects off — main 0° line only (dashed)')
         : aspects.map(a => '±' + a + '°').join('/')) +
-      (cycles.length > 1 ? ' • ' + cycles.length + (ar ? ' دورات' : ' cycles') : ''));
+      ' • ' + planetName(primary) + ' ' + lonNow.toFixed(2) + '° ' +
+      (speed >= 0 ? '+' : '') + speed.toFixed(3) + '°/' + (ar ? 'يوم' : 'day') +
+      ' (' + (speed * ppd >= 0 ? '+' : '') + fmtPrice(speed * ppd) + '/' + (ar ? 'يوم' : 'day') + ')' +
+      helioNote +
+      (gplTruncated ? (ar ? ' • ⚠️ المقياس صغير جدًا على النطاق — تُرسم أقرب الدورات فقط' : ' • ⚠️ scale too small for the band — nearest cycles only') : ''));
+    info.push(formula + (ar
+      ? ' — كل درجة فلكية = ' + ppd + ' سعر، والخط يتحرك بسرعة الكوكب نفسه (يرجع للخلف في التراجع، وMirror عكسه).'
+      : ' — one astro degree = ' + ppd + ' price; the line travels at the planet’s own speed (backwards in retrograde, Mirror reversed).'));
+    const formulaEl = elC('gplFormula');
+    if (formulaEl) {
+      const txt = formula + ' • ' + system.toUpperCase() + ' • ppd ' + ppd + '/° (' + modeTxt + ')' +
+        ' • 360° = ' + fmtPrice(360 * ppd) + ' • 90° = ' + fmtPrice(90 * ppd) +
+        ' • ' + planetName(primary) + ' ' + lonNow.toFixed(2) + '° (' +
+        (speed >= 0 ? '+' : '') + speed.toFixed(3) + '°/' + (ar ? 'يوم' : 'day') + ' = ' +
+        (speed * ppd >= 0 ? '+' : '') + fmtPrice(speed * ppd) + '/' + (ar ? 'يوم' : 'day') + ')' + helioNote;
+      if (formulaEl.textContent !== txt) formulaEl.textContent = txt;
+    }
     if (sr.above || sr.below) info.push(t('astroSR') + ': ' +
       (sr.below ? t('nearestBelow') + ' ' + fmtPrice(sr.below.p) + ' (' + sr.below.src + ')' : '') +
       (sr.above && sr.below ? ' • ' : '') +
@@ -3545,7 +3708,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=56');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=57');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -5567,6 +5730,16 @@ function restorePrefs() {
     $('chartTypeSel').value = p.chartType; GannChart.setChartType(p.chartType);
   }
   if (p.log) { logOn = true; $('logBtn').classList.add('active'); $('logBtn').setAttribute('aria-pressed', 'true'); GannChart.setLogScale(true); }
+  /* v58 one-time migration: extra GPL angles/planets that were
+     default-on (90°) or accumulated are reset — one line per planet
+     until Khaled explicitly opts in again. */
+  if (safeGet('gannV58') !== '1') {
+    document.querySelectorAll('.gplAspect').forEach(c => c.checked = c.value === '0');
+    document.querySelectorAll('.gplPlanetChk,.fanPlanetChk').forEach(c => c.checked = false);
+    if ($('gplMirror')) $('gplMirror').checked = false;
+    if ($('gplCycles')) $('gplCycles').value = '1';
+    safeSet('gannV58', '1');
+  }
   /* CLEAN OPEN: tools + indicators OFF on entry, whatever was persisted. */
   for (const id of TOOL_IDS) if ($(id)) $(id).checked = false;
   if (typeof setSanadOn === 'function') setSanadOn(false, true); // clean open
@@ -5687,9 +5860,12 @@ document.querySelectorAll('#tfBar button').forEach(b => b.onclick = () => {
 /* Indicators panel */
 document.querySelectorAll('#indGrid input[data-ind]').forEach(cb => {
   cb.addEventListener('change', () => {
+    const restoreFraming = (window.GannChart && GannChart.preserveFraming)
+      ? GannChart.preserveFraming() : null; // v58: no chart jump
     GannChart.setIndicator(cb.dataset.ind, cb.checked);
     if (cb.dataset.ind === 'rsi') $('tRSI').checked = cb.checked;
     savePrefs();
+    if (restoreFraming) restoreFraming();
   });
 });
 /* Market search: visible tappable results (Arabic + English names, honest
@@ -5882,6 +6058,11 @@ function scrollChartIntoView() {
 for (const id of ['tGPL', 'tSO9', 'tGSq', 'gsqMode', 'gsqN', 'gsqUnit', 'gsqGrid', 'gsqCustomN', 'tFan', 'tAstroFan', 'tSquare', 'tSMC', 'tEvents', 'tMoon', 'tElliott', 'tFib', 'tSignals', 'tNatal', 'gplPlanet', 'gplScale', 'gplScaleCustom', 'fanPlanet', 'natalDate', 'orbInput', 'gplSystem', 'gplCycles', 'gplStyle', 'gplMirror', 'so9Unit', 'so9UnitCustom', 'so9Angles', 'fanSystem', 'fanScale', 'fanUnitSel', 'fanModeSel', 'ptsHits', 'ptsMoves', 'gsqCircle', 'gsqCross', 'gsqRepeat', 'scanTf', 'scanDivType', 'scanMaxDist', 'scanLookback', 'scanPlanet', 'cycPlanet', 'alertPlanet', 'fibDir', 'smcEvents', 'smcOB', 'smcFVG', 'evDensity', 'evAspects', 'evStations', 'moonQuarters', 'ellCount', 'ellMarkers', 'fibToolDir', 'fibExt', 'rsiDivShow', 'rsiDivKind', 'sigMin', 'sigTicks', 'natalLevels']) {
   const el = $(id); if (!el) continue;
   el.addEventListener('change', () => {
+    /* v58: adding a tool/indicator must NEVER move the chart —
+       capture framing first, restore after; no anchor framing,
+       no page scroll. */
+    const restoreFraming = (window.GannChart && GannChart.preserveFraming)
+      ? GannChart.preserveFraming() : null;
     if (id === 'fanPlanet') el.dataset.userSet = '1'; // persists (audit 7)
     if (id === 'fanUnitSel' && $('fanModeSel'))
       $('fanModeSel').value = el.value === 'custom' ? 'custom' : 'dynamic'; // merged fan control mirror
@@ -5891,27 +6072,34 @@ for (const id of ['tGPL', 'tSO9', 'tGSq', 'gsqMode', 'gsqN', 'gsqUnit', 'gsqGrid
         if (el.checked) AUTO.userUnchecked.delete(id); else AUTO.userUnchecked.add(id);
       }
       if (!el.checked) clearToastIfOwner(id); // v41: GPL off = its toast gone
-      if (el.checked) { prefillCalcs(); setTimeout(() => { frameToolAnchor(id); tvToast(toolToastText(id), id); scrollChartIntoView(); }, 70); }
+      if (el.checked) { prefillCalcs(); setTimeout(() => { tvToast(toolToastText(id), id); }, 70); }
       if (typeof syncPresetButtons === 'function' && !applyPreset._busy) syncPresetButtons();
     }
     syncCustomInputs();
     savePrefs(); if (STATE.candles.length) drawChart();
+    if (restoreFraming) restoreFraming();
   });
 }
 $('tRSI').addEventListener('change', () => {
+  const restoreFraming = (window.GannChart && GannChart.preserveFraming)
+    ? GannChart.preserveFraming() : null;
   const cb = document.querySelector('#indGrid input[data-ind="rsi"]');
   if (cb) cb.checked = $('tRSI').checked;
   GannChart.setIndicator('rsi', $('tRSI').checked);
   savePrefs();
   if (STATE.candles.length) drawChart();
-  if ($('tRSI').checked) setTimeout(() => { tvToast(toolToastText('tRSI')); scrollChartIntoView(); }, 70);
+  if (restoreFraming) restoreFraming();
+  if ($('tRSI').checked) setTimeout(() => { tvToast(toolToastText('tRSI')); }, 70);
 });
 if ($('fanModeSel')) $('fanModeSel').addEventListener('change', () => {
   if ($('fanUnitSel')) $('fanUnitSel').value = $('fanModeSel').value === 'custom' ? 'custom' : 'auto';
   syncCustomInputs();
 });
 $('fanUnitVal').addEventListener('change', () => { if (STATE.candles.length) drawChart(); });
-document.querySelectorAll('.gplAspect').forEach(c => c.addEventListener('change', () => { savePrefs(); if (STATE.candles.length) drawChart(); }));
+document.querySelectorAll('.gplAspect').forEach(c => c.addEventListener('change', () => {
+  const r = (window.GannChart && GannChart.preserveFraming) ? GannChart.preserveFraming() : null;
+  savePrefs(); if (STATE.candles.length) drawChart(); if (r) r();
+}));
 fillPlanetSelects();
 GannChart.init($('tvchart'), {
   onBarClick: idx => {

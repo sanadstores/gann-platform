@@ -95,13 +95,33 @@
      and stack it over the overlay. Idempotent; called on overlay
      paint / settings / pane resize so an LWC re-create (theme
      toggle) is re-offset on the next frame. */
+  let cancelPendingCrosshair = null;
   function clearCrosshair() {
+    if (cancelPendingCrosshair) cancelPendingCrosshair();
+    try { scrubPt = null; } catch (e) {}
     for (const c of [chart, rsiChart, macdChart])
       if (c && c.clearCrosshairPosition) { try { c.clearCrosshairPosition(); } catch (e) {} }
     hoverPt = null; hideAxisPlus();
     if (candles.length) updateLegend(candles[candles.length - 1]);
   }
-  function syncAttribution() {
+  /* Smoothness: syncAttribution runs on EVERY overlay paint. The full
+     scan is 3 getElementById + up to 9 querySelector + 28 style reads
+     per frame — pure DOM churn during pan. Fast path: cached logos
+     still connected + already converted => nothing to do. LWC
+     recreates the anchor on theme change (cached node disconnects =>
+     immediate full scan); a same-node restyle is caught by the 1.5s
+     revalidation. External callers force the full scan. */
+  let attrCache = null, attrCheckedAt = 0;
+  function syncAttribution(force) {
+    const now = Date.now();
+    if (!force && attrCache && now - attrCheckedAt < 1500 &&
+        attrCache.every(e => e.logo.isConnected && e.logo.dataset &&
+                             e.logo.dataset.tvAttr === '1')) return;
+    attrCheckedAt = now;
+    syncAttributionFull();
+  }
+  function syncAttributionFull() {
+    const found = [];
     try {
       const jobs = [['tvwrap', 34], ['rsipane', 8], ['macdpane', 8]];
       for (const [id, bottom] of jobs) {
@@ -138,8 +158,11 @@
         set('background', 'var(--bg)'); set('box-sizing', 'border-box');
         set('transform', 'none'); set('clip-path', 'none');
         set('opacity', '1'); set('visibility', 'visible');
+        if (logo.dataset) logo.dataset.tvAttr = '1';
+        found.push({ logo: logo });
       }
     } catch (e) { /* attribution cosmetics must never break paint */ }
+    attrCache = found.length ? found : null;
   }
   function theme() {
     // v19 lane B: light bg must get dark axis text/borders/crosshair
@@ -430,6 +453,9 @@
   })();
   let drawState = { magnet: false, lockAll: false, hideAll: false };
   try { Object.assign(drawState, JSON.parse(localStorage.getItem('gannDrawState') || '{}')); } catch (e) {}
+  /* v58 clean open (Khaled): saved drawings never show on entry —
+     chart opens empty; eye button or drawing something new reveals. */
+  drawState.hideAll = true;
   let pending = [];            // anchors collected for the active tool
   let hoverPt = null;          // {x,y,time,price}
   let selectedId = null;
@@ -746,6 +772,14 @@
       return;
     }
     const now = Date.now();
+    /* Smoothness: a live tick must not steal the frame from a pan /
+       drag / pinch. Non-force indicator recompute (O(n) arrays +
+       series updates) defers while the user is interacting, with a
+       trailing run so the final tick still lands after release. */
+    if (!force && interactingNow()) {
+      if (!indTrailTimer) indTrailTimer = setTimeout(() => { indTrailTimer = null; refreshIndicators(false); }, 260);
+      return;
+    }
     /* v25: 5/s max on the tick path (was ~8/s full-array recompute)
        with a trailing run; identical last bar = no recompute at all. */
     if (!force && now - lastIndCalc < 200) {
@@ -855,6 +889,16 @@
       autoscaleInfoProvider: noAutoscale });
     try { s.setData(futureWhitespace()); } catch (e) {}
     return s;
+  }
+  /* Smoothness: range-change fires per LWC move (up to 4x/frame in a
+     fling); syncing both panes per event repainted RSI+MACD 8x/frame.
+     Store the latest range and flush once per animation frame, in
+     step with the overlay paint. */
+  let pendingPaneRange = null;
+  function flushPaneSync() {
+    if (!pendingPaneRange) return;
+    const r = pendingPaneRange; pendingPaneRange = null;
+    syncPane(rsiChart, r); syncPane(macdChart, r);
   }
   function syncPane(pane, range) {
     if (!pane || !chart) return;
@@ -1082,8 +1126,60 @@
      between the two neighbouring INTEGER logical coordinates instead.
      This is the single funnel for fractional logicals (xTimeCoord,
      helpers.x, fan geometry via H.x). */
+  /* Smoothness: per-frame coordinate cache. The x mapping is linear
+     (x = x0 + (i-L0)*pxPerBar) and the y mapping is linear in price
+     (normal mode) or log-price (log mode), so ONE derivation per frame
+     replaces an LWC call per point — the painter + drawings asked
+     ~700 coordinate questions per pan frame. helpers() validates the
+     cache (range + price probe + axis widths + size: 2 LWC calls);
+     range-change / resize invalidate it outright, so a stale mapping
+     can never paint. % mode keeps the direct LWC path for y. */
+  let coordCache = null, chartW = 0, chartH = 0;
+  function elW() { return chartW || (el ? el.clientWidth : 0); }
+  function elH() { return chartH || (el ? el.clientHeight : 0); }
+  function refreshCoordCache(sw, w, h) {
+    if (!chart || !candleSeries) { coordCache = null; return null; }
+    const r = chart.timeScale().getVisibleLogicalRange();
+    if (!r) { coordCache = null; return null; }
+    const probe = candles.length ? candles[candles.length - 1].c : 100;
+    const probeY = candleSeries.priceToCoordinate(probe);
+    const c = coordCache;
+    if (c && c.from === r.from && c.to === r.to && c.mode === cfg.scaleMode &&
+        c.side === cfg.scaleSide && c.lw === sw.lw && c.rw === sw.rw &&
+        c.w === w && c.h === h && c.probe === probe && c.probeY === probeY)
+      return c;
+    const ts = chart.timeScale();
+    const L0 = Math.floor(r.from);
+    const x0 = ts.logicalToCoordinate(L0);
+    let x1 = ts.logicalToCoordinate(L0 + 10), span = 10;
+    if (x0 == null || x1 == null || x1 === x0) { x1 = ts.logicalToCoordinate(L0 + 1); span = 1; }
+    if (x0 == null || x1 == null || x1 === x0) { coordCache = null; return null; }
+    let yKind = null, yA = 0, yB = 0;
+    const pTop = candleSeries.coordinateToPrice(0);
+    const pBot = candleSeries.coordinateToPrice(100);
+    if (pTop != null && pBot != null && isFinite(pTop) && isFinite(pBot) && pTop !== pBot) {
+      if (cfg.scaleMode === 1) {
+        if (pTop > 0 && pBot > 0) {
+          yB = 100 / (Math.log(pTop) - Math.log(pBot)); yA = yB * Math.log(pTop); yKind = 'log';
+        }
+      } else if (cfg.scaleMode === 0) {
+        yB = 100 / (pTop - pBot); yA = yB * pTop; yKind = 'lin';
+      }
+    }
+    coordCache = { from: r.from, to: r.to, mode: cfg.scaleMode, side: cfg.scaleSide,
+      lw: sw.lw, rw: sw.rw, w: w, h: h, probe: probe, probeY: probeY,
+      L0: L0, x0: x0, pxPerBar: (x1 - x0) / span, yKind: yKind, yA: yA, yB: yB };
+    return coordCache;
+  }
+  function coordY(p) {
+    const c = coordCache;
+    if (!c || !c.yKind || !isFinite(p)) return null;
+    if (c.yKind === 'log') return p > 0 ? c.yA - c.yB * Math.log(p) : null;
+    return c.yA - c.yB * p;
+  }
   function logicalX(i) {
     if (!chart || !isFinite(i)) return -9999;
+    if (coordCache) return coordCache.x0 + (i - coordCache.L0) * coordCache.pxPerBar;
     const ts = chart.timeScale();
     const lo = Math.floor(i), frac = i - lo;
     const xLo = ts.logicalToCoordinate(lo);
@@ -1100,6 +1196,7 @@
      finger; anchors now plant where the finger actually is.) */
   function logicalAtX(px) {
     if (!chart) return null;
+    if (coordCache) return coordCache.L0 + (px - coordCache.x0) / coordCache.pxPerBar;
     const r = chart.timeScale().getVisibleLogicalRange();
     const base = r ? Math.floor(r.from) : 0;
     const x0 = logicalX(base), x1 = logicalX(base + 1);
@@ -1115,7 +1212,10 @@
     // Direct lookup only for an exact-second time: sec() floors, so a
     // body-dragged anchor at bar+400ms used to snap back to the bar x
     // (visible drift on 30s/1m). Sub-second anchors interpolate below.
-    if (ms % 1000 === 0) {
+    // With a valid coord cache the interpolation below is exact for
+    // bar times (frac=0) and identical for gap times (direct lookup
+    // returned null there), so the LWC call is skipped per point.
+    if (!coordCache && ms % 1000 === 0) {
       const direct = ts.timeToCoordinate(sec(ms));
       if (direct != null) return direct;
     }
@@ -1131,12 +1231,17 @@
     const frac = (ms - candles[lo].t) / Math.max(1, candles[hi].t - candles[lo].t);
     return logicalX(lo + frac);
   }
-  let scaleWidthCache = null; // kept for invalidation sites; see below
-  function scaleWidths() {
-    // Always ask LWC: the axis width also changes with label magnitude
-    // (BTC -> sub-$1 market) and log/% mode, not just side/container
-    // width — the old cache then clipped drawings under the axis.
-    // width() is a cheap field read; helpers() is per-frame, not per-item.
+  let scaleWidthCache = null;
+  function scaleWidths(wHint) {
+    // Axis width changes with label magnitude (BTC -> sub-$1 market),
+    // log/% mode, side and container width — the old unconditional
+    // cache clipped drawings under the axis. Key the cache on exactly
+    // those inputs (price magnitude + precision cover label length);
+    // resize/settings invalidate it outright.
+    const probe = candles.length ? candles[candles.length - 1].c : 0;
+    const mag = probe > 0 ? Math.floor(Math.log10(probe)) : 0;
+    const key = [cfg.scaleSide, cfg.scaleMode, wHint || 0, mag, pricePrecision].join('|');
+    if (scaleWidthCache && scaleWidthCache.key === key) return scaleWidthCache;
     const w = side => { try { return chart.priceScale(side).width() || 64; } catch (e) { return 64; } };
     /* v24: lw is the real left axis OR the blank tick gutter — either
        way the plot starts at lw, and every overlay/liquidity x uses it. */
@@ -1145,7 +1250,8 @@
       try { lw = chart.priceScale('left').width() || 0; } catch (e) {}
       if (!lw) lw = cfg.scaleSide === 'left' ? 64 : leftGutter();
     }
-    return { lw: lw, rw: cfg.scaleSide === 'right' ? w('right') : 0 };
+    scaleWidthCache = { key: key, lw: lw, rw: cfg.scaleSide === 'right' ? w('right') : 0 };
+    return scaleWidthCache;
   }
   /* Forward projection geometry for the app painter (fans etc.).
      A fan anchored at bar `anchorI` projects FORWARD to the visible right
@@ -1164,16 +1270,19 @@
   }
   let Hcache = null;
   function helpers() {
-    const ts = chart.timeScale();
-    const sw = scaleWidths();
+    const w = elW(), h = elH();
+    const sw = scaleWidths(w);
+    refreshCoordCache(sw, w, h);
     // One reused helpers object (fields refreshed per call): allocating
     // H + closures every overlay frame was pure GC pressure during pan.
     const H = Hcache || (Hcache = {
       w: 0, h: 0, plotX: 0, plotW: 0, plotH: 0,
       x: logicalX, // interpolates fractional indices (see logicalX)
       xTime: xTimeCoord,
-      y: p => { const v = candleSeries.priceToCoordinate(p); return v == null ? -9999 : v; },
-      visible: () => ts.getVisibleLogicalRange(),
+      y: p => { const v = coordY(p); if (v != null) return v;
+        const d = candleSeries.priceToCoordinate(p); return d == null ? -9999 : d; },
+      visible: () => coordCache ? { from: coordCache.from, to: coordCache.to }
+                                 : chart.timeScale().getVisibleLogicalRange(),
       candles: candles,
       /* v12 additive: future-whitespace aware indices for painters.
          lastIndex = last real candle; painters may draw up to
@@ -1206,16 +1315,22 @@
       projectForward: (anchorI, anchorPrice, slopePerBar, endI) =>
         fanSegment(H, anchorI, anchorPrice, 1, slopePerBar, 1, endI),
     });
-    H.w = el.clientWidth; H.h = el.clientHeight;
+    H.w = w; H.h = h;
     H.plotX = sw.lw; H.plotW = H.w - sw.lw - sw.rw; H.plotH = H.h - 26;
     H.candles = candles; H.lastIndex = candles.length - 1;
     H.futureBars = FUTURE_BARS; H.futureEndIndex = candles.length - 1 + FUTURE_BARS;
     H.barStepMs = barStepMs();
     return H;
   }
-  function drawOverlay() {
+  function drawOverlay(preSig) {
     if (!chart || !octx) return;
-    const w = el.clientWidth, h = el.clientHeight, dpr = Math.min(3, window.devicePixelRatio || 1);
+    overlayPaints++;
+    flushPaneSync();
+    const w = elW(), h = elH();
+    /* Overlay backing store capped at dpr 2: at dpr 3 a phone rasterises
+       2.25x the pixels for line work that is already crisp at 2 — the
+       single biggest fill cost during pan on high-dpr phones. */
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
     if (overlay.width !== Math.round(w * dpr) || overlay.height !== Math.round(h * dpr)) {
       overlay.width = Math.round(w * dpr); overlay.height = Math.round(h * dpr);
     }
@@ -1243,7 +1358,7 @@
     octx.globalCompositeOperation = 'source-over';
     drawDrawings(H);
     octx.restore();
-    lastSig = overlaySig();
+    lastSig = preSig != null ? preSig : overlaySig();
     syncAttribution();
     positionCountdown(H);
     updateSelBar(H);
@@ -1264,7 +1379,7 @@
     const y2 = candleSeries.priceToCoordinate(ref * 1.01);
     return [r ? r.from.toFixed(4) : '', r ? r.to.toFixed(4) : '',
       y == null ? '' : y.toFixed(2), y2 == null ? '' : y2.toFixed(2),
-      el.clientWidth, el.clientHeight, candles.length, cfg.scaleSide,
+      elW(), elH(), candles.length, cfg.scaleSide,
       overlayRev, drawings.length, pending.length, selectedId || '', tool,
       drawState.hideAll ? 1 : 0].join('|');
   }
@@ -1276,6 +1391,7 @@
      overlayAgain, guaranteeing one more paint AFTER the last mutation
      even if the queued frame was scheduled before it. */
   let overlayQueued = false, overlayAgain = false, overlayAgainDirty = false;
+  let lastPaintFrameTs = -1; /* sync loop + requestOverlay share a frame */
   let overlayPaints = 0; /* v25 perf introspection (harness) */
   function requestOverlay(dirtyOnly) {
     /* v25: tick/range requests are dirty-only — if the overlay
@@ -1292,10 +1408,13 @@
     }
     overlayQueued = true;
     const dirty = !!dirtyOnly;
-    requestAnimationFrame(() => {
+    requestAnimationFrame(ts => {
       overlayQueued = false;
-      if (!dirty || !chart || !candles.length || overlaySig() !== lastSig) {
-        overlayPaints++; drawOverlay();
+      flushPaneSync();
+      if (!dirty || !chart || !candles.length) { lastPaintFrameTs = ts; drawOverlay(); }
+      else if (ts !== lastPaintFrameTs) {
+        const sig = overlaySig();
+        if (sig !== lastSig) { lastPaintFrameTs = ts; drawOverlay(sig); }
       }
       if (overlayAgain) {
         overlayAgain = false;
@@ -1311,25 +1430,43 @@
     bumpOverlayRev();
     lastSig = ''; /* v22: signature must never skip placement paint */
     try { drawOverlay(); } catch (e) {}
-    try { drawOverlay(); } catch (e) {} /* verify-repaint same task */
     requestOverlay();
     /* v23: post-placement repaints after layout/LWC settle — a resize
        or canvas backing-store reset in the same gesture must not leave
-       the new line invisible until the next user action. */
-    setTimeout(() => { try { drawOverlay(); } catch (e) {} }, 60);
-    setTimeout(() => { try { drawOverlay(); } catch (e) {} }, 200);
+       the new line invisible until the next user action. Smoothness:
+       the settle repaint fires only when something actually changed
+       (signature drift or a backing-store reset) instead of two
+       unconditional full paints landing mid-pan. */
+    const settle = () => {
+      try {
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        if (overlaySig() !== lastSig ||
+            (overlay && overlay.width !== Math.round(elW() * dpr))) drawOverlay();
+      } catch (e) {}
+    };
+    setTimeout(settle, 60);
+    setTimeout(settle, 200);
     armSyncLoop(2500);
   }
   let syncUntil = 0, syncLoopOn = false;
+  let lastWheelAt = 0;
+  function interactingNow() {
+    return !!(downInfo || drag || drawGesture || pinchActive || ownPinch ||
+              Date.now() - lastWheelAt < 300);
+  }
   function armSyncLoop(ms) {
     syncUntil = Math.max(syncUntil, performance.now() + (ms || 1200));
     if (syncLoopOn) return; syncLoopOn = true;
-    const tick = () => {
-      // Route through requestOverlay so a frame never paints twice, however
-      // many sources (range change, drag, tick, this loop) ask for one.
+    const tick = ts => {
       // Already inside rAF: paint NOW. Routing via requestOverlay()
       // deferred axis-drag repaints a full frame behind the candles.
-      if (chart && candles.length && overlaySig() !== lastSig) drawOverlay();
+      // If requestOverlay already painted this exact frame, the
+      // signature check is redundant — skip it.
+      flushPaneSync();
+      if (chart && candles.length && ts !== lastPaintFrameTs) {
+        const sig = overlaySig();
+        if (sig !== lastSig) { lastPaintFrameTs = ts; drawOverlay(sig); }
+      }
       if (performance.now() < syncUntil) requestAnimationFrame(tick);
       else syncLoopOn = false;
     };
@@ -1351,9 +1488,35 @@
     return { x: edgeX, y: a.y + dy * ((edgeX - a.x) / dx) };
   }
   function drawEnv(H) {
-    return { X: t => H.xTime(t), Y: pr => H.y(pr), plotX: H.plotX, plotW: H.plotW, plotH: H.plotH,
-      candles: candles, barStepMs: barStepMs(), fmtP: fmtP,
-      indexAtTime: H.indexAtTime, timeAtIndex: H.timeAtIndex };
+    // One env object per helpers instance, fields refreshed per call:
+    // drawOne/hitTest asked for a fresh env (+closures) per drawing
+    // per frame.
+    const env = H._env || (H._env = {
+      X: t => H.xTime(t), Y: pr => H.y(pr), plotX: 0, plotW: 0, plotH: 0,
+      candles: candles, barStepMs: 0, fmtP: fmtP,
+      indexAtTime: H.indexAtTime, timeAtIndex: H.timeAtIndex });
+    env.plotX = H.plotX; env.plotW = H.plotW; env.plotH = H.plotH;
+    env.candles = candles; env.barStepMs = H.barStepMs;
+    env.indexAtTime = H.indexAtTime; env.timeAtIndex = H.timeAtIndex;
+    return env;
+  }
+  const dtDefaultsCache = {};
+  function dtDefaults(type) {
+    return dtDefaultsCache[type] ||
+      (dtDefaultsCache[type] = DT && DT.defaults ? DT.defaults(type) : {});
+  }
+  /* Geometry input without the per-frame copies when the drawing is
+     already canonical (pts[] + settings, legacy color/width folded
+     in by sanitize/addDrawing). geometry() never mutates its input. */
+  function geometryInput(d) {
+    if (Array.isArray(d.pts) && d.pts.length && d.settings &&
+        (!d.color || d.settings.color) && (!d.width || d.settings.width))
+      return d;
+    const dd = Object.assign({}, d, { pts: drawingPts(d),
+      settings: Object.assign({}, dtDefaults(d.type), d.settings || {}) });
+    if (d.color && !(d.settings && d.settings.color)) dd.settings.color = d.color;
+    if (d.width && !(d.settings && d.settings.width)) dd.settings.width = d.width;
+    return dd;
   }
   /* v25: rects of the drawing labels painted in the last overlay
      frame (plot pixels, {x,y,w,h,str}) so overlay layers on other
@@ -1363,10 +1526,7 @@
   function drawOne(ctx, H, d, preview, boost) {
     if (DT && DT.geometry && DT.paint) {
       try {
-        const dd = Object.assign({}, d, { pts: drawingPts(d),
-          settings: Object.assign({}, DT.defaults ? DT.defaults(d.type) : {}, d.settings || {}) });
-        if (d.color && !(d.settings && d.settings.color)) dd.settings.color = d.color;
-        if (d.width && !(d.settings && d.settings.width)) dd.settings.width = d.width;
+        const dd = geometryInput(d);
         let prims = DT.geometry(dd, drawEnv(H)) || [];
         /* v21: keep drawing labels INSIDE the plot and de-overlapped.
            Fib/channel labels anchored at xR+5 ran under the price
@@ -1422,7 +1582,7 @@
         // Anchor dots for the classic tools (engine labels its own points).
         if (!preview && ['trend','ray','extline','channel','rect','fib','fibext'].includes(d.type))
           for (const q of drawingPts(d)) { const xy = ptXY(H, q);
-            ctx.fillStyle = '#131722'; ctx.strokeStyle = dd.settings.color || '#2962ff'; ctx.lineWidth = 1.6;
+            ctx.fillStyle = '#131722'; ctx.strokeStyle = (dd.settings && dd.settings.color) || d.color || '#2962ff'; ctx.lineWidth = 1.6;
             ctx.beginPath(); ctx.arc(xy.x, xy.y, 4, 0, 7); ctx.fill(); ctx.stroke(); }
         return;
       } catch (e) { /* fall through to legacy painter */ }
@@ -1535,7 +1695,7 @@
       if (hov && toolPoints(tool) !== 1) ghostPts.push(hov);
       const ghost = { type: tool, p1: ghostPts[0], p2: ghostPts[1] || null,
         p3: ghostPts[2] || null, pts: ghostPts,
-        settings: DT && DT.defaults ? DT.defaults(tool) : {} };
+        settings: dtDefaults(tool) };
       if (toolPoints(tool) === 1) { ghost.p2 = null; ghost.pts = [pending[0]]; }
       ctx.save(); ctx.globalAlpha = 0.55;
       drawOne(ctx, H, ghost, true);
@@ -1656,9 +1816,7 @@
       }
       if (DT && DT.geometry && DT.hitDistance) {
         try {
-          const dd2 = Object.assign({}, d, { pts: allPts,
-            settings: Object.assign({}, DT.defaults ? DT.defaults(d.type) : {}, d.settings || {}) });
-          const ed = DT.hitDistance(DT.geometry(dd2, drawEnv(H)) || [], px, py);
+          const ed = DT.hitDistance(DT.geometry(geometryInput(d), drawEnv(H)) || [], px, py);
           if (isFinite(ed) && ed < dd) dd = ed;
           if (ed === 20) interior = true;
         } catch (e) {}
@@ -1771,6 +1929,39 @@
     }
     return parts.length ? '<br>' + parts.join('<br>') : '';
   }
+  /* Cheap legend key: every input the indicator HTML depends on,
+     without building chips/SVG. updateLegend used to build the full
+     indicator HTML (3 svgIcon per indicator) on EVERY crosshair event
+     just to discover nothing changed. */
+  function indicatorLegendKey(idx) {
+    const parts = [];
+    const val = arr => {
+      const v = arr ? arr[idx] : null;
+      return (v == null || !isFinite(v)) ? '—' : fmtP(v);
+    };
+    for (const name of ['ema9', 'ema20', 'ema50', 'ema200', 'sma20', 'sma50'])
+      if (ind[name]) parts.push(name, indVisible[name] !== false, indCfg[name].color,
+        indCfg[name].period, val(indValues[name]));
+    if (ind.bb) {
+      const b = indValues.bb || {};
+      parts.push('bb', indVisible.bb !== false, indCfg.bb.color, indCfg.bb.period,
+        indCfg.bb.mult, val(b.up), val(b.mid), val(b.dn));
+    }
+    if (ind.vwap) parts.push('vwap', indVisible.vwap !== false, indCfg.vwap.color, val(indValues.vwap));
+    if (ind.volume) parts.push('volume', indVisible.volume !== false,
+      candles[idx] ? candles[idx].v : 0);
+    if (ind.rsi) {
+      const v = indValues.rsi ? indValues.rsi[idx] : null;
+      parts.push('rsi', indVisible.rsi !== false, indCfg.rsi.color, indCfg.rsi.period,
+        (v == null || !isFinite(v)) ? '—' : v.toFixed(1));
+    }
+    if (ind.macd) {
+      const m = indValues.macd || {};
+      parts.push('macd', indVisible.macd !== false, indCfg.macd.color,
+        val(m.macd), val(m.signal));
+    }
+    return parts.join('|');
+  }
   let lastLegendKey = null, lastLegendWriteAt = 0, lastLegendT = null, legendTrailTimer = null;
   function updateLegend(c, idx, tickPath) {
     if (!legendEl) return;
@@ -1778,7 +1969,7 @@
        tick; cap that path at 5/s with a trailing write. Crosshair
        (idx given) and bar/market changes write immediately. */
     if (tickPath && idx == null && c && c.t === lastLegendT &&
-        Date.now() - lastLegendWriteAt < 200) {
+        (interactingNow() || Date.now() - lastLegendWriteAt < 200)) {
       updateLegend._pending = c;
       if (!legendTrailTimer) legendTrailTimer = setTimeout(() => {
         legendTrailTimer = null;
@@ -1801,7 +1992,7 @@
     // Crosshair/tick storms re-ask for the identical legend: bail on a
     // cheap primitive key before building HTML / formatting volume.
     const symRaw = opts.symbolLabel ? opts.symbolLabel() : '';
-    const indKey = indicatorLegendHtml(idx);
+    const indKey = indicatorLegendKey(idx);
     const legendKey = [c.t, c.o, c.h, c.l, c.c, c.v || 0, symRaw, measureText, indKey,
       cfg.upColor, cfg.downColor].join('|');
     if (legendKey === lastLegendKey) return;
@@ -1823,7 +2014,7 @@
       ' <span class="lg-k">C</span> <span style="color:' + col + '">' + fmtPx(c.c) + '</span>' +
       ' <span style="color:' + col + '">' + (abs >= 0 ? '+' : '') + fmtP(abs) + ' (' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%)</span>' +
       (c.v ? ' <span class="lg-k">Vol</span> <span>' + fmtVol(c.v) + '</span>' : '') +
-      indKey +
+      indicatorLegendHtml(idx) +
       (measureText ? '<br><span class="lg-measure">' + measureText + '</span>' : '');
     // Crosshair/tick storms re-ask for the same legend; write DOM once.
     if (html !== lastLegendHtml) {
@@ -1953,7 +2144,7 @@
     const remain = last.t + tfMs - Date.now();
     if (remain <= 0 || remain > tfMs * 1.02) { hide(); return; }
     const y = candleSeries.priceToCoordinate(last.c);
-    const plotH = el ? el.clientHeight : 540;
+    const plotH = el ? elH() : 540;
     if (y == null || !isFinite(y) || y < -40 || y > plotH - 26) { hide(); return; }
     const sw = H ? { lw: H.plotX, rw: Math.max(0, H.w - H.plotX - H.plotW) } : scaleWidths();
     const text = fmtCountdown(remain);
@@ -1963,7 +2154,7 @@
        26px time-axis row so a low last price cannot push the plate
        over the time axis / corner. */
     const axisW = cfg.scaleSide === 'right' ? sw.rw : sw.lw;
-    const maxTop = Math.max(0, (el ? el.clientHeight : 540) - 26 - 18);
+    const maxTop = Math.max(0, (el ? elH() : 540) - 26 - 18);
     const top = Math.round(Math.min(y + 9, maxTop)) + 'px';
     const width = Math.max(0, axisW) + 'px';
     const bg = last.c >= last.o ? cfg.upColor : cfg.downColor;
@@ -2393,7 +2584,7 @@
     lastThemeBg = cfg.bg;
     if (bgChanged && chart) showThemeCover(); /* v32: cover before repaint */
     if (!chart) return;
-    countdownSig = ''; selBarSig = '';
+    countdownSig = ''; selBarSig = ''; coordCache = null; scaleWidthCache = null;
     const th = theme();
     /* v31: FULL synchronous retheme — time scale + crosshair too,
        then a forced resize below so every LWC canvas repaints in
@@ -3165,6 +3356,7 @@
       if (txt != null && txt !== '') d.settings.text = txt;
     }
     drawings.push(d);
+    drawState.hideAll = false; syncRailChrome(); // v58: his new drawing shows
     selectedId = d.id;
     pending = [];
     saveDrawings();
@@ -3187,6 +3379,7 @@
   }
   function addPendingPoint(anchor) {
     if (!anchor || tool === 'cursor' || tool === 'eraser') return false;
+    if (drawState.hideAll) { drawState.hideAll = false; syncRailChrome(); } // v58 preview visible
     // Polyline: double-tap near last point finishes.
     if (isMultiTool(tool) && pending.length >= 2) {
       const last = pending[pending.length - 1], H = helpers();
@@ -3259,7 +3452,7 @@
       pts: [{ time: Math.round(timeMs != null ? timeMs : candles[candles.length - 1].t), price: price }],
       settings: DT && DT.defaults ? DT.defaults('hline') : {} };
     syncPts(d);
-    drawings.push(d); selectedId = d.id;
+    drawings.push(d); drawState.hideAll = false; syncRailChrome(); selectedId = d.id;
     saveDrawings(); forceOverlay(); notifySelection();
     if (opts.onDrawingsChange) opts.onDrawingsChange();
     return d;
@@ -3406,14 +3599,21 @@
     wrap.appendChild(axisPlusEl);
     return axisPlusEl;
   }
-  function hideAxisPlus() { if (axisPlusEl) { axisPlusEl.hidden = true; axisPlusEl.style.display = 'none'; } axisPlusPrice = null; }
+  let axisPlusSig = '';
+  function hideAxisPlus() {
+    if (axisPlusEl && axisPlusSig !== 'hidden') {
+      axisPlusSig = 'hidden';
+      axisPlusEl.hidden = true; axisPlusEl.style.display = 'none';
+    }
+    axisPlusPrice = null;
+  }
   /* Show when the pointer is in/near the axis strip (within 14px of the
      plot edge on the scale side). y = crosshair/pointer y. */
   function updateAxisPlus(x, y) {
     if (!chart || !el || !candles.length || drag || drawGesture || pinchActive || contextMenuOpen()) {
       hideAxisPlus(); return false;
     }
-    const H = helpers();
+    const H = (Hcache && coordCache) ? Hcache : helpers();
     const nearRight = cfg.scaleSide === 'right' && x >= H.plotX + H.plotW - 14;
     const nearLeft = cfg.scaleSide === 'left' && x <= H.plotX + 14;
     if ((!nearRight && !nearLeft) || y < 0 || y > H.plotH) { hideAxisPlus(); return false; }
@@ -3421,11 +3621,16 @@
     if (price == null || !isFinite(price)) { hideAxisPlus(); return false; }
     const btn = ensureAxisPlus(); if (!btn) return false;
     axisPlusPrice = price;
-    btn.hidden = false; btn.style.display = 'flex';
-    btn.style.top = Math.max(2, Math.min(y - 11, el.clientHeight - 26)) + 'px';
-    btn.style.left = (cfg.scaleSide === 'right'
+    const top = Math.max(2, Math.min(y - 11, elH() - 26)) + 'px';
+    const left = (cfg.scaleSide === 'right'
       ? Math.max(2, H.plotX + H.plotW - 11)
       : Math.max(2, H.plotX - 11)) + 'px';
+    const sig = top + '|' + left;
+    if (sig !== axisPlusSig) {
+      axisPlusSig = sig;
+      btn.hidden = false; btn.style.display = 'flex';
+      btn.style.top = top; btn.style.left = left;
+    }
     return true;
   }
 
@@ -3567,7 +3772,7 @@
   }
   function inPlot(p) {
     if (!chart || !el) return false;
-    const H = helpers();
+    const H = (Hcache && coordCache) ? Hcache : helpers();
     return p.x >= H.plotX && p.x <= H.plotX + H.plotW && p.y >= 0 && p.y <= H.plotH;
   }
   /* v24: the blank tick gutter (x<plotX, axis on the right) is chart
@@ -3856,8 +4061,21 @@
     if (el.style.cursor !== cur) el.style.cursor = cur;
   }
   let axisDragCand = null;
+  /* Crosshair scrub (long-press drag): coalesce to one per frame. */
+  let scrubPt = null, scrubQueued = false;
+  function scheduleScrub(x, y) {
+    scrubPt = { x: x, y: y };
+    if (scrubQueued) return;
+    scrubQueued = true;
+    requestAnimationFrame(() => {
+      scrubQueued = false;
+      const p = scrubPt; scrubPt = null;
+      if (p) showCrosshairAt(p.x, p.y);
+    });
+  }
   function onPointerMove(e) {
     const p = eventPoint(e);
+    if (downInfo || drag || drawGesture) armSyncLoop(900);
     if (axisDragCand && (axisDragCand.pointerId == null ||
         e.pointerId == null || e.pointerId === axisDragCand.pointerId) &&
         Math.abs(p.y - axisDragCand.y) > 4) {
@@ -3870,7 +4088,7 @@
     }
     if (pinchActive) { if (ownPinch) updateOwnPinch(); return; }
     if (downInfo && downInfo.ctxMenu) return; // menu open: finger is done
-    if (downInfo && downInfo.crosshair && !drag) { showCrosshairAt(p.x, p.y); return; }
+    if (downInfo && downInfo.crosshair && !drag) { scheduleScrub(p.x, p.y); return; }
     // Axis '+' follows mouse hover near the price axis (any tool).
     if ((e.pointerType || 'mouse') === 'mouse' && !e.buttons && !downInfo && el &&
         e.target && (e.target === el || (el.contains && el.contains(e.target)))) {
@@ -4009,6 +4227,7 @@
   }
   function onPointerUp(e) {
     showCrosshairAt._buzzed = false;
+    armSyncLoop(1500); /* kinetic fling after release stays in sync */
     gutterPan = null; // tap-deselect below still runs off downInfo
     const p = eventPoint(e);
     if (axisDragCand) {
@@ -4100,6 +4319,8 @@
     downInfo = null;
   }
   function onPointerCancel(e) {
+    scrubPt = null;
+    armSyncLoop(800);
     untrackPointer(e);
     cancelDragGesture();
     applyInteractivity();
@@ -4114,6 +4335,7 @@
     if (!wrap) return null;
     selBar = document.createElement('div');
     selBar.id = 'selBar'; selBar.className = 'selbar'; selBar.hidden = true;
+    selBar.style.left = '0px'; selBar.style.top = '0px'; /* moved via transform */
     selBar.dir = 'ltr';
     selBar.innerHTML =
       '<button type="button" data-act="settings" title="إعدادات / Settings" aria-label="إعدادات / Settings">' + svgIcon('gear') + '</button>' +
@@ -4180,14 +4402,14 @@
     // the next tap on the drawing hits the drawing, not the bar. On a
     // 294px phone chart the bar is 65% of the width — placement matters.
     const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-    const clampL = v => Math.max(6, Math.min(v, el.clientWidth - bw - 6));
+    const clampL = v => Math.max(6, Math.min(v, elW() - bw - 6));
     // Immersive bar owns the top ~66px in fullscreen; never slide under it.
     const minTop = (document.body && document.body.classList.contains('chart-immersive')) ? 66 : 6;
-    const clampT = v => Math.max(minTop, Math.min(v, el.clientHeight - bh - 6));
+    const clampT = v => Math.max(minTop, Math.min(v, elH() - bh - 6));
     const cands = [
       { left: clampL(cx - bw / 2), top: clampT(minY - bh - 18) },
       { left: clampL(cx - bw / 2), top: clampT(maxY + 18) },
-      { left: clampL(cx - bw / 2), top: clampT(el.clientHeight - bh - 32) },
+      { left: clampL(cx - bw / 2), top: clampT(elH() - bh - 32) },
       { left: clampL(cx - bw / 2), top: clampT(6) },
     ];
     const covers = c => pts.some(q => q.x >= c.left - 14 && q.x <= c.left + bw + 14 &&
@@ -4210,8 +4432,9 @@
       selDelBtn.style.opacity = locked ? '0.35' : '';
       selDelBtn.title = locked ? 'مقفل — افتح القفل أولًا / Locked' : 'حذف / Delete';
     }
-    bar.style.left = Math.round(left) + 'px';
-    bar.style.top = Math.round(top) + 'px';
+    /* transform, not left/top: compositor-only move while panning
+       with a selection (left/top forced layout every frame). */
+    bar.style.transform = 'translate(' + Math.round(left) + 'px,' + Math.round(top) + 'px)';
   }
   function deleteSelectedInternal() {
     if (!selectedId) return false;
@@ -4526,6 +4749,8 @@
     countdownEl.id = 'tvCountdown';
     const wrap = document.getElementById('tvwrap');
     if (wrap) { wrap.dir = 'ltr'; wrap.appendChild(countdownEl); }
+    chartW = el.clientWidth || 0; chartH = el.clientHeight || 0;
+    coordCache = null; scaleWidthCache = null; attrCache = null;
     chart = TV.createChart(el, Object.assign({}, theme(), { width: el.clientWidth || 800, height: el.clientHeight || 540 }));
     candleSeries = chart.addCandlestickSeries(Object.assign(candleOptions(), { priceScaleId: cfg.scaleSide, autoscaleInfoProvider: liveAutoscale })); /* v54: candles frame the axis too (was missing -> 42-53k axis) */
     /* Volume keeps its OWN scale autoscale (separate 'vol' scale,
@@ -4547,11 +4772,30 @@
 
     chart.timeScale().subscribeVisibleLogicalRangeChange(r => {
       if (!r) return;
-      syncPane(rsiChart, r); syncPane(macdChart, r);
+      coordCache = null; /* mapping moved; helpers() re-derives per frame */
+      pendingPaneRange = r;
       requestOverlay(true); /* v25 dirty-only: sig carries the range */
       maybeNeedOlder(r);
     });
+    /* Smoothness: LWC fires crosshair-move per pointer event (120Hz+);
+       legend DOM writes + pane crosshair syncs coalesce to one per
+       animation frame with the latest point (the crosshair line
+       itself is LWC's own canvas and already tracks 1:1). */
+    let pendingCrosshair = null, crosshairQueued = false;
+    cancelPendingCrosshair = () => { pendingCrosshair = null; };
     chart.subscribeCrosshairMove(param => {
+      pendingCrosshair = param && param.point
+        ? { point: { x: param.point.x, y: param.point.y }, time: param.time }
+        : { point: null, time: param ? param.time : null };
+      if (crosshairQueued) return;
+      crosshairQueued = true;
+      requestAnimationFrame(() => {
+        crosshairQueued = false;
+        const p = pendingCrosshair; pendingCrosshair = null;
+        if (p) onCrosshairMove(p);
+      });
+    });
+    function onCrosshairMove(param) {
       if (!param || !param.point) {
         for (const c of [rsiChart, macdChart])
           if (c && c.clearCrosshairPosition) { try { c.clearCrosshairPosition(); } catch (e) {} }
@@ -4560,7 +4804,8 @@
         const price = candleSeries.coordinateToPrice(param.point.y);
         hoverPt = { x: param.point.x, y: param.point.y, time: param.time ? param.time * 1000 : null, price: price };
         if (!downInfo && !drag) updateAxisPlus(param.point.x, param.point.y);
-        if (pending.length && inPlot(param.point)) { hoverPt = Object.assign({}, hoverPt, pointToAnchor(param.point.x, param.point.y) || {}); requestOverlay(); }
+        if (pending.length && inPlot(param.point)) { hoverPt = Object.assign({}, hoverPt, pointToAnchor(param.point.x, param.point.y) || {});
+          drawOverlay(); /* already coalesced to 1/frame: paint now, no extra frame of ghost lag */ }
       }
       const c = (param && param.time != null && byTime.get(param.time)) || candles[candles.length - 1];
       let crossIdx = candles.length - 1;
@@ -4572,7 +4817,7 @@
         if (macdChart && macdLine && lastMacdArr && lastMacdArr[idx] != null) { try { macdChart.setCrosshairPosition(lastMacdArr[idx], param.time, macdLine); } catch (e) {} }
       }
       if (!syncing) updateLegend(c, crossIdx);
-    });
+    }
     chart.subscribeClick(param => {
       if (!param || !param.point || drag || drawGesture || pinchActive) return;
       if (Date.now() < suppressTapUntil) return;
@@ -4647,6 +4892,7 @@
     const doResize = (force) => {
       const w = el.clientWidth, h = el.clientHeight;
       if (!w || !h) return; // mid-fullscreen-transition zero size: wait
+      chartW = w; chartH = h; coordCache = null; scaleWidthCache = null;
       const key = w + 'x' + h;
       rectCache = null;
       if (key === lastSize && !force) return; // RO + window resize both fire
@@ -4708,8 +4954,8 @@
     window.addEventListener('resize', doResize);
     window.addEventListener('scroll', () => { rectCache = null; }, { passive: true, capture: true });
     document.addEventListener('fullscreenchange', () => { rectCache = null; selBarSig = ''; setTimeout(doResize, 60); });
-    el.addEventListener('pointerdown', () => { frameUserMoved = true; armSyncLoop(4000); }, { passive: true });
-    el.addEventListener('wheel', () => { frameUserMoved = true; armSyncLoop(1500); }, { passive: true });
+    el.addEventListener('pointerdown', () => { frameUserMoved = true; armSyncLoop(1500); }, { passive: true });
+    el.addEventListener('wheel', () => { frameUserMoved = true; lastWheelAt = Date.now(); armSyncLoop(1500); }, { passive: true });
     setInterval(positionCountdown, 500);
     startSyncLoop();
   }
@@ -4750,7 +4996,7 @@
     /* v25: drawing-label rects from the last overlay frame (copies),
        for liquidity wall-label de-overlap. Empty when hidden/none. */
     drawingLabelRects: () => lastDrawingLabelRects.map(r => Object.assign({}, r)),
-    syncAttribution: syncAttribution, /* v27 harness/live check */
+    syncAttribution: () => syncAttribution(true), /* v27 harness/live check */
     timeToX: ms => {
       if (!chart || !candles.length || !isFinite(ms)) return null;
       const x = xTimeCoord(ms);
@@ -5026,7 +5272,7 @@
         else d.pts[2] = { time: d.pts[0].time, price: lv.stop };
       }
       syncPts(d);
-      drawings.push(d); saveDrawings(); forceOverlay(); return d;
+      drawings.push(d); drawState.hideAll = false; syncRailChrome(); saveDrawings(); forceOverlay(); return d;
     },
     panBars: n => {
       if (!chart || !isFinite(n)) return;

@@ -229,7 +229,18 @@
   };
   var GREEN = '#26a69a', RED = '#ef5350', GOLD = '#f0c86e', POC_COLOR = '#ff9800';
 
+  var defaultsCache = {};
   function defaults(type) {
+    // Memoised template + shallow copy (levels copied too): geometry()
+    // merges settings into the result, so callers must never share it.
+    var tpl = defaultsCache[type];
+    if (!tpl) { tpl = buildDefaults(type); defaultsCache[type] = tpl; }
+    var s = {};
+    for (var k in tpl) s[k] = tpl[k];
+    if (tpl.levels) { s.levels = {}; for (var lk in tpl.levels) s.levels[lk] = tpl.levels[lk]; }
+    return s;
+  }
+  function buildDefaults(type) {
     var s = {
       color: COLORS[type] || '#4da3ff', width: 1.6, style: 'solid', fill: 0.08,
       extendLeft: false, extendRight: false, extendExplicit: false,
@@ -1207,14 +1218,20 @@
   }
 
   /* ---------------- paint ---------------- */
+  var measureCache = (typeof Map !== 'undefined') ? new Map() : null;
   function paint(ctx, prims) {
     if (!ctx || !Array.isArray(prims)) return;
     ctx.save();
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
+    var lastDashKey = null, lastFont = null;
     prims.forEach(function (p) {
       if (!p) return;
-      ctx.setLineDash(p.dash || []);
+      // Smoothness: dash/font state only when it actually changes, and
+      // text widths cached (measureText per label per frame was a
+      // measurable slice of pan cost; font is size+sans-serif only).
+      var dashKey = p.dash ? p.dash.join(',') : '';
+      if (dashKey !== lastDashKey) { lastDashKey = dashKey; ctx.setLineDash(p.dash || []); }
       if (p.k === 'seg') {
         ctx.strokeStyle = p.color; ctx.lineWidth = p.width || 1;
         ctx.beginPath(); ctx.moveTo(p.a.x, p.a.y); ctx.lineTo(p.b.x, p.b.y); ctx.stroke();
@@ -1238,11 +1255,21 @@
         if (p.width > 0) { ctx.strokeStyle = p.color; ctx.lineWidth = p.width; ctx.strokeRect(p.x, p.y, p.w, p.h); }
       } else if (p.k === 'text') {
         var size = p.size || 11;
-        ctx.font = size + 'px sans-serif';
+        var font = size + 'px sans-serif';
+        if (font !== lastFont) { lastFont = font; ctx.font = font; }
         ctx.textAlign = p.align || 'left';
         ctx.textBaseline = 'middle';
         if (p.bg) {
-          var w = ctx.measureText ? ctx.measureText(p.str).width : p.str.length * size * 0.6;
+          var w;
+          var mKey = size + '|' + p.str;
+          if (measureCache && measureCache.has(mKey)) w = measureCache.get(mKey);
+          else {
+            w = ctx.measureText ? ctx.measureText(p.str).width : p.str.length * size * 0.6;
+            if (measureCache) {
+              if (measureCache.size > 512) measureCache.clear();
+              measureCache.set(mKey, w);
+            }
+          }
           var x0 = p.align === 'center' ? p.x - w / 2 : (p.align === 'right' ? p.x - w : p.x);
           ctx.fillStyle = p.bg;
           ctx.fillRect(x0 - 5, p.y - size / 2 - 4, w + 10, size + 8);

@@ -164,6 +164,13 @@ function geoLongitude(body, date) {
 
 function helioLongitude(body, date) {
   const d = dayNumber(date);
+  /* Conventions (v56 GPL audit — stated, not silent): the Sun has no
+     heliocentric longitude (it is the origin), so 'Sun' in helio mode
+     returns EARTH's heliocentric longitude (= geo Sun + 180), the
+     standard Gann helio-chart convention; it is therefore identical
+     to 'Earth' helio and to 'Earth' geo. Moon and Node have no
+     heliocentric meaning either and fall back to their geocentric
+     longitude. The GPL readout flags the Sun case in the UI. */
   if (body === 'Sun' || body === 'Earth') return rev(sunPos(d).lon + 180); // Earth heliocentric
   if (body === 'Moon' || body === 'Node') return geoLongitude(body, date);
   return solvePosition(body, d).lon;
