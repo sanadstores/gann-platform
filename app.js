@@ -932,15 +932,15 @@ function updateLastPrice() {
 function defaultViewportWidth() {
   const w = ($('tvwrap') && $('tvwrap').clientWidth) || window.innerWidth || 900;
   if (w <= 480) return Math.max(60, Math.min(80, Math.round((w - 90) / 3.6))); // >=3px/bar on 360px (plot ~230)
-  if (w <= 900) return 130;
-  return 180;
+  if (w <= 900) return 110;
+  return 120; // v41: recent action readable (was 180 = compressed default)
 }
 function refitViewport(endIndex, forceDefaultWidth) {
   const n = STATE.candles.length;
   if (!n || !window.GannChart || !GannChart.setVisibleRange) return null;
   const end = endIndex == null ? n - 1 : Math.max(0, Math.min(n - 1, endIndex));
   const w = ($('tvwrap') && $('tvwrap').clientWidth) || window.innerWidth || 900;
-  const maxW = w <= 480 ? 90 : 300;
+  const maxW = w <= 480 ? 90 : 200;
   const cur = GannChart.visibleRange ? GannChart.visibleRange() : null;
   const curW = cur && isFinite(cur.from) && isFinite(cur.to) ? cur.to - cur.from : 0;
   const width = (!forceDefaultWidth && curW >= (w <= 480 ? 55 : 30) && curW <= maxW)
@@ -956,7 +956,7 @@ function ensureLiveVisible() {
   const end = n - 1;
   const r = GannChart.visibleRange();
   const w = ($('tvwrap') && $('tvwrap').clientWidth) || window.innerWidth || 900;
-  const maxW = w <= 480 ? 110 : 300;
+  const maxW = w <= 480 ? 110 : 200;
   if (!r || !isFinite(r.from) || !isFinite(r.to)) return refitViewport(end);
   const widthBars = r.to - r.from;
   /* Resize/watchlist squeeze: same bar count in a narrower plot crushes
@@ -967,7 +967,7 @@ function ensureLiveVisible() {
     const pb = GannChart.plotBounds && GannChart.plotBounds();
     if (pb && isFinite(pb.w) && pb.w > 40) plotW = pb.w;
   } catch (e) { /* older chart.js */ }
-  const dense = widthBars > 0 && plotW / widthBars < 2.2;
+  const dense = widthBars > 0 && plotW / widthBars < 3.2; // v41 readable candles
   if (end < r.from + 2 || end > r.to - 2) {
     return dense ? refitViewport(Math.round((r.from + r.to) / 2), true)
                  : refitViewport(end);
@@ -3017,17 +3017,13 @@ function paintOverlays(ctx, H) {
     try { if (SANAD.on) setup = sanadCurrentSetup(); } catch (e) { dbgWarn('caught', e); }
     syncSanadChip(setup); // DOM legend chip mirrors the canvas pill
     let liveConf = null;
-    try {
-      if (setup && window.LIQUIDITY && LIQUIDITY.getReadout && LIQ.on)
-        liveConf = sanadLiveConfluence(setup, LIQUIDITY.getReadout(),
-          (SANAD.pre && SANAD.pre.atr ? SANAD.pre.atr[cs.length - 1] : 0) * 0.4);
-    } catch (e) { liveConf = null; }
-    if (setup) setup._liveConf = liveConf;
+    try { liveConf = sanadLiveConfState(setup); } catch (e) { liveConf = null; }
     /* v40: footer/panel confluence must never disagree transiently —
        when the live-book verdict changes, refresh the Sanad panel
        (which now shows the same row) on the next frame. */
-    const _lcSig = liveConf && liveConf.live
-      ? (liveConf.block || ('+' + liveConf.score + ' ' + liveConf.notes.join('+'))) : '';
+    const _lcSig = liveConf
+      ? (liveConf.paused ? 'paused' : liveConf.live
+        ? (liveConf.block || ('+' + liveConf.score + ' ' + liveConf.notes.join('+'))) : '') : '';
     if (paintOverlays._sanadLiveSig !== _lcSig) {
       paintOverlays._sanadLiveSig = _lcSig;
       if (!paintOverlays._sanadSyncPending) {
@@ -3047,8 +3043,15 @@ function paintOverlays(ctx, H) {
     const xLast = Math.max(plotX + 14, Math.min(plotW - 14, X(cs.length - 1)));
     const pill = (x, y, text, bg, fg, alignLeft) => {
       ctx.font = '700 11px system-ui, sans-serif';
-      const tw = ctx.measureText ? ctx.measureText(text).width : text.length * 7;
+      let tw = ctx.measureText ? ctx.measureText(text).width : text.length * 7;
       const pw = Math.min(plotW - plotX - 4, tw + 12), ph = 17;
+      /* v41: long Wait labels were clipped at the plot edge — fit
+         the text inside the pill with an ellipsis instead. */
+      if (ctx.measureText && tw > pw - 12) {
+        while (text.length > 4 && ctx.measureText(text + '…').width > pw - 12)
+          text = text.slice(0, -1);
+        text += '…'; tw = ctx.measureText(text).width;
+      }
       const px = alignLeft ? Math.max(plotX + 2, Math.min(x, plotW - pw - 2))
                            : Math.max(plotX + 2, Math.min(x - pw, plotW - pw - 2));
       const py = Math.max(2, Math.min(y - ph / 2, plotH - ph - 2));
@@ -3273,24 +3276,24 @@ function paintOverlays(ctx, H) {
       ctx.font = '9px system-ui, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('⏳', waitX, yTrig + 0.5);
-      pill(plotW - 4, clampY(yTrig + 22),
+      let waitY = clampY(yTrig + 24);
+      if (levelY != null && Math.abs(waitY - levelY) < 20)
+        waitY = clampY(levelY + 24);
+      if (levelY != null && Math.abs(waitY - levelY) < 20)
+        waitY = clampY(levelY - 24);
+      pill(plotW - 4, waitY,
            '⏳ ' + (ar ? 'انتظار' : 'Wait') + (waitReason ? ': ' + waitReason : '') +
            ' • ' + setup.score.toFixed(1),
            'rgba(19,23,34,.92)', '#ffd166');
     }
-    /* ⭐ badge: unmistakably ON (bottom-left, clear of the fs button) */
-    pill(plotX + 64, plotH - 16,
-         '⭐ ' + (ar ? 'مؤشر سند' : 'Sanad Pro') + ' ' +
-         (setup.tradeable ? (setup.dir > 0 ? '▲' : '▼') : '⏳') +
-         ' ' + setup.score.toFixed(1),
-         'rgba(122,90,10,.78)', '#fff3cf', true);
+    /* v41: no canvas badge pill — the DOM Sanad chip is the badge.
+       The duplicate pill sat on the chip/logo zone and clipped. */
     info.push('⭐ ' + t('sanadName') + ': ' + (setup.tradeable
       ? (setup.dir > 0 ? t('buySig') : t('sellSig')) + ' @ ' + fmtPrice(setup.entry) +
         ' • SL ' + fmtPrice(setup.stop) + ' • TP ' + fmtPrice(setup.target) + ' (2R)'
       : t('sanadWait')) + ' • ' + t('sanadScore') + ' ' + setup.score.toFixed(1) +
       (setup.sources.length ? ' • ' + setup.sources.join(' + ') : '') +
-      (liveConf && liveConf.live ? ' • ' + (ar ? 'كتاب حي (غير مختبر تاريخيًا): ' : 'live book (not backtested): ') +
-        (liveConf.block ? (ar ? 'انتظار — ' : 'Wait — ') + liveConf.block : '+' + liveConf.score + ' ' + liveConf.notes.join('+')) : ''));
+      (sanadLiveConfText(liveConf, ar) ? ' • ' + sanadLiveConfText(liveConf, ar) : ''));
   });
   ctx.globalAlpha = 1; ctx.setLineDash([]);
   const infoText = info.join('\n');
@@ -3452,7 +3455,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=40');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=41');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -4946,6 +4949,36 @@ function sanadLiveConfluence(setup, readout, tol) {
   return out;
 }
 /*SANAD-CORE-END*/
+/* v41: ONE source for the live-book verdict. Painter footer and
+   Sanad panel both call this; the result is cached per setup +
+   readout timestamp so the two surfaces can never transiently
+   disagree. In replay the book is PAUSED — never "live book". */
+function sanadLiveConfState(setup) {
+  if (!setup) return null;
+  if (typeof REPLAY !== 'undefined' && REPLAY.on)
+    return { score: 0, notes: [], block: null, live: false, paused: true };
+  if (!window.LIQUIDITY || !LIQUIDITY.getReadout || !LIQ.on) return null;
+  let readout = null;
+  try { readout = LIQUIDITY.getReadout(); } catch (e) { return null; }
+  const key = [STATE.marketId, STATE.tf, setup.dir, setup.level,
+    setup.entry, setup.target, readout && readout.lastUpdateAt,
+    readout && readout.statusCode].join('|');
+  if (SANAD._liveConfKey === key && SANAD._liveConf) return SANAD._liveConf;
+  const tol = (SANAD.pre && SANAD.pre.atr
+    ? SANAD.pre.atr[STATE.candles.length - 1] : 0) * 0.4;
+  const lc = sanadLiveConfluence(setup, readout, tol);
+  SANAD._liveConfKey = key; SANAD._liveConf = lc;
+  setup._liveConf = lc;
+  return lc;
+}
+function sanadLiveConfText(lc, ar) {
+  if (!lc) return '';
+  if (lc.paused) return ar ? 'السيولة متوقفة في الإعادة' : 'liquidity paused in replay';
+  if (!lc.live) return '';
+  return (ar ? 'كتاب حي (غير مختبر تاريخيًا): ' : 'live book (not backtested): ') +
+    (lc.block ? (ar ? 'انتظار — ' : 'Wait — ') + lc.block
+              : '+' + lc.score + ' ' + lc.notes.join('+'));
+}
 
 function runAutoAnalysis(opts) {
   opts = opts || {};
@@ -5752,7 +5785,8 @@ for (const id of ['tGPL', 'tSO9', 'tGSq', 'gsqMode', 'gsqN', 'gsqUnit', 'gsqGrid
       if (AUTO.on && !AUTO.applying) {
         if (el.checked) AUTO.userUnchecked.delete(id); else AUTO.userUnchecked.add(id);
       }
-      if (el.checked) { prefillCalcs(); setTimeout(() => { frameToolAnchor(id); tvToast(toolToastText(id)); scrollChartIntoView(); }, 70); }
+      if (!el.checked) clearToastIfOwner(id); // v41: GPL off = its toast gone
+      if (el.checked) { prefillCalcs(); setTimeout(() => { frameToolAnchor(id); tvToast(toolToastText(id), id); scrollChartIntoView(); }, 70); }
       if (typeof syncPresetButtons === 'function' && !applyPreset._busy) syncPresetButtons();
     }
     syncCustomInputs();
@@ -5872,8 +5906,9 @@ const TVL = {
     drawColor: 'Selected drawing colour', drawWidth: 'Selected drawing width', noSelDraw: 'Select a drawing on the chart first' },
 };
 const tt = k => (TVL[LANG] && TVL[LANG][k]) || TVL.ar[k] || k;
-function tvToast(msg) {
+function tvToast(msg, owner) {
   const el = $('tvToast'); if (!el) return;
+  tvToast._owner = owner || ''; // v41: tool toasts clear with their tool
   el.style.zIndex = '320'; // above the immersive chart layer (z200)
   const text = localizeChartMsg(msg);
   el.textContent = text; el.hidden = false;
@@ -5881,7 +5916,13 @@ function tvToast(msg) {
      (2nd line was clipped when replacing a 1-line toast). */
   el.style.animation = 'none'; void el.offsetHeight; el.style.animation = '';
   clearTimeout(tvToast._t);
-  tvToast._t = setTimeout(() => { el.hidden = true; }, text.length > 90 ? 9000 : 6000);
+  tvToast._t = setTimeout(() => { el.hidden = true; tvToast._owner = ''; },
+    text.length > 90 ? 9000 : 6000);
+}
+function clearToastIfOwner(owner) {
+  if (tvToast._owner !== owner) return;
+  const el = $('tvToast'); if (el) el.hidden = true;
+  clearTimeout(tvToast._t); tvToast._owner = '';
 }
 /* In-app confirm for clear-drawings (native window.confirm is auto-
    dismissed by automated browsers and poor mobile UX). Returns a
@@ -6592,7 +6633,7 @@ async function renderWatchlist() {
   return _watchInflight;
 }
 function isDesktopWatch() { return (window.innerWidth || 0) >= 1100; }
-let _watchUserHidden = false;
+let _watchUserHidden = true; // v41: closed by default at every width
 function toggleWatchlist(force, fromResize) {
   const panel = $('watchPanel'); if (!panel) return;
   if (!$('watchSigNote')) {
@@ -7289,7 +7330,11 @@ function renderProPanels() {
           '<div class="autocell"><span>' + t('sanadRisk') + '</span><b>' + setup.riskPct.toFixed(2) + '%</b></div></div>' +
           '<p class="muted">' + t('sanadInvalid') + '</p>'
         : '') +
-      (() => { const lc = setup._liveConf; return lc && lc.live
+      (() => { const lc = sanadLiveConfState(setup);
+        if (lc && lc.paused)
+          return '<div class="autorow"><span>' + (ar ? 'السيولة' : 'Liquidity') +
+            '</span><span>' + (ar ? 'متوقفة في الإعادة' : 'paused in replay') + '</span></div>';
+        return lc && lc.live
         ? '<div class="autorow"><span>' + (ar ? 'كتاب حي (غير مختبر تاريخيًا)' : 'Live book (not backtested)') +
           '</span><span>' + (lc.block ? (ar ? 'انتظار — ' : 'Wait — ') + lc.block
             : '+' + lc.score + ' ' + lc.notes.join('+')) + '</span></div>' : ''; })() +
@@ -7413,6 +7458,7 @@ function syncPresetLabels() {
 function setToolChecked(id, on) {
   const el = $(id); if (!el) return;
   el.checked = !!on;
+  if (!on && typeof clearToastIfOwner === 'function') clearToastIfOwner(id);
   if (on) captureAnchors(id);
   if (id === 'tRSI') {
     const cb = document.querySelector('#indGrid input[data-ind="rsi"]');
@@ -7596,6 +7642,9 @@ function buildShareHash() {
                  'tools=' + tools.join(','),
                  'inds=' + inds.join(','),
                  'liq=' + (LIQ.on ? '1' : '0'),
+                 'sanad=' + (SANAD.on ? '1' : '0'),
+                 'sanadvis=' + (SANAD.visible ? '1' : '0'),
+                 'sanadsens=' + encodeURIComponent(SANAD.sens || 'balanced'),
                  'theme=' + THEME,
                  'lang=' + LANG];
   if (ACTIVE_PRESET) parts.push('preset=' + ACTIVE_PRESET);
@@ -7615,6 +7664,9 @@ function parseShareHash(hash) {
     else if (k === 'inds') out.inds = v ? v.split(',').filter(x => /^[a-z0-9]+$/i.test(x)) : [];
     else if (k === 'preset' && PRESETS[v]) out.preset = v;
     else if (k === 'liq') out.liq = v === '1';
+    else if (k === 'sanad') out.sanad = v === '1';
+    else if (k === 'sanadvis') out.sanadvis = v === '1';
+    else if (k === 'sanadsens' && SANAD_SENS[v]) out.sanadsens = v;
     else if (k === 'theme' && (v === 'light' || v === 'dark')) out.theme = v;
     else if (k === 'lang' && (v === 'ar' || v === 'en')) out.lang = v;
   }
@@ -7643,6 +7695,13 @@ function applyShareState(st) {
     savePrefs();
   }
   if (st.liq != null && st.liq !== LIQ.on) setLiquidityOn(st.liq, true);
+  if (st.sanadsens) {
+    SANAD.sens = st.sanadsens;
+    if ($('sanadSens')) $('sanadSens').value = st.sanadsens;
+    SANAD.setupKey = ''; // recompute with the shared sensitivity
+  }
+  if (st.sanadvis != null && st.sanadvis !== SANAD.visible) setSanadVisible(st.sanadvis);
+  if (st.sanad != null && st.sanad !== SANAD.on) setSanadOn(st.sanad, true);
   if (st.theme && st.theme !== THEME) applyTheme(st.theme, true);
   if (st.lang && st.lang !== LANG) setLang(st.lang);
   if (reload) loadMarket();
@@ -7712,10 +7771,11 @@ function openIndicatorSettings(name) {
   }, 90);
 }
 
-/* Permanent watchlist on desktop (≥1100px), drawer on phone. */
+/* v41: watchlist CLOSED by default at every width (desktop docked
+   panel compressed/obscured the default chart). User opens it via
+   the watch button; resize never auto-opens it. */
 let _wasDesktopWatch = isDesktopWatch();
-if (_wasDesktopWatch) toggleWatchlist(true);
-else toggleWatchlist(false); // v40: mobile default closed, chart first
+toggleWatchlist(false);
 let _resizeDebounce = null;
 window.addEventListener('resize', () => {
   const now = isDesktopWatch();
@@ -7734,10 +7794,11 @@ document.addEventListener('fullscreenchange', () => setTimeout(settleChartLayout
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp30 = window.GannApp31 = window.GannApp32 = window.GannApp33 = window.GannApp34 = window.GannApp35 = window.GannApp36 = window.GannApp37 = window.GannApp38 = window.GannApp39 = window.GannApp40 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp30 = window.GannApp31 = window.GannApp32 = window.GannApp33 = window.GannApp34 = window.GannApp35 = window.GannApp36 = window.GannApp37 = window.GannApp38 = window.GannApp39 = window.GannApp40 = window.GannApp41 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,
   setLiquidityOn, setLiquidityIntensity, syncLiquidityMarket, setSanadVisible, syncSanadChip,
   settleChartLayout, sanitizeCandles, localizeChartMsg, fetchMarketChain,
-  NET_LIMITS, SCAN_LIMITS, syncThemeBtn };
+  NET_LIMITS, SCAN_LIMITS, syncThemeBtn, sanadLiveConfState, sanadLiveConfText,
+  clearToastIfOwner, defaultViewportWidth };

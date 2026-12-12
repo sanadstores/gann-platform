@@ -1806,3 +1806,27 @@ html[data-theme="light"]{--bg:#f6f7fb;--panel:#ffffff;--panel2:#f0f2f8;
   .tfbar{min-height:53px}
   .mobiletabbar{min-height:58px}
 }
+
+/* ============================================================
+   v41: default chart unobscured + Sanad chip clear of logo.
+   Watchlist closed + liquidity collapsed by default (app.js /
+   liquidity.js); chip docks bottom-left ABOVE the TV logo zone
+   (logo occupies 64..83px from wrap bottom) instead of beside
+   it at bottom:38 where it overlapped/clipped. Liquidity panel
+   max-height reserves the chip band so its bottom edge stays
+   clear of the chip.
+   ============================================================ */
+.sanadchip{left:12px;bottom:92px;z-index:8;max-width:calc(100% - 24px)}
+#tvwrap .liq-readout,
+body[data-panes="1"] #tvwrap .liq-readout,
+body[data-panes="2"] #tvwrap .liq-readout,
+body.chart-immersive #tvwrap .liq-readout,
+.chartwrap:fullscreen #tvwrap .liq-readout{
+  max-height:max(104px,min(340px,calc(100% - 248px)))!important}
+@media(max-width:640px){
+  .sanadchip{left:8px;bottom:88px;max-width:calc(100% - 16px)}
+  #tvwrap .liq-readout,
+  body[data-panes="1"] #tvwrap .liq-readout,
+  body[data-panes="2"] #tvwrap .liq-readout{
+    max-height:max(96px,min(320px,calc(100% - 240px)))!important}
+}

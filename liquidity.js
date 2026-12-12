@@ -34,7 +34,7 @@
     market: { kind: 'none', symbol: '', label: '' },
     ws: null, wsGen: 0, reconnectTimer: null, reconnectDelay: 1000,
     reconnectAttempts: 0, lastMsgAt: 0, lastDataAt: 0, lastReadoutAt: 0,
-    watchdogTimer: null, syncTimer: null, connectTimer: null, collapsed: (typeof window !== 'undefined' && window.innerWidth <= 640), // v40 mobile default collapsed
+    watchdogTimer: null, syncTimer: null, connectTimer: null, collapsed: true, // v41: collapsed by default at every width (chart first)
     /* v24: Binance host rotation (sticky last-good; rotate on a socket
        that dies before ever going live / a failed snapshot host). */
     binanceHostIdx: 0, binanceRestIdx: 0, _liveSinceConnect: false,
