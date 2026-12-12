@@ -22,7 +22,7 @@
 (function () {
   'use strict';
 
-  var ROWS = 160;            // price bins per heatmap column
+  var ROWS = 280; // v59 Bookmap: full ±3.5% ladder resolution            // price bins per heatmap column
   var MAX_COLS = 3600;       // 1s columns = 60 min ring buffer
   /* Dynamic cluster count (Khaled 2026-12-12: no fixed 3 per side).
      A cluster shows when its qty is at least 25% of the STRONGEST
@@ -33,9 +33,9 @@
      liquidity outside the touch band. Below a quarter of the
      biggest wall a cluster rarely moves price and only covers
      candles (ERROR_AVOIDANCE #18). */
-  var CLUSTER_MIN_STRENGTH = 0.25;
-  var CLUSTER_MAX_PER_SIDE = 8;
-  var CLUSTER_LABEL_MAX = 10; // numbered pills on chart; panel lists all
+  var CLUSTER_MIN_STRENGTH = 0.08; // v59 Khaled: 25% was too harsh — 2 orders is not a map
+  var CLUSTER_MAX_PER_SIDE = 12; // v59 richer ladder
+  var CLUSTER_LABEL_MAX = 12; // numbered pills on chart; panel lists all
   var SAMPLE_MS = 1000;
   var RENDER_MIN_MS = 200;   // <=5 fps (v25 perf: heatmap samples 1/s; 10fps full-canvas repaint saturated the main thread as columns accumulated)
 
@@ -246,7 +246,7 @@
       return Math.abs(ps[idx] - mid);
     }
     var d = Math.max(dist(bids, true), dist(asks, false));
-    return Math.min(mid * 0.01, Math.max(mid * 0.0005, d * 1.15));
+    return Math.min(mid * 0.035, Math.max(mid * 0.0005, d * 1.15)); // v59 heatmap covers the whole ladder, not ±1%
   }
   /* Bin the book into ROWS price bins over [mid-half, mid+half]. */
   function binBook(bids, asks, mid, rows, half) {
@@ -612,6 +612,34 @@
       (Date.now() - S.lastDataAt > STALE_MS ||
        S.statusCode === 'stale' || S.statusCode === 'reconnecting'));
   }
+  /* v59 Bookmap strips (pure): current-book horizontal bands.
+     Every bin >=1.5% of the strongest bin becomes a strip, capped at
+     the 160 strongest for a light paint; side by position vs mid
+     (bid below / ask above enforced), strength = qty/strongest. */
+  function bookmapStrips(binned, maxStrips) {
+    if (!binned) return [];
+    maxStrips = maxStrips || 160;
+    var all = [], mx = 0;
+    [['bid', binned.bidBins], ['ask', binned.askBins]].forEach(function (pair) {
+      var side = pair[0], arr = pair[1];
+      for (var i = 0; i < arr.length; i++) {
+        if (!(arr[i] > 0)) continue;
+        var price = binned.lo + (i + 0.5) * binned.binW;
+        if (binned.mid && side === 'bid' && price >= binned.mid) continue;
+        if (binned.mid && side === 'ask' && price <= binned.mid) continue;
+        all.push({ side: side, price: price, qty: arr[i],
+                   lo: binned.lo + i * binned.binW,
+                   hi: binned.lo + (i + 1) * binned.binW });
+        if (arr[i] > mx) mx = arr[i];
+      }
+    });
+    if (!mx) return [];
+    return all.filter(function (s) { return s.qty >= 0.015 * mx; /* v59 graded layers */ })
+      .sort(function (a, b) { return b.qty - a.qty; })
+      .slice(0, maxStrips)
+      .map(function (s) { s.strength = s.qty / mx; return s; })
+      .sort(function (a, b) { return b.price - a.price; });
+  }
   function render() {
     if (!S.ctx || !S.canvas) return;
     sizeCanvas();
@@ -717,6 +745,22 @@
         }
       }
     }
+    /* v59 Bookmap current-book strips: full-width horizontal bands,
+       intensity by size, sell above / buy below, light alpha so
+       candles stay readable. Instant rich map even before history
+       columns accumulate. */
+    var stripBook = S.mid ? binBook(S.bids, S.asks, S.mid, 280, S.mid * 0.035) : null;
+    bookmapStrips(stripBook).forEach(function (s) {
+      var yC = priceToY(s.price); if (yC === null) return;
+      var yA = priceToY(s.hi), yB = priceToY(s.lo);
+      var hh = (yA !== null && yB !== null) ? Math.max(2, Math.abs(yB - yA)) : 3;
+      var t = Math.min(1, Math.log1p(s.strength * 40) / Math.log1p(40));
+      var alpha = (0.03 + 0.30 * t * t) * S.intensity;
+      ctx.fillStyle = s.side === 'bid'
+        ? 'rgba(38,222,129,' + alpha.toFixed(3) + ')'
+        : 'rgba(255,71,87,' + alpha.toFixed(3) + ')';
+      ctx.fillRect(PB.x, yC - hh / 2, PB.w, hh);
+    });
     /* Pending orders only (Khaled 2026-12-12): NO executed-trade
        dots and NO best-bid/ask touch lines — nothing drawn on the
        moving candle / live price. What remains is the light
@@ -809,11 +853,14 @@
        guarantees #1 + top bid + top ask; de-overlap below offsets
        pills vertically (leader lines in render) instead. Gap
        compresses only if the plot is too short for all labels. */
-    var sorted = selectClusterLabels(items, CLUSTER_LABEL_MAX)
-      .sort(function (a, b) { return a.y - b.y; });
     var top = PB.y + 12, bottom = PB.y + PB.h - 4;
-    if (sorted.length > 1)
-      minGap = Math.min(minGap, Math.max(14, (bottom - top) / (sorted.length - 1)));
+    /* v59: never more labels than the plot height can separate —
+       guaranteed >=18px between pills (was compressing to 14px =
+       touching/overlapping on a phone). Panel still lists all. */
+    var fitMax = Math.max(2, Math.floor((bottom - top) / 18) + 1);
+    var sorted = selectClusterLabels(items, Math.min(CLUSTER_LABEL_MAX, fitMax))
+      .sort(function (a, b) { return a.y - b.y; });
+    minGap = Math.max(18, minGap);
     sorted.forEach(function (it, i) {
       it.ly = Math.max(top, Math.min(bottom, it.y - 8));
       if (i > 0 && it.ly < sorted[i - 1].ly + minGap) it.ly = sorted[i - 1].ly + minGap;
@@ -923,6 +970,17 @@
           }
           placed.push(it);
         });
+    }
+    /* v59 final guarantee: sorted pills >=18px apart, inside plot.
+       Leader lines in render() connect offset pills to their level. */
+    sorted.sort(function (a, b) { return a.ly - b.ly; });
+    for (var fi = 1; fi < sorted.length; fi++)
+      if (sorted[fi].ly < sorted[fi - 1].ly + 18)
+        sorted[fi].ly = sorted[fi - 1].ly + 18;
+    for (var fj = sorted.length - 1; fj >= 0; fj--) {
+      if (sorted[fj].ly > bottom) sorted[fj].ly = bottom;
+      if (fj < sorted.length - 1 && sorted[fj].ly > sorted[fj + 1].ly - 18)
+        sorted[fj].ly = Math.max(top, sorted[fj + 1].ly - 18);
     }
     return sorted;
   }
@@ -1729,7 +1787,7 @@
       imbalanceRangeLabel: imbalanceRangeLabel,
       binanceDiffAction: binanceDiffAction, binanceBufferPlan: binanceBufferPlan,
       fmtPrice: fmtPrice, fmtSpread: fmtSpread, plotBounds: plotBounds,
-      layoutWallLabels: layoutWallLabels, scheduleReconnect: scheduleReconnect,
+      layoutWallLabels: layoutWallLabels, bookmapStrips: bookmapStrips, scheduleReconnect: scheduleReconnect,
       clusterBandRect: clusterBandRect, selectClusterLabels: selectClusterLabels,
       clusterMinStrength: CLUSTER_MIN_STRENGTH,
       clusterMaxPerSide: CLUSTER_MAX_PER_SIDE,

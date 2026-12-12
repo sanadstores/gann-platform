@@ -979,6 +979,7 @@ function defaultViewportWidth() {
   return tfBars || 120; // v41: recent action readable
 }
 function refitViewport(endIndex, forceDefaultWidth) {
+  if (window.GannChart && GannChart.unlockView) GannChart.unlockView(); // explicit load/Fit/Realtime only
   const n = STATE.candles.length;
   if (!n || !window.GannChart || !GannChart.setVisibleRange) return null;
   const end = endIndex == null ? n - 1 : Math.max(0, Math.min(n - 1, endIndex));
@@ -998,6 +999,8 @@ function refitViewport(endIndex, forceDefaultWidth) {
   return { from: from, to: to, width: width };
 }
 function ensureLiveVisible() {
+  if (window.GannChart && GannChart.userViewLocked && GannChart.userViewLocked())
+    return null; // v59: Khaled's zoom/pan is never auto-reset
   const n = STATE.candles.length;
   if (!n || !window.GannChart || !GannChart.visibleRange) return null;
   const end = n - 1;
@@ -3708,7 +3711,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=57');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=59');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -7373,7 +7376,7 @@ function setLiquidityOn(on, silent) {
     LIQUIDITY.setIntensity(LIQ.intensity);
     LIQUIDITY.setEnabled(LIQ.on);
     if (!LIQ.on && window.GannChart && GannChart.setLiquidityRange)
-      GannChart.setLiquidityRange(null, null);
+      GannChart.setLiquidityRange(null, null, true); // v59 explicit off clears
   }
   syncLiquidityUI();
   if (!silent && LIQ.on && typeof tvToast === 'function')

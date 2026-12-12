@@ -2189,6 +2189,39 @@
   let clampBoostUntil = 0; // v23: post-resize axis clamp uses tighter thresholds
   let livePriceOverride = null; // ticker price if app supplies one
   let liqRange = null; // v54: {lo,hi} parked-cluster ladder to keep on-axis
+  /* v59 (Khaled mobile video 2026-12-12 19:30): axis was JUMPING
+     between 45-50k and 47-48.3k every second. Cause: each liquidity
+     snapshot (~900ms) alternately set/cleared liqRange (walls empty
+     on one snapshot), and liveAutoscale expanded ±2.6% only while
+     liqRange existed; every change also forced a price recalc.
+     Fix: hysteresis everywhere — (a) an empty snapshot never clears
+     the committed ladder (45s grace; explicit off clears), (b) the
+     ladder expands immediately but shrinks only after the narrower
+     candidate persists 20s, quantized outward to 0.1% buckets, and
+     (c) the committed axis range itself only moves when the target
+     escapes it materially or stays far narrower for 20s. User pan /
+     timeframe change (visible-range key change) resets instantly. */
+  let liqLastSeenAt = 0, liqShrinkSince = 0, liqShrinkCand = null;
+  let stableAxis = null; // {lo,hi,key,narrowSince}
+  function stabilizeAxisRange(prev, target, key, now) {
+    if (!target || !isFinite(target.lo) || !isFinite(target.hi) || target.hi <= target.lo)
+      return prev;
+    if (!prev || prev.key !== key)
+      return { lo: target.lo, hi: target.hi, key: key, narrowSince: 0 };
+    const w = prev.hi - prev.lo, tw = target.hi - target.lo;
+    /* target escapes committed range materially -> expand to union */
+    if (target.lo < prev.lo - 0.005 * w || target.hi > prev.hi + 0.005 * w)
+      return { lo: Math.min(prev.lo, target.lo), hi: Math.max(prev.hi, target.hi),
+               key: key, narrowSince: 0 };
+    /* target far narrower for a sustained 20s -> adopt (slow shrink) */
+    if (tw < 0.62 * w) {
+      if (!prev.narrowSince) return Object.assign({}, prev, { narrowSince: now });
+      if (now - prev.narrowSince >= 20000)
+        return { lo: target.lo, hi: target.hi, key: key, narrowSince: 0 };
+      return prev;
+    }
+    return prev.narrowSince ? Object.assign({}, prev, { narrowSince: 0 }) : prev;
+  }
   let livePriceAt = 0;
   function livePrice() {
     if (livePriceOverride != null && isFinite(livePriceOverride) &&
@@ -2226,13 +2259,20 @@
         rLo = Math.min(rLo, c); rHi = Math.max(rHi, c);
         /* v54: liquidity ladder — expand (capped ±2.6% of live) so
            sell clusters above / buy clusters below stay on-chart. */
-        if (liqRange) {
+        if (liqRange && Date.now() - liqLastSeenAt < 45000) {
           rLo = Math.min(rLo, Math.max(liqRange.lo, c * 0.974));
           rHi = Math.max(rHi, Math.min(liqRange.hi, c * 1.026));
         }
         const rW = Math.max(rHi - rLo, Math.abs(c) * 0.001, 1e-9);
         const pad = rW * 0.10;
-        return { priceRange: { minValue: rLo - pad, maxValue: rHi + pad }, margins: r.margins };
+        /* v59: committed axis with hysteresis (see stabilizeAxisRange).
+           Key = visible bar span bucket: pan/zoom/tf resets at once,
+           tick/liquidity updates inside the same view never jump. */
+        const axisKey = Math.round(vr.from) + '|' + Math.round(vr.to) + '|' + tfKey;
+        stableAxis = stabilizeAxisRange(stableAxis,
+          { lo: rLo - pad, hi: rHi + pad }, axisKey, Date.now());
+        return { priceRange: { minValue: stableAxis.lo, maxValue: stableAxis.hi },
+                 margins: r.margins };
       }
     }
     const lo0 = r.priceRange.minValue, hi0 = r.priceRange.maxValue;
@@ -2293,10 +2333,17 @@
 
   /* ---------- self-heal watchdog ---------- */
   let manualScaleUntil = 0;   // explicit price-axis drag cooldown
+  /* v59 (Khaled: «بيصغّر الشارت بيرجع يكبر لوحده»): once Khaled pans/
+     zooms/pinches/axis-drags, his view is LOCKED — no automatic heal,
+     refit, settle or autoscale re-enable may move it. Only explicit
+     actions unlock: load/market/TF switch (setCandles reset), Fit /
+     Realtime buttons (refit), app refitViewport. */
+  let userViewLock = false;
+  function noteUserView() { userViewLock = true; frameUserMoved = true; }
   let resizeHandler = null;   // init's doResize, exposed as GannChart.resize
   let healTimers = [];
   let lastHealAt = 0, lastHealInfo = null;
-  function noteManualScaleDrag() { manualScaleUntil = Date.now() + 20000; }
+  function noteManualScaleDrag() { manualScaleUntil = Date.now() + 20000; noteUserView(); }
   function forcePriceRecalc() {
     /* Re-assert autoScale + sane margins on both scales, then force
        LWC to invalidate its cached price range. applyOptions alone
@@ -2344,6 +2391,7 @@
     try { vr = chart.timeScale().getVisibleLogicalRange(); } catch (e) {}
     const liveInTime = !vr || (end >= vr.from - 2 && end <= vr.to + 2);
     if (!opts.force && !liveInTime) { info.reason += ':history-pan'; return info; }
+    if (!opts.force && userViewLock) { info.reason += ':user-view-lock'; return info; }
     if (!opts.force && Date.now() < manualScaleUntil) {
       info.reason += ':manual-cooldown'; return info;
     }
@@ -2412,7 +2460,7 @@
   /* Explicit refit (app Fit/Realtime/load): clear the manual cooldown
      — the user/app asked — re-anchor to live, heal the axis. */
   function refit(opts) {
-    manualScaleUntil = 0;
+    manualScaleUntil = 0; userViewLock = false; stableAxis = null;
     return ensureLiveVisible(Object.assign({}, opts || {},
       { force: true, reason: (opts && opts.reason) || 'refit' }));
   }
@@ -2829,7 +2877,7 @@
        merges and replay slices all pass through here). */
     candles = dedupeSecs(o.sanitized ? (cs || []).slice()
                                      : sanitizeCandles(cs || []));
-    if (o.reset) { manualScaleUntil = 0; livePriceOverride = null; }
+    if (o.reset) { manualScaleUntil = 0; userViewLock = false; stableAxis = null; livePriceOverride = null; }
     byTime = new Map(candles.map(c => [sec(c.t), c]));
     barStepCache = 0; indStateLen = -1;
     if (chartType === 'heikin') refreshHaCache(); else haArr = [];
@@ -4841,6 +4889,15 @@
       }
     });
     el.addEventListener('pointerdown', onPointerDown, true);
+    /* v59 user-view lock: wheel zoom / drag pan / pinch / axis drag */
+    el.addEventListener('wheel', noteUserView, { passive: true });
+    let _uvDown = null;
+    el.addEventListener('pointerdown', e => { _uvDown = { x: e.clientX, y: e.clientY }; }, true);
+    el.addEventListener('pointermove', e => {
+      if (_uvDown && Math.hypot(e.clientX - _uvDown.x, e.clientY - _uvDown.y) > 6)
+        noteUserView();
+    }, true);
+    el.addEventListener('pointerup', () => { _uvDown = null; }, true);
     /* v17 right-click context menu (alert / hline / copy price). */
     el.addEventListener('contextmenu', e => {
       refreshRect();
@@ -4971,8 +5028,39 @@
     /* v18 liquidity wiring: public coordinate adapters (the only chart.js
        change for integration). Null when off-scale / no data, with a
        small margin so edge heatmap bins still draw partially. */
-    setLiquidityRange: (lo, hi) => {
-      const next = (isFinite(lo) && isFinite(hi) && hi > lo) ? { lo: lo, hi: hi } : null;
+    setLiquidityRange: (lo, hi, forceClear) => {
+      /* v59 hysteresis: empty snapshot (null, not forceClear) keeps the
+         committed ladder — it expires in liveAutoscale after 45s.
+         Explicit liquidity-off passes forceClear. */
+      if (!(isFinite(lo) && isFinite(hi) && hi > lo)) {
+        if (forceClear) {
+          liqRange = null; liqShrinkSince = 0; liqShrinkCand = null;
+          stableAxis = null;
+          if (chart) forcePriceRecalc();
+        }
+        return liqRange;
+      }
+      liqLastSeenAt = Date.now();
+      /* quantize outward to 0.1% buckets so per-snapshot price jitter
+         never re-frames the axis */
+      const mid = (lo + hi) / 2, bucket = Math.max(Math.abs(mid) * 0.001, 1e-9);
+      const cand = { lo: Math.floor(lo / bucket) * bucket,
+                     hi: Math.ceil(hi / bucket) * bucket };
+      let next;
+      if (!liqRange) next = cand;
+      else if (cand.lo < liqRange.lo || cand.hi > liqRange.hi) {
+        next = { lo: Math.min(liqRange.lo, cand.lo),
+                 hi: Math.max(liqRange.hi, cand.hi) }; // expand now
+        liqShrinkSince = 0; liqShrinkCand = null;
+      } else if (cand.lo > liqRange.lo || cand.hi < liqRange.hi) {
+        /* narrower: adopt only after it persists 20s */
+        if (!liqShrinkSince) { liqShrinkSince = Date.now(); liqShrinkCand = cand; }
+        else liqShrinkCand = { lo: Math.min(liqShrinkCand.lo, cand.lo),
+                               hi: Math.max(liqShrinkCand.hi, cand.hi) };
+        next = (Date.now() - liqShrinkSince >= 20000)
+          ? liqShrinkCand : liqRange;
+        if (next !== liqRange) { liqShrinkSince = 0; liqShrinkCand = null; }
+      } else { next = liqRange; liqShrinkSince = 0; liqShrinkCand = null; }
       const changed = JSON.stringify(next) !== JSON.stringify(liqRange);
       liqRange = next;
       if (changed && chart) forcePriceRecalc();
@@ -5333,6 +5421,8 @@
     /* v24: capture framing before a preset/tool-group toggle; call the
        returned restore after it. Null when there is nothing framed. */
     preserveFraming: preserveFraming,
+    userViewLocked: () => userViewLock,
+    unlockView: () => { userViewLock = false; stableAxis = null; },
     setVisibleRange: (from, to) => {
       if (!chart || !isFinite(from) || !isFinite(to) || to <= from) return;
       const maxTo = candles.length - 1 + FUTURE_BARS + 12;
@@ -5355,12 +5445,13 @@
       sanitizeCandles: sanitizeCandles, sanitizeTick: sanitizeTick,
       sanitizeDrawings: sanitizeDrawings, EXTENDABLE_TYPES: EXTENDABLE_TYPES,
       liveAutoscale: liveAutoscale, clampedAutoscale: clampedAutoscale,
+      stabilizeAxisRange: stabilizeAxisRange,
       preserveFraming: preserveFraming, leftGutter: leftGutter,
       getClampBoostUntil: () => clampBoostUntil,
       noAutoscale: noAutoscale, ensureLiveVisible: ensureLiveVisible,
       refit: refit, scheduleHeal: scheduleHeal,
       getHealInfo: () => lastHealInfo,
-      getManualScaleUntil: () => manualScaleUntil,
+      getManualScaleUntil: () => manualScaleUntil, userViewLocked: () => userViewLock, noteUserView: noteUserView,
       noteManualScaleDrag: noteManualScaleDrag,
       clearManualScale: () => { manualScaleUntil = 0; },
       overlayRev: () => overlayRev, forceOverlay: forceOverlay,
