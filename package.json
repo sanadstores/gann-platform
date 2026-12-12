@@ -9,12 +9,12 @@
   "name": "gann-platform",
   "private": true,
   "scripts": {
-    "test": "node tests/math_test.js && node tests/astro_test.js && node tests/liquidity_test.js && node tests/fallback_test.js && node tests/gpl_test.js && node tests/v58_test.js && node tests/v59_test.js",
+    "test": "node tests/math_test.js && node tests/astro_test.js && node tests/liquidity_test.js && node tests/fallback_test.js && node tests/gpl_test.js && node tests/v58_test.js && node tests/v59_test.js && node tests/v60_test.js",
     "test:astro": "node tests/astro_test.js",
     "test:math": "node tests/math_test.js",
     "test:liquidity": "node tests/liquidity_test.js",
     "test:fallback": "node tests/fallback_test.js",
     "test:gpl": "node tests/gpl_test.js"
   },
-  "version": "59.0.0"
+  "version": "60.0.0"
 }

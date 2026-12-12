@@ -2232,6 +2232,13 @@
   function liveAutoscale(original) {
     const r = original ? original() : null;
     if (!r || !r.priceRange || !candles.length || !chart) return r;
+    /* v60: Khaled's dragged axis range wins while locked — even if
+       autoScale got re-enabled behind his back, the provider hands
+       back HIS range, never the narrow committed one. */
+    if (userViewLock && userAxisRange)
+      return { priceRange: { minValue: userAxisRange.lo,
+                             maxValue: userAxisRange.hi },
+               margins: { top: 0, bottom: 0 } };
     let vr = null;
     try { vr = chart.timeScale().getVisibleLogicalRange(); } catch (e) {}
     const end = candles.length - 1;
@@ -2339,12 +2346,31 @@
      actions unlock: load/market/TF switch (setCandles reset), Fit /
      Realtime buttons (refit), app refitViewport. */
   let userViewLock = false;
+  /* v60: the manual price-axis range Khaled dragged to (44k-52k).
+     Live audit v59: axis drag returned to the old range within 30s
+     while wheel zoom held — something re-enabled autoScale after the
+     manual cooldown and liveAutoscale handed back the narrow
+     committed range. Defence in depth: capture the dragged range and
+     return IT from the provider while locked, and refuse forced
+     recalcs while locked. Cleared only by explicit unlock/refit. */
+  let userAxisRange = null; // {lo,hi}
+  function captureUserAxisRange() {
+    try {
+      const H = helpers();
+      const hi = candleSeries.coordinateToPrice(0);
+      const lo = candleSeries.coordinateToPrice(H.plotH);
+      if (isFinite(lo) && isFinite(hi) && hi > lo)
+        userAxisRange = { lo: lo, hi: hi };
+    } catch (e) {}
+    return userAxisRange;
+  }
   function noteUserView() { userViewLock = true; frameUserMoved = true; }
   let resizeHandler = null;   // init's doResize, exposed as GannChart.resize
   let healTimers = [];
   let lastHealAt = 0, lastHealInfo = null;
   function noteManualScaleDrag() { manualScaleUntil = Date.now() + 20000; noteUserView(); }
   function forcePriceRecalc() {
+    if (userViewLock) return; // v60: never fight Khaled's dragged axis (refit/reset clear the lock first)
     /* Re-assert autoScale + sane margins on both scales, then force
        LWC to invalidate its cached price range. applyOptions alone
        does not invalidate (see above); re-applying the visible range
@@ -2460,7 +2486,7 @@
   /* Explicit refit (app Fit/Realtime/load): clear the manual cooldown
      — the user/app asked — re-anchor to live, heal the axis. */
   function refit(opts) {
-    manualScaleUntil = 0; userViewLock = false; stableAxis = null;
+    manualScaleUntil = 0; userViewLock = false; userAxisRange = null; stableAxis = null;
     return ensureLiveVisible(Object.assign({}, opts || {},
       { force: true, reason: (opts && opts.reason) || 'refit' }));
   }
@@ -2877,7 +2903,7 @@
        merges and replay slices all pass through here). */
     candles = dedupeSecs(o.sanitized ? (cs || []).slice()
                                      : sanitizeCandles(cs || []));
-    if (o.reset) { manualScaleUntil = 0; userViewLock = false; stableAxis = null; livePriceOverride = null; }
+    if (o.reset) { manualScaleUntil = 0; userViewLock = false; userAxisRange = null; stableAxis = null; livePriceOverride = null; }
     byTime = new Map(candles.map(c => [sec(c.t), c]));
     barStepCache = 0; indStateLen = -1;
     if (chartType === 'heikin') refreshHaCache(); else haArr = [];
@@ -4889,15 +4915,66 @@
       }
     });
     el.addEventListener('pointerdown', onPointerDown, true);
-    /* v59 user-view lock: wheel zoom / drag pan / pinch / axis drag */
+    /* v59 user-view lock: wheel zoom / drag pan / pinch / axis drag.
+       v60: axis strips detected explicitly — price axis (right/left
+       strip) and time axis (bottom strip), mouse AND touch. The v59
+       generic >6px move lock held for wheel/pan but the price-axis
+       drag still snapped back within 30s live, so an axis grab now
+       arms noteManualScaleDrag + captures Khaled's exact range on
+       every move and on release (see userAxisRange defence). */
     el.addEventListener('wheel', noteUserView, { passive: true });
     let _uvDown = null;
-    el.addEventListener('pointerdown', e => { _uvDown = { x: e.clientX, y: e.clientY }; }, true);
-    el.addEventListener('pointermove', e => {
-      if (_uvDown && Math.hypot(e.clientX - _uvDown.x, e.clientY - _uvDown.y) > 6)
+    const axisStripAt = (clientX, clientY) => {
+      try {
+        const r = el.getBoundingClientRect();
+        const x = clientX - r.left, y = clientY - r.top;
+        const H = helpers();
+        if (y > H.plotH) return 'time';
+        if (x > H.plotX + H.plotW) return 'price';
+        if (cfg.scaleSide === 'left' && x < H.plotX) return 'price';
+      } catch (err) {}
+      return null;
+    };
+    const uvDown = (x, y) => {
+      _uvDown = { x: x, y: y, axis: axisStripAt(x, y), moved: false };
+    };
+    const uvMove = (x, y) => {
+      if (!_uvDown) return;
+      const dx = x - _uvDown.x, dy = y - _uvDown.y;
+      if (_uvDown.axis === 'price' && Math.abs(dy) > 4) {
+        _uvDown.moved = true;
+        noteManualScaleDrag();
+        captureUserAxisRange();
+      } else if (_uvDown.axis === 'time' && Math.abs(dx) > 4) {
+        _uvDown.moved = true;
         noteUserView();
-    }, true);
-    el.addEventListener('pointerup', () => { _uvDown = null; }, true);
+      } else if (Math.hypot(dx, dy) > 6) noteUserView();
+    };
+    const uvUp = () => {
+      if (_uvDown && _uvDown.axis === 'price' && _uvDown.moved) {
+        noteManualScaleDrag(); // cooldown + lock from release
+        captureUserAxisRange(); // final dragged range, defended
+      } else if (_uvDown && _uvDown.axis === 'time' && _uvDown.moved) {
+        noteUserView();
+      }
+      _uvDown = null;
+    };
+    el.addEventListener('pointerdown', e => uvDown(e.clientX, e.clientY), true);
+    el.addEventListener('pointermove', e => uvMove(e.clientX, e.clientY), true);
+    el.addEventListener('pointerup', uvUp, true);
+    el.addEventListener('pointercancel', uvUp, true);
+    /* Touch fallback: some mobile browsers deliver axis drags as
+       touch events without pointermove once LWC captures the touch. */
+    el.addEventListener('touchstart', e => {
+      const t = e.changedTouches && e.changedTouches[0];
+      if (t) uvDown(t.clientX, t.clientY);
+    }, { capture: true, passive: true });
+    el.addEventListener('touchmove', e => {
+      const t = e.changedTouches && e.changedTouches[0];
+      if (t) uvMove(t.clientX, t.clientY);
+    }, { capture: true, passive: true });
+    el.addEventListener('touchend', uvUp, { capture: true, passive: true });
+    el.addEventListener('touchcancel', uvUp, { capture: true, passive: true });
     /* v17 right-click context menu (alert / hline / copy price). */
     el.addEventListener('contextmenu', e => {
       refreshRect();
@@ -5422,7 +5499,7 @@
        returned restore after it. Null when there is nothing framed. */
     preserveFraming: preserveFraming,
     userViewLocked: () => userViewLock,
-    unlockView: () => { userViewLock = false; stableAxis = null; },
+    unlockView: () => { userViewLock = false; userAxisRange = null; stableAxis = null; },
     setVisibleRange: (from, to) => {
       if (!chart || !isFinite(from) || !isFinite(to) || to <= from) return;
       const maxTo = candles.length - 1 + FUTURE_BARS + 12;
@@ -5453,6 +5530,8 @@
       getHealInfo: () => lastHealInfo,
       getManualScaleUntil: () => manualScaleUntil, userViewLocked: () => userViewLock, noteUserView: noteUserView,
       noteManualScaleDrag: noteManualScaleDrag,
+      getUserAxisRange: () => userAxisRange,
+      captureUserAxisRange: captureUserAxisRange,
       clearManualScale: () => { manualScaleUntil = 0; },
       overlayRev: () => overlayRev, forceOverlay: forceOverlay,
       overlayPaints: () => overlayPaints,
