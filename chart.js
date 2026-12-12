@@ -2148,7 +2148,7 @@
        happens to be inside the current axis, a refit that leaves the
        live bar off-screen in time is not a refit. */
     if (opts.force && (!liveInTime || !vr ||
-        (vr.to - vr.from) < 20 || (vr.to - vr.from) > 400)) {
+        (vr.to - vr.from) < 20 || (vr.to - vr.from) > Math.max(140, defaultViewWidth() * 1.6))) { // v43
       const phone = el.clientWidth <= 480;
       const width = defaultViewWidth();
       const to = end + (phone ? 8 : 24);
@@ -2642,8 +2642,11 @@
       let width = defaultViewWidth();
       // Same-market reload/TF switch (selection or pending survived, or a
       // sane user zoom exists): keep the width the user chose.
-      if (o.reset && prevWidth >= (phone ? 55 : 30) && prevWidth <= (phone ? 90 : 300)) { // phone: resize-shrunk width is not a user zoom
-        width = Math.round(prevWidth); // sane user zoom survives switch
+      /* v43: preserved width capped near TF default — an expanded
+         ~160-bar 1D view is not a user zoom to carry across switches. */
+      if (o.reset && prevWidth >= (phone ? 55 : 30) &&
+          prevWidth <= Math.min(phone ? 90 : 300, Math.round(width * 1.35))) {
+        width = Math.round(prevWidth);
       }
       let to = n - 1 + future;
       const maxWidth = Math.max(40, Math.floor(helpers().plotW / 0.22));
@@ -4645,13 +4648,13 @@
         const emptyFuture = r && prevRange && (prevRange.to - end) <= 30 &&
           (r.to - end) > Math.max(30, widthNow * 0.4);
         const insane = !r || end < r.from - 2 || end > r.to + 2 ||
-          widthNow < (phone ? 40 : 25) || widthNow > (phone ? 140 : 400) ||
+          widthNow < (phone ? 40 : 25) || widthNow > Math.max(phone ? 140 : 160, defaultViewWidth() * 1.6) || // v43
           emptyFuture;
         if (insane) {
           /* Restore a sane width anchored on the live bar; a sane
              pre-resize user zoom width is preserved. */
           const width = (prevWidth >= (phone ? 40 : 25) &&
-                         prevWidth <= (phone ? 140 : 400))
+                         prevWidth <= Math.min(phone ? 140 : 400, Math.round(defaultViewWidth() * 1.35))) // v43
             ? Math.round(prevWidth) : defaultViewWidth();
           const to = end + (phone ? 8 : 20);
           try { chart.timeScale().setVisibleLogicalRange(
@@ -4828,7 +4831,12 @@
       manualScaleUntil = 0;
       const r = chart.timeScale().getVisibleLogicalRange();
       if (!r || !candles.length) { chart.timeScale().scrollToRealTime(); return; }
-      const width = r.to - r.from, to = candles.length - 1 + futureOffset();
+      /* v43: realtime = recent default framing, not whatever wide
+         fit-all width happened to be showing (margin to 2027). */
+      const defW = defaultViewWidth();
+      const width = Math.min(r.to - r.from, Math.round(defW * 1.35)) >= 30
+        ? Math.min(r.to - r.from, Math.round(defW * 1.35)) : defW;
+      const to = candles.length - 1 + futureOffset();
       chart.timeScale().setVisibleLogicalRange({ from: to - width, to: to });
       scheduleHeal({ force: true, reason: 'realtime' });
     },

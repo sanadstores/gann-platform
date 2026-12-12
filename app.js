@@ -944,11 +944,15 @@ function refitViewport(endIndex, forceDefaultWidth) {
   if (!n || !window.GannChart || !GannChart.setVisibleRange) return null;
   const end = endIndex == null ? n - 1 : Math.max(0, Math.min(n - 1, endIndex));
   const w = ($('tvwrap') && $('tvwrap').clientWidth) || window.innerWidth || 900;
-  const maxW = w <= 480 ? 90 : 200;
+  /* v43: cap preserved width near the TF default — LWC resize/barSpacing
+     expansion left 1D at ~160 bars (Jul-Dec, 40-88k axis) and every
+     refit preserved it as if it were a user zoom. */
+  const defW = defaultViewportWidth();
+  const maxW = Math.min(w <= 480 ? 90 : 200, Math.round(defW * 1.35));
   const cur = GannChart.visibleRange ? GannChart.visibleRange() : null;
   const curW = cur && isFinite(cur.from) && isFinite(cur.to) ? cur.to - cur.from : 0;
   const width = (!forceDefaultWidth && curW >= (w <= 480 ? 55 : 30) && curW <= maxW)
-    ? Math.round(curW) : defaultViewportWidth();
+    ? Math.round(curW) : defW;
   const to = end + (w <= 480 ? 8 : 24); // v42 right margin: current candle clear of labels/axis
   const from = to - width;
   GannChart.setVisibleRange(from, to);
@@ -960,7 +964,7 @@ function ensureLiveVisible() {
   const end = n - 1;
   const r = GannChart.visibleRange();
   const w = ($('tvwrap') && $('tvwrap').clientWidth) || window.innerWidth || 900;
-  const maxW = w <= 480 ? 110 : 200;
+  const maxW = Math.min(w <= 480 ? 110 : 200, Math.round(defaultViewportWidth() * 1.5)); // v43
   if (!r || !isFinite(r.from) || !isFinite(r.to)) return refitViewport(end);
   const widthBars = r.to - r.from;
   /* Resize/watchlist squeeze: same bar count in a narrower plot crushes
@@ -3045,6 +3049,7 @@ function paintOverlays(ctx, H) {
     const tol = atrV && atrV > 0 ? sensP.tolATR * atrV : Math.abs(last.c) * 0.0015;
     const clampY = y => Math.max(9, Math.min(plotH - 9, y));
     const xLast = Math.max(plotX + 14, Math.min(plotW - 14, X(cs.length - 1)));
+    paintOverlays._sanadPills = []; // v43: wall labels avoid these rects
     const pill = (x, y, text, bg, fg, alignLeft) => {
       ctx.font = '700 11px system-ui, sans-serif';
       let tw = ctx.measureText ? ctx.measureText(text).width : text.length * 7;
@@ -3064,6 +3069,7 @@ function paintOverlays(ctx, H) {
       ctx.fill();
       ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(text, px + pw / 2, py + ph / 2 + 0.5);
+      paintOverlays._sanadPills.push({ x: px, y: py, w: pw, h: ph });
       return { x: px, y: py, w: pw, h: ph };
     };
     const arrow = (x, y, dir, size, fill, stroke, dash) => {
@@ -3288,7 +3294,10 @@ function paintOverlays(ctx, H) {
         waitY = clampY(levelY - 24);
       if (levelY != null && Math.abs(waitY - levelY) < 20)
         waitY = clampY(levelY + 24);
-      pill(plotW - 4, waitY,
+      /* v43: fullscreen button owns bottom-right (right:96,bottom:38,
+         48px) — Wait pill near plot bottom shifts left of it. */
+      const waitX2 = waitY > plotH - 96 ? plotW - 152 : plotW - 4;
+      pill(waitX2, waitY,
            '⏳ ' + (ar ? 'انتظار' : 'Wait') + (waitReason ? ': ' + waitReason : '') +
            ' • ' + setup.score.toFixed(1),
            'rgba(19,23,34,.92)', '#ffd166');
@@ -3462,7 +3471,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=42');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=43');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -5057,7 +5066,7 @@ function computeAutoAnalysis() {
        (Old pivot framing could span 800 bars: axis from old prices,
        live price below the axis, right half empty.) */
     const vw = ($('tvwrap') && $('tvwrap').clientWidth) || window.innerWidth || 900;
-    const maxW = vw <= 480 ? 110 : 300;
+    const maxW = Math.min(vw <= 480 ? 110 : 300, Math.round(defaultViewportWidth() * 1.5)); // v43
     const to = lastI + (vw <= 480 ? 8 : 20);
     const from = Math.max(to - maxW, Math.min(pivot.i - 12, to - 60));
     GannChart.setVisibleRange(from, to);
@@ -5240,10 +5249,10 @@ function setAutoAnalysis(on, fromUser) {
       AUTO.saved = null;
       drawChart();
       if (view && isFinite(view.from) && isFinite(view.to)) GannChart.setVisibleRange(view.from, view.to);
-      else if (STATE.candles.length) GannChart.setVisibleRange(Math.max(0, STATE.candles.length - 160), STATE.candles.length + 6);
+      else refitViewport(); // v43 recent default, not 160-bar fit-all
     } else {
       drawChart();
-      if (STATE.candles.length) GannChart.setVisibleRange(Math.max(0, STATE.candles.length - 160), STATE.candles.length + 6);
+      refitViewport(); // v43
     }
     const panel = $('autoPanel'); if (panel) { panel.hidden = true; panel.innerHTML = ''; panel.removeAttribute('aria-busy'); }
     AUTO.frameKey = ''; AUTO.appliedKey = '';
@@ -7096,8 +7105,11 @@ function mountLiquidity() {
     plotBounds: () => (window.GannChart && GannChart.plotBounds) ? GannChart.plotBounds() : null,
     liveY: () => (window.GannChart && GannChart.liveLabelY) ? GannChart.liveLabelY() : null,
     /* v25: wall pills de-overlap from drawing labels (Target/Entry…) */
-    avoidRects: () => (window.GannChart && GannChart.drawingLabelRects)
-      ? GannChart.drawingLabelRects() : null,
+    /* v43: also avoid Sanad level/Wait pills (app overlay canvas) —
+       ask-wall label sat on the level label. */
+    avoidRects: () => ((window.GannChart && GannChart.drawingLabelRects)
+      ? GannChart.drawingLabelRects() : [])
+      .concat(paintOverlays._sanadPills || []),
     getLang: () => LANG,
     onStatus: st => { LIQ.status = (st && (st.text || st.status)) || String(st || ''); syncLiquidityUI(); },
   });
@@ -7520,7 +7532,8 @@ function applyPreset(name) {
   try {
     if (ACTIVE_PRESET === name) {
       for (const id of TOOL_IDS) setToolChecked(id, false);
-      if (typeof setSanadOn === 'function') setSanadOn(false, true);
+      /* v43: preset off restores clean tools but never kills Sanad —
+         its footer line/pills survive preset toggles. */
       document.querySelectorAll('#indGrid input[data-ind]').forEach(cb => {
         cb.checked = false; if (window.GannChart) GannChart.setIndicator(cb.dataset.ind, false);
       });
@@ -7818,7 +7831,7 @@ document.addEventListener('fullscreenchange', () => setTimeout(settleChartLayout
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp30 = window.GannApp31 = window.GannApp32 = window.GannApp33 = window.GannApp34 = window.GannApp35 = window.GannApp36 = window.GannApp37 = window.GannApp38 = window.GannApp39 = window.GannApp40 = window.GannApp41 = window.GannApp42 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp30 = window.GannApp31 = window.GannApp32 = window.GannApp33 = window.GannApp34 = window.GannApp35 = window.GannApp36 = window.GannApp37 = window.GannApp38 = window.GannApp39 = window.GannApp40 = window.GannApp41 = window.GannApp43 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,
