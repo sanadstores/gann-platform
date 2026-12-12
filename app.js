@@ -934,7 +934,7 @@ function defaultViewportWidth() {
   /* v42: daily/weekly default frames RECENT bars only — 120 daily
      bars dragged the price axis over a 40-88k history range and
      squashed recent candles. 75d/60w keeps scale on recent range. */
-  const tfBars = STATE.tf === '1d' ? 83 : STATE.tf === '1w' ? 68 : 0; // v44: 75/60 candles + 8 margin
+  const tfBars = STATE.tf === '1d' ? 53 : STATE.tf === '1w' ? 68 : 0; // v45: 45/60 candles + 8 margin (75d axis reached ~88k high, price lower quarter)
   if (w <= 480) return Math.max(55, Math.min(tfBars || 80, Math.round((w - 90) / 3.6)));
   if (w <= 900) return tfBars || 110;
   return tfBars || 120; // v41: recent action readable
@@ -3491,7 +3491,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=44');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=45');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -7851,7 +7851,7 @@ document.addEventListener('fullscreenchange', () => setTimeout(settleChartLayout
 applyShareState(parseShareHash(location.hash));
 window.addEventListener('hashchange', () => applyShareState(parseShareHash(location.hash)));
 syncPresetButtons();
-window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp30 = window.GannApp31 = window.GannApp32 = window.GannApp33 = window.GannApp34 = window.GannApp35 = window.GannApp36 = window.GannApp37 = window.GannApp38 = window.GannApp39 = window.GannApp40 = window.GannApp41 = window.GannApp42 = window.GannApp43 = window.GannApp44 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
+window.GannApp17 = window.GannApp18 = window.GannApp19 = window.GannApp20 = window.GannApp21 = window.GannApp22 = window.GannApp23 = window.GannApp24 = window.GannApp25 = window.GannApp26 = window.GannApp27 = window.GannApp28 = window.GannApp29 = window.GannApp30 = window.GannApp31 = window.GannApp32 = window.GannApp33 = window.GannApp34 = window.GannApp35 = window.GannApp36 = window.GannApp37 = window.GannApp38 = window.GannApp39 = window.GannApp40 = window.GannApp41 = window.GannApp42 = window.GannApp43 = window.GannApp44 = window.GannApp45 = { PRESETS, applyPreset, enterReplay, exitReplay, stepReplay,
   refitViewport, ensureLiveVisible, toggleWatchlist, renderWatchlist, syncWatchActive,
   buildShareHash, parseShareHash, applyShareState, applyTheme, openSidePanel,
   closeSidePanel, toggleFav, exportCalendarIcs, jumpChartToDate,

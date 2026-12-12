@@ -2001,31 +2001,22 @@
     if (vr && (end < vr.from - 1 || end > vr.to + 1)) return r;
     const c = livePrice();
     if (c == null || !isFinite(c)) return r;
-    /* v22 axis framing: persisted/wide axis (40k-52k, 35% empty below)
-       must not survive; frame recent bars + live with sane margins. */
-    if (vr && (vr.to - vr.from) > 60 && end > vr.to - 13) { // v44 live near right edge
+    /* v45: at the live edge the axis is ALWAYS the visible candle
+       range + 10% pad. v44's gated clamp (axis >1.4x recent AND
+       >28% empty) let a 40-90k axis survive with BTC ~47k in the
+       lower quarter when the gate arithmetic missed. Visible-range
+       framing cannot strand price: axis max/min are the visible
+       high/low plus pad, by construction. History pans (live bar
+       outside vr) returned above, untouched. */
+    if (vr && end > vr.to - 13) { // v45 live near right edge
       let rLo = Infinity, rHi = -Infinity;
-      for (let i = Math.max(0, Math.floor(vr.from)); i <= end; i++) { // v44 visible recent only
+      for (let i = Math.max(0, Math.floor(vr.from)); i <= end; i++) {
         if (candles[i].l < rLo) rLo = candles[i].l;
         if (candles[i].h > rHi) rHi = candles[i].h;
       }
-      rLo = Math.min(rLo, c); rHi = Math.max(rHi, c);
-      const rW = Math.max(rHi - rLo, Math.abs(c) * 0.001, 1e-9);
-      const oW = r.priceRange.maxValue - r.priceRange.minValue;
-      /* only when truly insane: wide axis AND >28% empty below recent.
-         v23 post-resize boost: watchlist close widened axis 44.4-51.6k
-         to 40-52k (ratio only 1.67x, empty-below ~37%) — the 2.6x gate
-         never fired and no heal ran. For 6s after a resize the gate is
-         1.4x / 28% so the expanded axis is re-framed to recent bars. */
-      const boosted = Date.now() < clampBoostUntil;
-      /* v24: boosted window (resize / preset apply) also catches an
-         axis blown out ABOVE recent bars (tool levels / pane+info
-         resize), not only the empty-below watchlist case. Non-boosted
-         gate unchanged. */
-      const emptyBelow = (rLo - r.priceRange.minValue) / oW;
-      const emptyAbove = (r.priceRange.maxValue - rHi) / oW;
-      if (oW > rW * 1.4 &&
-          (emptyBelow > 0.28 || emptyAbove > 0.28)) { // v44 price not squeezed to an edge
+      if (isFinite(rLo) && isFinite(rHi)) {
+        rLo = Math.min(rLo, c); rHi = Math.max(rHi, c);
+        const rW = Math.max(rHi - rLo, Math.abs(c) * 0.001, 1e-9);
         const pad = rW * 0.10;
         return { priceRange: { minValue: rLo - pad, maxValue: rHi + pad }, margins: r.margins };
       }
@@ -2068,7 +2059,7 @@
   }
   /* Indicator lines (EMA200/VWAP/BB...) must not strand or squash the
      axis: their autoscale contribution is clamped to the visible
-     candle range expanded by 30% of its width per side. The line
+     candle range expanded by 10% of its width per side (v45: 30% let a far EMA re-blow the axis the candle provider just framed). The line
      itself still draws wherever it is; only the axis ignores the
      far-away part. Drawings/levels are overlay-canvas only and
      never create series, so they cannot affect autoscale at all. */
@@ -2078,8 +2069,8 @@
     const vc = visibleCandleRange();
     if (!vc || vc.lo == null) return r;
     const w = Math.max(vc.hi - vc.lo, Math.abs(vc.hi) * 0.001, 1e-9);
-    const lo = Math.max(r.priceRange.minValue, vc.lo - 0.3 * w);
-    const hi = Math.min(r.priceRange.maxValue, vc.hi + 0.3 * w);
+    const lo = Math.max(r.priceRange.minValue, vc.lo - 0.1 * w);
+    const hi = Math.min(r.priceRange.maxValue, vc.hi + 0.1 * w);
     if (hi < lo) return null; // wholly outside: no axis contribution
     return { priceRange: { minValue: lo, maxValue: hi }, margins: r.margins };
   }
@@ -2167,7 +2158,8 @@
       info.y < margin || info.y > H.plotH - margin;
     /* v22 insane persisted viewport: live in top band, huge empty below */
     if (!offPlot && info.y != null &&
-        (info.y < H.plotH * 0.24 ||
+        (info.y > H.plotH * 0.76 || /* v45: price in lower quarter, empty top */
+         info.y < H.plotH * 0.24 ||
          /* v23: after a resize, candles squashed into the top ~55%
             (live y ~33% of plot, >30% empty below recent lows) is
             insane too — the old top-24% gate missed it entirely. */
@@ -2175,11 +2167,14 @@
       try {
         const axisMin = candleSeries.coordinateToPrice(H.plotH);
         const axisMax = candleSeries.coordinateToPrice(0);
-        let rLo = Infinity;
-        for (let i = Math.max(0, end - 89); i <= end; i++)
+        let rLo = Infinity, rHi = -Infinity;
+        for (let i = Math.max(0, end - 89); i <= end; i++) {
           if (candles[i].l < rLo) rLo = candles[i].l;
+          if (candles[i].h > rHi) rHi = candles[i].h;
+        }
         if (isFinite(axisMin) && isFinite(axisMax) && axisMax > axisMin &&
-            (rLo - axisMin) / (axisMax - axisMin) > 0.30 &&
+            ((rLo - axisMin) / (axisMax - axisMin) > 0.30 ||
+             (axisMax - rHi) / (axisMax - axisMin) > 0.30) && /* v45 empty top too */
             (opts.force || opts.resize ||
              Date.now() - (ensureLiveVisible._insaneAt || 0) > 20000)) {
           offPlot = true; info.insaneViewport = true;
@@ -2210,7 +2205,7 @@
   /* Schedule settle checks: immediately on next frames and again
      after layout settles (watchlist/resize transitions, container
      created at 0/small size, data landing before layout). */
-  let healPendingForce = false;
+  let healPendingForce = false, healRangeSnap = null; // v45
   function scheduleHeal(opts) {
     opts = opts || {};
     /* A later non-force schedule (app refitViewport right after a
@@ -2218,6 +2213,16 @@
     if (healPendingForce && !opts.force)
       opts = Object.assign({}, opts, { force: true });
     healPendingForce = !!opts.force;
+    /* v45: snapshot range at schedule time; if the user pans/zooms
+       before a settle run, that run must not yank them back to live
+       (pending force heal + polling setCandles stole a history pan). */
+    /* Keep the FIRST force schedule's snapshot: a later non-force
+       schedule (polling) upgrading to force must still compare
+       against where the user was when force was armed. */
+    if (opts.force || !healRangeSnap) {
+      try { healRangeSnap = chart.timeScale().getVisibleLogicalRange(); } catch (e) {}
+    }
+    const healRange = healRangeSnap;
     /* Force applies to the FIRST settle run only. Later timer runs
        are non-force: a user pan in the settle window must not be
        yanked back to live by a stale load-time force heal
@@ -2225,8 +2230,16 @@
     let runs = 0;
     const run = () => {
       healPendingForce = false;
-      const o = runs++ === 0 ? opts
+      let o = runs++ === 0 ? opts
         : Object.assign({}, opts, { force: false });
+      if (o.force && healRange) {
+        try {
+          const cur = chart.timeScale().getVisibleLogicalRange();
+          if (cur && (Math.abs(cur.from - healRange.from) > 1 ||
+                      Math.abs(cur.to - healRange.to) > 1))
+            o = Object.assign({}, o, { force: false }); // v45 user moved
+        } catch (e) {}
+      }
       try { ensureLiveVisible(o); } catch (e) {}
     };
     if (typeof requestAnimationFrame === 'function')
@@ -2582,7 +2595,7 @@
       const H = helpers();
       return Math.max(60, Math.min(80, Math.round((w - 90) / 3.6))); // >=3px/bar phone
     }
-    if (tfKey === '1d') return 83; /* v44: ~75 visible daily candles + 8 right margin */
+    if (tfKey === '1d') return 53; /* v45: ~45 visible daily candles + 8 margin — 75d reached back to the ~88k high and left price in the lower quarter under an empty top */
     if (tfKey === '1w') return 68;
     return 120; /* v22 recent framing */
   }
