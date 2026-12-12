@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>منصة جان المجانية — Free Gann Platform</title>
 <meta name="description" content="منصة تحليل فلكي وزمني بأدوات وليام جان — مجانية بالكامل ولأغراض تعليمية / Free Gann astro-timing platform, educational only">
-<meta name="theme-color" content="#131722">
+<meta name="theme-color" content="#161a23">
 <meta name="color-scheme" content="dark light">
 <script>try{if(localStorage.getItem('gannTheme')==='light')document.documentElement.dataset.theme='light';}catch(e){}</script>
 <meta property="og:type" content="website">
@@ -21,7 +21,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=54">
+<link rel="stylesheet" href="style.css?v=55">
 </head>
 <body>
 <a class="skiplink" href="#tvwrap" data-shell-i18n="skipChart">تخطَّ إلى الشارت</a>
@@ -29,7 +29,7 @@
   <div class="brand">
     <img src="icon-192.png" alt="" class="logo">
     <div>
-      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v54</span></h1>
+      <h1><span data-i18n="appTitle">منصة جان المجانية</span> <span class="verbadge">v55</span></h1>
       <p class="tag" data-i18n="appTag">أدوات جان الفلكية والزمنية — تعليمي فقط</p>
     </div>
   </div>
@@ -139,7 +139,7 @@
           <option value="helio" data-shell-i18n="gplHelio">Heliocentric — مركز الشمس</option>
         </select></label>
         <label class="setlab"><span data-i18n="slGplCycles">عدد الدورات السعرية الظاهرة</span><select id="gplCycles">
-          <option value="1" data-shell-i18n="gplCycle1">دورة واحدة</option><option value="2" data-shell-i18n="gplCycle2">دورتان</option><option value="3" data-shell-i18n="gplCycle3">3 دورات</option>
+          <option value="1" data-shell-i18n="gplCycle1">±دورة</option><option value="2" data-shell-i18n="gplCycle2">±دورتين</option><option value="3" data-shell-i18n="gplCycle3">±3 دورات</option>
         </select></label>
         <label class="setlab"><span data-i18n="slGplStyle">شكل الخط</span><select id="gplStyle">
           <option value="solid" data-shell-i18n="gplSolid">متصل Solid</option><option value="dashed" data-shell-i18n="gplDashed">متقطع Dashed</option>
@@ -561,18 +561,18 @@
   <p class="sigfoot" data-i18n="sigDisclaimer">⚠️ علامات الشراء/البيع على الشارت إشارات تعليمية ناتجة عن التقاء الأدوات (SMC + دايفرجنس RSI + المستويات الكوكبية) لدراسة الأساليب تاريخيًا — ليست نصيحة مالية ولا توصية شراء/بيع، ولا تتضمن أي وعد بالأرباح.</p>
 </footer>
 
-<script src="lightweight-charts.js?v=54"></script>
-<script src="astro.js?v=54"></script>
-<script src="drawtools.js?v=54"></script>
-<script src="chart.js?v=54"></script>
-<script src="liquidity.js?v=54"></script>
-<script src="app.js?v=54"></script>
+<script src="lightweight-charts.js?v=55"></script>
+<script src="astro.js?v=55"></script>
+<script src="drawtools.js?v=55"></script>
+<script src="chart.js?v=55"></script>
+<script src="liquidity.js?v=55"></script>
+<script src="app.js?v=55"></script>
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').then(reg => { try { reg.update(); } catch (e) {} }).catch(()=>{});
   // When a NEW service worker takes control (new version deployed), reload
   // once so the phone never keeps running the old design/code.
-  const APP_VERSION = '54'; // keep in sync with ?v= assets + sw.js VERSION
+  const APP_VERSION = '55'; // keep in sync with ?v= assets + sw.js VERSION
   let swReloaded = false;
   try { swReloaded = sessionStorage.getItem('gannSwReload') === APP_VERSION; } catch (e) {}
   navigator.serviceWorker.addEventListener('controllerchange', () => {

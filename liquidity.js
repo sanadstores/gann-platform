@@ -320,16 +320,42 @@
          and keep chosen zones separated so sell-above / buy-below
          read as a ladder. */
       var touch = binned.mid ? binned.mid * 0.0004 : 0;
+      var sep = binned.mid ? binned.mid * 0.0012 : 0;
+      function ladderOk(z, list) {
+        if (binned.mid && Math.abs(z.price - binned.mid) <= touch) return false;
+        if (binned.mid && side === 'bid' && z.price >= binned.mid) return false;
+        if (binned.mid && side === 'ask' && z.price <= binned.mid) return false;
+        return !list.some(function (p) { return Math.abs(p.price - z.price) < sep; });
+      }
       var picked = [];
       sideZones.forEach(function (z) {
-        if (picked.length >= 3) return;
-        if (binned.mid && Math.abs(z.price - binned.mid) <= touch) return;
-        if (binned.mid && side === 'bid' && z.price >= binned.mid) return;
-        if (binned.mid && side === 'ask' && z.price <= binned.mid) return;
-        var sep = binned.mid ? binned.mid * 0.0012 : 0;
-        if (picked.some(function (p) { return Math.abs(p.price - z.price) < sep; })) return;
-        picked.push(z);
+        if (picked.length < 3 && ladderOk(z, picked)) picked.push(z);
       });
+      /* v55 STABLE LADDER (live defect: buy lines flickered 3->2->1
+         between refreshes): the 92nd-percentile threshold + zone
+         merging can leave a side with <3 zones on a live book.
+         Guarantee 3 per side from the REAL book: fall back to the
+         largest remaining separated bins (qty summed over +-2 bins,
+         price qty-weighted) below the threshold. No invented qty —
+         every fallback number is summed from actual book levels. */
+      if (picked.length < 3) {
+        var bins = [];
+        for (var bi = 0; bi < arr.length; bi++) if (arr[bi] > 0) bins.push(bi);
+        bins.sort(function (a, b) { return arr[b] - arr[a]; });
+        for (var bj = 0; bj < bins.length && picked.length < 3; bj++) {
+          var c = bins[bj], q2 = 0, w2 = 0, pk2 = 0;
+          for (var bk = Math.max(0, c - 2); bk <= Math.min(arr.length - 1, c + 2); bk++) {
+            q2 += arr[bk]; w2 += arr[bk] * (binned.lo + (bk + 0.5) * binned.binW);
+            if (arr[bk] > pk2) pk2 = arr[bk];
+          }
+          if (!q2) continue;
+          var fz = { side: side, qty: q2, peak: pk2, price: w2 / q2,
+                     lo: binned.lo + Math.max(0, c - 2) * binned.binW,
+                     hi: binned.lo + (Math.min(arr.length - 1, c + 2) + 1) * binned.binW,
+                     bin: c, fallback: true };
+          if (ladderOk(fz, picked)) picked.push(fz);
+        }
+      }
       out = out.concat(picked);
     });
     var strongest = out.reduce(function (m, w) { return Math.max(m, w.qty); }, 0);
@@ -460,6 +486,7 @@
 
   /* ---------------- sampling ---------------- */
   function sample() {
+    if (S.replay) return; /* v55: live book must not advance during replay */
     if (!S.enabled || (typeof document !== 'undefined' && document.hidden)) return;
     if (!S.mid || !S.synced) return;
     /* v23: never sample a dead book into fresh-looking columns */
@@ -467,10 +494,10 @@
       updateReadout(); requestRender(); return;
     }
     /* v25: bound book growth — diffs add price levels forever; levels
-       beyond ±2.5% of mid can never enter the ±1% heatmap/imbalance,
+       beyond ±3.6% of mid can never enter the ±1% heatmap or ±3.5% ladder,
        so prune them once a second when a side gets large. */
     if (S.mid && (S.bids.size > 7000 || S.asks.size > 7000)) {
-      var loP = S.mid * 0.975, hiP = S.mid * 1.025, pruned = false;
+      var loP = S.mid * 0.964, hiP = S.mid * 1.036, pruned = false; /* v55: prune outside ladder range +-3.5%, not inside it */
       [S.bids, S.asks].forEach(function (m) {
         m.forEach(function (q, pr) { if (pr < loP || pr > hiP) { m.delete(pr); pruned = true; } });
       });
@@ -977,12 +1004,25 @@
       el.style.setProperty('max-height', '40px', 'important');
       return;
     }
-    var w = Math.min(mobile ? 248 : 312, Math.max(180, r.width - 20));
+    if (S.collapsed) {
+      /* v55: collapsed chip docks BELOW the chart (desktop too —
+         live defect: 312px panel floated over candles). Small
+         corner chip under the chart's bottom-left; if there is no
+         room below, it hugs the chart's bottom-left corner. */
+      el.style.width = 'auto'; el.style.right = 'auto'; el.style.bottom = 'auto';
+      el.style.maxWidth = '230px';
+      el.style.left = Math.max(4, r.left + 8) + 'px';
+      var belowTop = r.bottom + 6;
+      el.style.top = (belowTop + 42 <= vh ? belowTop : Math.max(8, r.bottom - 48)) + 'px';
+      el.style.setProperty('max-height', '40px', 'important');
+      return;
+    }
+    var w = Math.min(mobile ? 248 : 292, Math.max(180, r.width - 20));
     var top = Math.max(8, r.top + (mobile ? 96 : 100));
     el.style.width = w + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto';
+    el.style.maxWidth = '';
     el.style.left = Math.max(4, Math.min(r.left + (mobile ? 8 : 10), vw - w - 4)) + 'px';
     el.style.top = top + 'px';
-    if (S.collapsed) { el.style.setProperty('max-height', '52px', 'important'); return; }
     /* Cap height so the panel bottom stays above the TV attribution
        zone at the chartwrap bottom when there is room; the 300px
        readability floor wins over that cap on short charts. */

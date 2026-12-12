@@ -402,7 +402,7 @@
       'ghostfeed', 'fixedvp', 'arrow', 'rect', 'circle', 'ellipse', 'measure'];
     if (need2.indexOf(type) >= 0 && !b) return [];
     var need3 = ['channel', 'flattop', 'pitchfork', 'schiff', 'modschiff', 'insidefork',
-      'fibext', 'fibchannel', 'fibwedge', 'projection', 'rotrect', 'triangle', 'arc', 'curve'];
+      'fibext', 'fibchannel', 'fibwedge', 'fibtime', 'projection', 'rotrect', 'triangle', 'arc', 'curve'];
     if (need3.indexOf(type) >= 0 && !c) return [];
 
     switch (type) {
@@ -584,7 +584,7 @@
         seg(tineB, endB); seg(tineC, endC);                   /* outer tines */
         if (S.midline !== false && type !== 'insidefork') {
           /* warning lines at half / 1.5x the tine offset */
-          [0.5, -0.5].forEach(function (f) {
+          [0.5, 1.5].forEach(function (f) { /* v55: inner+outer warning lines, no duplicates */
             var w0 = add(mBC, mul(sub(b, mBC), f));
             seg(w0, toEdge(w0, add(w0, dir)), rgba(color, 0.55), 1, [4, 4]);
             var w1 = add(mBC, mul(sub(c, mBC), f));
@@ -602,7 +602,7 @@
         var gx1 = Math.min(a.x, b.x), gy1 = Math.min(a.y, b.y);
         var gw = Math.abs(b.x - a.x), gh = Math.abs(b.y - a.y);
         if (type === 'gannsquarefixed') {
-          var side = Math.max(gw, 1);
+          var side = Math.max(gw, gh, 1); /* v55: vertical drag counts too */
           gx1 = a.x; gy1 = a.y; gw = (b.x >= a.x ? side : -side); gh = (b.y >= a.y ? side : -side);
           rect(Math.min(gx1, gx1 + gw), Math.min(gy1, gy1 + gh), Math.abs(gw), Math.abs(gh), color, width, rgba(color, fillA));
         } else {
@@ -726,8 +726,19 @@
         var baseR = dist(a, b);
         var cr = type === 'fibcircles' ? [0.382, 0.5, 0.618, 0.786, 1, 1.618] : [0.382, 0.5, 0.618];
         cr.forEach(function (f) {
-          circle(a, baseR * f, f === 0.618 ? GOLD : color, f === 1 ? width : 1.1,
-            f === 1 ? dash : [5, 4], f === 0.618 ? rgba(GOLD, Math.min(fillA, 0.06)) : null);
+          if (type === 'speedarcs') {
+            /* v55: resistance arcs are quarter arcs facing the move,
+               not full circles (that is fibcircles). */
+            var a0 = Math.atan2(b.y - a.y, b.x - a.x), arcPts = [];
+            for (var ai2 = 0; ai2 <= 24; ai2++) {
+              var th = a0 - Math.PI / 2 + (ai2 / 24) * Math.PI;
+              arcPts.push({ x: a.x + Math.cos(th) * baseR * f, y: a.y + Math.sin(th) * baseR * f });
+            }
+            poly(arcPts, false, f === 0.618 ? GOLD : color, 1.1, [5, 4], null);
+          } else {
+            circle(a, baseR * f, f === 0.618 ? GOLD : color, f === 1 ? width : 1.1,
+              f === 1 ? dash : [5, 4], f === 0.618 ? rgba(GOLD, Math.min(fillA, 0.06)) : null);
+          }
           text(a.x + 4, a.y - baseR * f - 4, trimNum(f, 3), f === 0.618 ? GOLD : color, 10, 'left');
         });
         seg(a, b, rgba(color, 0.4), 1, [3, 4]);
@@ -822,7 +833,7 @@
           if ((type === 'xabcd' || type === 'cypher') && pts.length >= 5) {
             var xa = Math.abs(pts[1].price - pts[0].price);
             if (xa > 0) text(pts[4].x + 10, pts[4].y + 16,
-              'AD/XA ' + trimNum(Math.abs(pts[4].price - pts[0].price) / xa, 3), GOLD, 10, 'left');
+              'AD/XA ' + trimNum(Math.abs(pts[4].price - pts[1].price) / xa, 3) /* v55: AD is A->D, not X->D */, GOLD, 10, 'left');
           }
         }
         break;

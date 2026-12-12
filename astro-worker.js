@@ -69,11 +69,12 @@ function astroWorkerCalendar(msg) {
   var orb = (typeof msg.orb === 'number' && msg.orb > 0) ? msg.orb : 1.0;
   var bodies = astroWorkerBodies(msg.bodies);
   var days = Math.round((to - from) / 86400000);
+  var STEP = 6 * 3600000; /* v55: 6h sampling, same as app.js astroEvents */
   if (days < 0) throw new Error('to is before from');
   if (days > ASTRO_WORKER_MAX_DAYS) throw new Error('calendar range too large: ' + days + ' days (max ' + ASTRO_WORKER_MAX_DAYS + ')');
   var events = [], prevRetro = {}, prevElong = null, prevSep = {};
-  for (var k = 0; k <= days; k++) {
-    var d = new Date(from.getTime() + k * 86400000), b, a;
+  for (var k = 0; k <= days * 4; k++) {
+    var d = new Date(from.getTime() + k * STEP), b, a;
     for (var i = 0; i < bodies.length; i++) {
       b = bodies[i];
       if (b === 'Sun' || b === 'Moon' || b === 'Node') continue;
@@ -106,7 +107,7 @@ function astroWorkerCalendar(msg) {
               var slow = { Jupiter:1, Saturn:1, Uranus:1, Neptune:1, Pluto:1 };
               var win = (slow[bodies[a]] && slow[bodies[b]]) ? 45 : (slow[bodies[a]] || slow[bodies[b]]) ? 21 : 3;
               return e.kind === 'aspect' && e.key === key && Math.abs(Date.parse(e.date) - d) < win * 86400000; })) {
-          events.push({ date: new Date(d.getTime() - 86400000).toISOString(), kind: 'aspect',
+          events.push({ date: new Date(d.getTime() - STEP).toISOString(), kind: 'aspect',
                         key: key, a: bodies[a], b: bodies[b], aspect: asp.name, angle: asp.angle, orb: prevSep[key] });
         }
         prevSep[key] = cur;

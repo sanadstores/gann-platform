@@ -2105,3 +2105,47 @@ a#tv-attr-logo svg{display:none!important}
   .controls{min-height:48px;align-items:center}
   .liq-readout.liq-fixed.liq-collapsed{max-width:150px!important}
 }
+
+/* ============================================================
+   v55 calm/light UI (Khaled 2026-12-12: «الواجهة تقيلة،
+   عايزها خفيفة وهدية»). Visual weight only — no function
+   removed: flatter surfaces, softer borders, no gradient
+   stripes, gentler shadows, more breathing room, quieter
+   gold/blue, no hover lift. Chart stays the loudest thing.
+   ============================================================ */
+:root{
+  --bg:#161a23; --panel:#1c2029; --panel2:#191d26; --panel3:#262b36;
+  --line:#262b36; --line2:#313745;
+  --text:#c9cdd6; --bright:#eef0f5; --muted:#9aa0ad;
+  --blue:#3b6fe0; --blue2:#6ea8ff; --blue-tint:rgba(59,111,224,.13);
+  --gold:#b99a58; --gold2:#d9bc7a;
+  --green:#2f9e93; --red:#e06562;
+  --radius:8px; --r-sm:8px; --r-md:10px; --r-lg:14px;
+  --shadow-card:0 1px 2px rgba(0,0,0,.22);
+  --shadow-pop:0 12px 36px rgba(0,0,0,.45);
+  --ring:0 0 0 3px rgba(59,111,224,.22);
+  --gold-grad:none; --sig-grad:none;
+}
+.topbar::after{display:none}
+.topbar{border-bottom-color:var(--line)}
+.logo{box-shadow:0 0 0 1px rgba(185,154,88,.35)}
+.brand h1{font-weight:750}
+.verbadge{background:var(--panel3);color:var(--gold2);border:1px solid var(--line2)}
+.disclaimer{background:transparent;color:var(--muted);border-bottom:1px solid var(--line);font-size:11.5px}
+.card{background:var(--panel);box-shadow:none;padding:14px;margin-bottom:12px}
+.card h3{font-weight:700}
+.btn{transition:background .15s var(--ease),border-color .15s var(--ease)}
+.btn:hover{background:var(--panel3);transform:none}
+.btn:active{transform:none}
+.btn.gold{background:var(--blue);border-color:var(--blue)}
+.btn.gold:hover{background:#3563c9;box-shadow:none}
+.tabs button.active{background:transparent}
+.tabpage{padding:12px}
+.controls{animation:none}
+::selection{background:rgba(59,111,224,.35)}
+html[data-theme="light"] .card{background:var(--panel)}
+html[data-theme="light"] .disclaimer{background:transparent}
+@media(max-width:640px){
+  .card{padding:12px}
+  .disclaimer{font-size:11px}
+}

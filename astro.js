@@ -226,7 +226,7 @@ var ACCURACY = {
   Saturn:  { maxDeg: 0.05, approx: false },
   Uranus:  { maxDeg: 0.05, approx: false },
   Neptune: { maxDeg: 0.04, approx: false },
-  Pluto:   { maxDeg: 0.05, approx: true }
+  Pluto:   { maxDeg: 0.03, approx: true } /* measured max 0.0253 vs astronomy-engine */
 };
 var ASTRO = { BODIES, rev, dayNumber, geoLongitude, helioLongitude, geoLonLat, declination, isRetrograde, moonPhase, ASPECTS, aspectBetween, elements, sunPos, moonPos, perturbation, plutoPos, ACCURACY };
 /* Publish on globalThis (=== window in a page, === self in a Web Worker,

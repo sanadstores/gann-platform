@@ -30,7 +30,7 @@
   /* ---------- persisted chart settings ---------- */
   const CFG_DEF = {
     // TradingView dark chart language (Khaled: «نفس TradingView بالملي»).
-    bg: '#131722', gridColor: 'rgba(42,46,57,.55)', gridVisible: true,
+    bg: '#161a23', gridColor: 'rgba(49,55,69,.42)', gridVisible: true,
     upColor: UP, downColor: DOWN, wickVisible: true, borderVisible: true,
     scaleSide: 'right', scaleMode: 0, // 0 normal, 1 log, 2 percentage
     crosshairMode: 1, // 1 magnet, 0 normal
@@ -42,7 +42,8 @@
      default, not a user choice — move exactly that pair to the TradingView
      #131722 palette Khaled asked for. Any other saved colour is the user's
      and stays untouched. */
-  if (cfg.bg === '#0b0b1e' && cfg.gridColor === 'rgba(124,92,255,.14)') {
+  if ((cfg.bg === '#0b0b1e' && cfg.gridColor === 'rgba(124,92,255,.14)') ||
+      (cfg.bg === '#131722' && cfg.gridColor === 'rgba(42,46,57,.55)')) {
     cfg.bg = CFG_DEF.bg; cfg.gridColor = CFG_DEF.gridColor;
   }
   function saveCfg() { try { localStorage.setItem('gannChartSettings', JSON.stringify(cfg)); } catch (e) {} }
@@ -1594,7 +1595,8 @@
       const a = ptXY(H, d.p1), b = d.p2 ? ptXY(H, d.p2) : null, c3 = d.p3 ? ptXY(H, d.p3) : null;
       const zBias = (drawings.length - i) * 0.01; // later drawings sit on top
       const allPts = drawingPts(d);
-      for (let ai = 0; ai < allPts.length; ai++) {
+      const freeTool = d.type === 'brush' || d.type === 'highlighter' || d.type === 'path';
+      for (let ai = 0; ai < (freeTool ? 0 : allPts.length); ai++) { /* v55: freehand drags by body, not one sample */
         const part = 'p' + (ai + 1), p = ptXY(H, allPts[ai]);
         if (!p) continue;
         const dd = Math.hypot(px - p.x, py - p.y);
@@ -4239,6 +4241,8 @@
     setDlg = document.createElement('div');
     setDlg.className = 'drawsettings'; setDlg.dir = 'rtl';
     const isFib = d.type.startsWith('fib') || d.type === 'speedfan' || d.type === 'speedarcs';
+    const canReverse = d.type === 'fib' || d.type === 'gannfan' || d.type === 'arrowmarker';
+    const canExtend = ['channel','fibchannel','flattop','disjoint','regression','fib','fibext'].includes(d.type); /* exactly the types drawtools honours */
     const isChan = ['channel','regression','flattop','disjoint','fibchannel'].includes(d.type);
     const isPos = d.type === 'longpos' || d.type === 'shortpos';
     const isText = ['text','note','signpost','flag'].includes(d.type);
@@ -4247,17 +4251,18 @@
       '<div class="ds-head"><b>' + (TOOL_NAMES[d.type] || d.type) + '</b>' +
       '<button type="button" data-ds="close" aria-label="إغلاق">✕</button></div>' +
       '<label>اللون <input type="color" data-ds="color" value="' + (st.color || '#2962ff') + '"></label>' +
-      '<label>السمك <input type="range" min="0.5" max="5" step="0.5" data-ds="width" value="' + (st.width || 1.6) + '"></label>' +
+      '<label>السمك <input type="range" min="0.5" max="12" step="0.5" data-ds="width" value="' + (st.width || 1.6) + '"></label>' +
       '<label>النمط <select data-ds="style">' +
         ['solid','dash','dot'].map(v => '<option value="' + v + '"' + (st.style === v ? ' selected' : '') + '>' +
           ({solid:'متصل',dash:'متقطع',dot:'منقط'})[v] + '</option>').join('') + '</select></label>' +
       '<label>التعبئة <input type="range" min="0" max="0.35" step="0.01" data-ds="fill" value="' + (st.fill != null ? st.fill : 0.08) + '"></label>' +
-      '<label class="ds-check"><input type="checkbox" data-ds="extendLeft"' + (st.extendLeft ? ' checked' : '') + '> تمديد لليسار</label>' +
-      '<label class="ds-check"><input type="checkbox" data-ds="extendRight"' + (st.extendRight ? ' checked' : '') + '> تمديد لليمين</label>' +
+      (canExtend ? '<label class="ds-check"><input type="checkbox" data-ds="extendLeft"' + (st.extendLeft ? ' checked' : '') + '> تمديد لليسار</label>' +
+      '<label class="ds-check"><input type="checkbox" data-ds="extendRight"' + (st.extendRight ? ' checked' : '') + '> تمديد لليمين</label>' : '') +
       '<label class="ds-check"><input type="checkbox" data-ds="showLabels"' + (st.showLabels !== false ? ' checked' : '') + '> إظهار المستويات والأسعار</label>' +
       (isChan ? '<label class="ds-check"><input type="checkbox" data-ds="midline"' + (st.midline !== false ? ' checked' : '') + '> خط المنتصف</label>' +
         '<label class="ds-check"><input type="checkbox" data-ds="quarters"' + (st.quarters !== false ? ' checked' : '') + '> خطوط الأرباع</label>' : '') +
-      (isFib ? '<label class="ds-check"><input type="checkbox" data-ds="reverse"' + (st.reverse ? ' checked' : '') + '> عكس الاتجاه</label>' +
+      (canReverse ? '<label class="ds-check"><input type="checkbox" data-ds="reverse"' + (st.reverse ? ' checked' : '') + '> عكس الاتجاه</label>' : '') +
+      (isFib ? '' +
         '<div class="ds-levels">' + fibLevels.map(f =>
           '<label><input type="checkbox" data-ds-level="' + f + '"' +
           ((!st.levels || st.levels[String(f)] !== false) ? ' checked' : '') + '> ' + f + '</label>').join('') + '</div>' : '') +
@@ -4938,11 +4943,11 @@
        === true without a hook refuses (no native confirm). No hook = legacy immediate clear.
        Returns true/false, or a Promise<boolean> for an async hook. */
     clearDrawings: () => {
-      const count = drawings.filter(drawingInContext).length;
+      const count = drawings.filter(d => drawingInContext(d) && !isLocked(d)).length;
       if (!count) return false;
       const doClear = () => {
         pushUndo();
-        drawings = drawings.filter(d => !drawingInContext(d));
+        drawings = drawings.filter(d => !drawingInContext(d) || isLocked(d)); /* v55: locked survives clear-all */
         pending = []; drawGesture = null; selectedId = null;
         saveDrawings(); updatePrompt(); forceOverlay();
         if (opts.onDrawingsChange) opts.onDrawingsChange();

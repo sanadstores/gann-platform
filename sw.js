@@ -2,7 +2,7 @@
    ONE version constant drives everything: asset ?v=, cache name, and
    (mirrored as APP_VERSION in index.html) the reload guard. Bump
    VERSION here + APP_VERSION/?v= in index.html together. */
-const VERSION = '54';
+const VERSION = '55';
 const CACHE = 'gann-free-v60';
 const ASSETS = ['./', './index.html',
   './style.css?v=' + VERSION, './astro.js?v=' + VERSION,

@@ -79,7 +79,7 @@ const I18N = {
     buySig: 'شراء', sellSig: 'بيع', cfGann: 'مدرسة جان', cfElliott: 'موجات إليوت', cfClassic: 'المؤشرات الكلاسيكية', cfGannCentreOk: 'السعر تجاوز مركز المربع 50%×50%', cfGannCentreNo: 'السعر لم يتجاوز مركز المربع بعد', cfElliottUp: 'قمم وقيعان صاعدة', cfElliottDown: 'قمم وقيعان هابطة', cfElliottCorr: 'موجة تصحيحية', cfVol: 'حجم', cfDecision: 'قراءة الأداة الموحّدة — دمج المدارس', cfWait: 'انتظار', cfStrength: 'القوة', cfBacktest: 'إحصاءات تاريخية على الشموع المحمّلة', cfBtTrades: 'صفقة', cfBtWin: 'ناجحة', cfBtLoss: 'فاشلة', cfBtRate: 'نسبة النجاح', cfParams: 'إعدادات قراءة الأداة', cfTimeStop: 'خروج زمني', score: 'الدرجة', components: 'المكونات',
     type: 'النوع', strength: 'القوة', strong: 'قوية', medium: 'متوسطة', weak: 'ضعيفة',
     copied: 'تم النسخ ✓', scanning: 'جارٍ الفحص…',
-    planets: { Sun: 'الشمس', Moon: 'القمر', Mercury: 'عطارد', Venus: 'الزهرة', Mars: 'المريخ', Jupiter: 'المشتري', Saturn: 'زحل', Uranus: 'أورانوس', Neptune: 'نبتون', Pluto: 'بلوتو', Node: 'العقدة الشمالية', Earth: 'الأرض' },
+    planets: { Sun: 'الشمس', Moon: 'القمر', Mercury: 'عطارد', Venus: 'الزهرة', Mars: 'المريخ', Jupiter: 'المشتري', Saturn: 'زحل', Uranus: 'أورانوس', Neptune: 'نبتون', Pluto: 'بلوتو', Node: 'العقدة الشمالية (متوسطة ±1.5°)', Earth: 'الأرض' },
     signs: ['الحمل', 'الثور', 'الجوزاء', 'السرطان', 'الأسد', 'العذراء', 'الميزان', 'العقرب', 'القوس', 'الجدي', 'الدلو', 'الحوت'],
     aspects: { conjunction: 'اقتران', sextile: 'تسديس', square: 'تربيع', trine: 'تثليث', opposition: 'مقابلة' },
     moonPhases: { new: 'محاق 🌑', crescent: 'هلال متزايد 🌒', firstq: 'تربيع أول 🌓', gibbous: 'أحدب متزايد 🌔', full: 'بدر 🌕', dissem: 'أحدب متناقص 🌖', lastq: 'تربيع أخير 🌗', balsamic: 'هلال متناقص 🌘' },
@@ -121,7 +121,7 @@ const I18N = {
     sanadWait: 'انتظار — لا إعداد مكتمل', sanadEntry: 'الدخول', sanadStop: 'وقف الإبطال', sanadTarget: 'الهدف',
     sanadRisk: 'المخاطرة', sanadScore: 'درجة الالتقاء', sanadLevel: 'مستوى الالتقاء', sanadTrigger: 'محفّز الدخول',
     sanadInvalid: 'الإبطال: إغلاق خلف الوقف يلغي الفكرة فورًا', sanadBt: 'اختبار تاريخي (خارج العينة)',
-    sanadBtNote: 'أرقام حقيقية من بيانات Binance التاريخية — لا يوجد «صفر انعكاس» حرفيًا؛ الانعكاس القريب من الصفر يُقاس بنسبة الصفقات ذات MAE ≤ 0.1R.',
+    sanadBtNote: 'أرقام مجمّعة من BTC/ETH/SOL/PAXG (آخر 40% خارج العيّنة) — عيّنة أقل من 20 صفقة إرشادية فقط. أرقام حقيقية من بيانات Binance التاريخية — لا يوجد «صفر انعكاس» حرفيًا؛ الانعكاس القريب من الصفر يُقاس بنسبة الصفقات ذات MAE ≤ 0.1R.',
     sanadMae: 'متوسط أقصى انعكاس MAE', sanadNearZero: 'انعكاس ≤0.1R', sanadExp: 'التوقع بعد الرسوم',
     sanadUntested: 'هذا الإطار غير مُختبَر تاريخيًا بعد — الإعداد للدراسة فقط بلا أرقام مستعارة',
     sanadRelation: 'العلاقة بقراءة الأداة الموحّدة: قراءة الأداة تحدد الاتجاه العام؛ مؤشر سند يبحث عن دخول دقيق عند مستوى التقاء داخل نفس الاتجاه. عند التعارض: الانتظار.',
@@ -306,7 +306,7 @@ const I18N = {
     sanadWait: 'Wait — no complete setup', sanadEntry: 'Entry', sanadStop: 'Invalidation stop', sanadTarget: 'Target',
     sanadRisk: 'Risk', sanadScore: 'Confluence score', sanadLevel: 'Confluence level', sanadTrigger: 'Entry trigger',
     sanadInvalid: 'Invalidation: a close beyond the stop cancels the idea immediately', sanadBt: 'Backtest (out-of-sample)',
-    sanadBtNote: 'Real figures from historical Binance data — literal zero drawdown does not exist; near-zero adverse excursion is measured as % of trades with MAE ≤ 0.1R.',
+    sanadBtNote: 'Pooled BTC/ETH/SOL/PAXG figures (last 40% out-of-sample) — under 20 trades is indicative only. Real figures from historical Binance data — literal zero drawdown does not exist; near-zero adverse excursion is measured as % of trades with MAE ≤ 0.1R.',
     sanadMae: 'Avg max adverse excursion (MAE)', sanadNearZero: 'MAE ≤0.1R', sanadExp: 'Expectancy after fees',
     sanadUntested: 'This timeframe is not backtested yet — setup shown for study only, no borrowed numbers',
     sanadRelation: 'Relation to the unified tool reading: the tool reading sets the overall direction; Sanad Pro looks for a precise entry at a confluence level inside that same direction. On conflict: wait.',
@@ -3438,10 +3438,15 @@ function drawChart() {
 /* ================= Astro events engine ================= */
 function astroEvents(fromDate, toDate, orb) {
   const events = [];
-  const days = Math.round((toDate - fromDate) / 86400000);
+  /* v55: 6-hour sampling (was daily): a daily sample missed solar
+     eclipses (elong<4deg window is ~7.9h) and ~79% of Moon aspects
+     (Moon moves 12.2deg/day vs 1.5deg orb), and dated full moons a
+     day late. 6h catches all three; event date = previous sample. */
+  const STEP = 6 * 3600000;
+  const steps = Math.round((toDate - fromDate) / STEP);
   let prevRetro = {}, prevElong = null, prevSep = {};
-  for (let k = 0; k <= days; k++) {
-    const d = new Date(fromDate.getTime() + k * 86400000);
+  for (let k = 0; k <= steps; k++) {
+    const d = new Date(fromDate.getTime() + k * STEP);
     // retro stations
     for (const b of BODIES) {
       if (b === 'Sun' || b === 'Moon') continue;
@@ -3461,9 +3466,10 @@ function astroEvents(fromDate, toDate, orb) {
     }
     prevElong = ph.elong;
     // exact aspects (daily granularity, orb crossing)
+    const lons = BODIES.map(x => geoLongitude(x, d));
     for (let a = 0; a < BODIES.length; a++) for (let b = a + 1; b < BODIES.length; b++) {
       const key = BODIES[a] + '-' + BODIES[b];
-      const sep = aspectBetween(geoLongitude(BODIES[a], d), geoLongitude(BODIES[b], d));
+      const sep = aspectBetween(lons[a], lons[b]);
       for (const asp of ASPECTS) {
         const keyA = key + ':' + asp.angle;
         const cur = Math.abs(sep - asp.angle);
@@ -3473,7 +3479,7 @@ function astroEvents(fromDate, toDate, orb) {
         if (prevSep[keyA] !== undefined && cur > prevSep[keyA] && prevSep[keyA] <= orb && !events.some(e => { const slow = { Jupiter:1, Saturn:1, Uranus:1, Neptune:1, Pluto:1 };
           const win = (slow[BODIES[a]] && slow[BODIES[b]]) ? 45 : (slow[BODIES[a]] || slow[BODIES[b]]) ? 21 : 3;
           return e.kind === 'aspect' && e.key === keyA && Math.abs(e.date - d) < win * 86400000; })) {
-          events.push({ date: new Date(d.getTime() - 86400000), kind: 'aspect', key: keyA, a: BODIES[a], b: BODIES[b], aspect: asp.name, sep: prevSep[keyA] });
+          events.push({ date: new Date(d.getTime() - STEP), kind: 'aspect', key: keyA, a: BODIES[a], b: BODIES[b], aspect: asp.name, sep: prevSep[keyA] });
         }
         prevSep[keyA] = cur;
       }
@@ -3539,7 +3545,7 @@ function astroWorkerCall(type, payload) {
     if (ASTRO_W.dead || typeof Worker === 'undefined') { reject(new Error('no worker')); return; }
     try {
       if (!ASTRO_W.worker) {
-        ASTRO_W.worker = new Worker('astro-worker.js?v=46');
+        ASTRO_W.worker = new Worker('astro-worker.js?v=55');
         ASTRO_W.worker.onmessage = ev => {
           const m = ev && ev.data; if (!m || m.id == null) return;
           const pend = ASTRO_W.pending.get(m.id); if (!pend) return;
@@ -6289,7 +6295,7 @@ function openSettings() {
     const colorInp = (key) => {
       const i = document.createElement('input'); i.type = 'color';
       i.value = /^#[0-9a-f]{6}$/i.test(cfg[key]) ? cfg[key]
-        : (key === 'gridColor' ? '#2a2e39' : '#131722');
+        : (key === 'gridColor' ? '#313745' : '#161a23');
       i.onchange = () => GannChart.setSettings({ [key]: i.value });
       return i;
     };
@@ -6344,7 +6350,7 @@ function openSettings() {
     row(tt('lastLine'), checkInp('lastPriceLine'));
     const reset = document.createElement('button'); reset.className = 'btn'; reset.textContent = tt('reset');
     reset.onclick = () => {
-      GannChart.setSettings({ bg: '#131722', gridColor: 'rgba(42,46,57,.55)', gridVisible: true,
+      GannChart.setSettings({ bg: '#161a23', gridColor: 'rgba(49,55,69,.42)', gridVisible: true,
         upColor: '#26a69a', downColor: '#ef5350', wickVisible: true, borderVisible: true,
         scaleSide: 'right', scaleMode: 0, crosshairMode: 1, lastPriceLine: true, countdown: true });
       closeDialog(); openSettings();
@@ -6921,23 +6927,24 @@ document.addEventListener('keydown', e => {
   if (['INPUT', 'SELECT', 'TEXTAREA'].includes(tag)) return;
   if (e.target && e.target.isContentEditable) return;
   if (!$('tab-chart').classList.contains('active')) return;
+  if (document.querySelector('dialog[open], .drawsettings, .marketresults:not([hidden])')) return; /* v55: no shortcuts behind dialogs */
   const k = e.key;
   if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) GannChart.redo(); else GannChart.undo(); syncRailState(); return; }
   if (k === 'Escape') { GannChart.cancelPending(); closeDialog(); return; }
-  if (k === 'Delete' || k === 'Backspace') { if (GannChart.deleteSelected()) { e.preventDefault(); syncRailState(); } return; }
+  if (k === 'Delete') { if (GannChart.deleteSelected()) { e.preventDefault(); syncRailState(); } return; }
   if (k === 'ArrowLeft') { e.preventDefault(); GannChart.panBars(e.shiftKey ? -20 : -5); return; }
   if (k === 'ArrowRight') { e.preventDefault(); GannChart.panBars(e.shiftKey ? 20 : 5); return; }
   if (k === '+' || k === '=') { GannChart.zoomBy(1.25); return; }
   if (k === '-' || k === '_') { GannChart.zoomBy(0.8); return; }
   if (e.altKey && !e.ctrlKey && !e.metaKey) {
-    const tool = { t: 'trend', h: 'hline', f: 'fib', r: 'rect', v: 'vline' }[k.toLowerCase()];
+    const tool = { KeyT: 'trend', KeyH: 'hline', KeyF: 'fib', KeyR: 'rect', KeyV: 'vline' }[e.code]; /* v55: layout-proof */
     if (tool) { e.preventDefault(); activateDrawTool(tool); return; }
-    if (k.toLowerCase() === 'x') {
+    if (e.code === 'KeyX') {
       e.preventDefault();
       if (window.GannChart && GannChart.deleteSelected) GannChart.deleteSelected();
       syncRailState(); return;
     }
-    if (k.toLowerCase() === 'z') {
+    if (e.code === 'KeyZ') {
       e.preventDefault();
       if (window.GannChart && GannChart.undo) GannChart.undo();
       syncRailState(); return;
@@ -7806,7 +7813,8 @@ function parseShareHash(hash) {
   for (const pair of h.split('&')) {
     const eq = pair.indexOf('=');
     if (eq < 0) continue;
-    const k = pair.slice(0, eq), v = decodeURIComponent(pair.slice(eq + 1));
+    const k = pair.slice(0, eq);
+    let v; try { v = decodeURIComponent(pair.slice(eq + 1)); } catch (e) { continue; } /* v55: malformed hash must not break boot */
     if (k === 'm' && MARKETS[v]) out.market = v;
     else if (k === 'tf' && TF_MS[v]) out.tf = v;
     else if (k === 'tools') out.tools = v ? v.split(',').filter(id => TOOL_IDS.includes(id)) : [];
@@ -7826,7 +7834,7 @@ function applyShareState(st) {
   let reload = false;
   if (st.market && $('marketSel').value !== 'm:' + st.market) { $('marketSel').value = 'm:' + st.market; reload = true; }
   if (st.tf && $('tfSel').value !== st.tf) { $('tfSel').value = st.tf; reload = true; }
-  if (st.preset) { ACTIVE_PRESET = ''; applyPreset(st.preset); }
+  if (st.preset && !st.tools) { ACTIVE_PRESET = ''; applyPreset(st.preset); } /* v55: exact tools beat preset */
   else if (st.tools) {
     applyPreset._busy = true;
     for (const id of TOOL_IDS) setToolChecked(id, st.tools.includes(id));
@@ -7891,11 +7899,11 @@ function applyTheme(th, touchChart) {
   document.documentElement.dataset.theme = THEME;
   safeSet('gannTheme', THEME);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', THEME === 'light' ? '#f4f6fb' : '#131722');
+  if (meta) meta.setAttribute('content', THEME === 'light' ? '#f4f6fb' : '#161a23');
   if (touchChart && window.GannChart && typeof GannChart.setSettings === 'function') {
     GannChart.setSettings(THEME === 'light'
       ? { bg: '#ffffff', gridColor: 'rgba(42,46,57,.14)' }
-      : { bg: '#131722', gridColor: 'rgba(42,46,57,.55)' });
+      : { bg: '#161a23', gridColor: 'rgba(49,55,69,.42)' });
   }
   syncThemeBtn();
 }
